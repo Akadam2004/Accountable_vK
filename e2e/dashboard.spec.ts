@@ -129,6 +129,75 @@ test("a new overdue follow-up raises the overdue badge", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Overdue" })).toContainText("Chase the signed order form");
 });
 
+test("follow-ups are dated by how late they are, then Today, Tomorrow and In 2 days", async ({ page }) => {
+  await page.goto("/");
+  const rail = page.getByRole("complementary", { name: "Follow-ups" });
+  await expect(rail.getByRole("region", { name: "Overdue" }).locator(".follow-up__when").first()).toHaveText(/^\d+ \w{3}, \d+ days? late$/);
+  await expect(rail.getByRole("region", { name: "Today" }).locator(".follow-up__when")).toHaveText("Today");
+  await expect(rail.getByRole("region", { name: "Coming up" }).locator(".follow-up__when")).toHaveText([
+    "Tomorrow", "In 2 days", "In 3 days", "In 4 days",
+  ]);
+});
+
+test("Mark done shows the tick, says so with Undo, then the follow-up leaves", async ({ page }) => {
+  await page.goto("/");
+  const rail = page.getByRole("complementary", { name: "Follow-ups" });
+  const text = "Call Dana about the revised quote";
+  const box = rail.getByRole("checkbox", { name: `Mark done: ${text}` });
+  await expect(page.getByTestId("overdue-badge")).toHaveText("4 overdue");
+
+  await box.click();
+  // Saved: ticked and struck through in the list for a moment, with a toast.
+  await expect(box).toBeChecked();
+  await expect(rail.getByTestId("follow-up").filter({ hasText: text })).toHaveClass(/follow-up--done/);
+  const toast = page.getByRole("status").filter({ hasText: `Marked done: ${text}` });
+  await expect(toast).toBeVisible();
+  // Then it has gone, and the badge has caught up.
+  await expect(box).toHaveCount(0);
+  await expect(page.getByTestId("overdue-badge")).toHaveText("3 overdue");
+  const saved = await api(page).get<(ApiActivity & { description: string })[]>("/activities");
+  expect(saved.find((a) => a.description === text)?.done).toBe(true);
+
+  // Undo brings it back, not done.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(box).toBeVisible();
+  await expect(box).not.toBeChecked();
+  await expect(page.getByTestId("overdue-badge")).toHaveText("4 overdue");
+});
+
+test("with the keyboard, Mark done moves focus to the next follow-up", async ({ page }) => {
+  await page.goto("/");
+  const rail = page.getByRole("complementary", { name: "Follow-ups" });
+  const first = rail.getByRole("checkbox", { name: "Mark done: Call Dana about the revised quote" });
+  const second = rail.getByRole("checkbox", { name: "Mark done: Send the security questionnaire" });
+  await first.focus();
+  await page.keyboard.press("Space");
+  await expect(first).toBeChecked();
+  await expect(first).toBeFocused();
+  await expect(first).toHaveCount(0);
+  await expect(second).toBeFocused();
+  // Space again ticks the next one.
+  await page.keyboard.press("Space");
+  await expect(second).toBeChecked();
+});
+
+test("when Mark done can't be saved, the follow-up stays unticked and a message says why", async ({ page, allowConsole }) => {
+  allowConsole(/500 \(Internal Server Error\)/);
+  await page.route("**/api/activities/*", (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: "Couldn't save the follow-up." }) })
+      : route.fallback(),
+  );
+  await page.goto("/");
+  const box = page.getByRole("checkbox", { name: "Mark done: Call Dana about the revised quote" });
+  await box.click();
+  await expect(page.locator(".toast").getByText("Couldn't save the follow-up.")).toBeVisible();
+  await expect(box).not.toBeChecked();
+  await page.waitForTimeout(1600);
+  await expect(box).toBeVisible();
+  await expect(page.getByTestId("overdue-badge")).toHaveText("4 overdue");
+});
+
 test("recent activity shows the 10 newest, each linking to its record", async ({ page }) => {
   await page.goto("/");
   const items = page.getByTestId("recent-item");

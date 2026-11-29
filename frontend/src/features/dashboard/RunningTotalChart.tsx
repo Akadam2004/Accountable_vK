@@ -15,11 +15,11 @@ export function MonthTick({ x = 0, y = 0, payload, points }: { x?: number; y?: n
   if (!point) return null;
   return (
     <g transform={`translate(${x},${y})`}>
-      <text y={14} textAnchor="middle" className="axis-text">
+      <text y={12} textAnchor="middle" className="axis-text">
         {point.label}
       </text>
       {point.showYear && (
-        <text y={29} textAnchor="middle" className="axis-text axis-text--num">
+        <text y={27} textAnchor="middle" className="axis-text axis-text--num">
           {point.year}
         </text>
       )}
@@ -49,7 +49,8 @@ export function RunningTotalChart({ months }: { months: MonthFigures[] }) {
   return (
     <div className="running-total" data-testid="running-total-chart">
       <ResponsiveContainer width="100%" height={280}>
-        <AreaChart data={points} margin={{ top: 28, right: 28, bottom: 8, left: 4 }}>
+        {/* The plot runs from 20px to 240px down, as in option B, with the months under it. */}
+        <AreaChart data={points} margin={{ top: 20, right: 28, bottom: 0, left: 4 }}>
           <CartesianGrid vertical={false} stroke="#E1E8EA" />
           <XAxis
             dataKey="month"

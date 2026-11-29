@@ -13,7 +13,8 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
-  forbidOnly: !!process.env.CI,
+  // A stray test.only would quietly skip every other test, so refuse it.
+  forbidOnly: true,
   reporter: process.env.CI ? "github" : "list",
   timeout: 30_000,
   expect: { timeout: 5_000 },

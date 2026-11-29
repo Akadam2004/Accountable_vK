@@ -250,7 +250,7 @@ This is the riskiest phase (see Risks).
 
 Goal: the board in spec 2.4 and 4.6, with drag and drop that's correct, quick, saved, and undone when the save fails.
 
-1. Lay out `PipelinePage` with the icon rail and a CSS grid: four open columns at `minmax(0, 5fr)` and Won and Lost at `minmax(0, 4fr)`. The columns fill the window's height and scroll on their own. Check at 1280px and 1440px that nothing scrolls sideways.
+1. Lay out `PipelinePage` with the icon rail and a CSS grid: four open columns at `minmax(0, 1fr)` and Won and Lost at `minmax(0, .78fr)`, option B's ratio (about four-fifths). The columns fill the window's height and scroll on their own. Check at 1280px and 1440px that nothing scrolls sideways.
 2. Build `BoardSummary`, `Column` headers, `DealCard` and `ClosedList`:
    - Totals come from `pipeline.ts` on the cached deals, so they change when the cache does.
    - Column totals use `Money`, with the full amount in a tooltip.

@@ -44,7 +44,7 @@ export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
       </div>
       <div data-testid="closed-deals-chart">
         <ResponsiveContainer width="100%" height={250}>
-          <BarChart data={points} stackOffset="sign" margin={{ top: 8, right: 8, bottom: 0, left: -12 }} barCategoryGap="28%">
+          <BarChart data={points} stackOffset="sign" margin={{ top: 16, right: 8, bottom: 0, left: -8 }} barCategoryGap={5}>
             <CartesianGrid vertical={false} stroke="#E1E8EA" />
             <XAxis dataKey="month" tickLine={false} axisLine={false} interval={0} height={40} tick={<MonthTick points={points} />} />
             <YAxis

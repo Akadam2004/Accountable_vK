@@ -1,20 +1,17 @@
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Echoes } from "../lib/echoes";
 
 type Props = { label: string; value: string; onChange: (value: string) => void };
 
 /** "Search deals", matching as you type (spec T1). */
 export function SearchBox({ label, value, onChange }: Props) {
-  // The box keeps its own text. The address it's saved in updates a moment later, and
-  // taking each keystroke back from it would drop letters typed quickly.
+  // The box keeps its own text, and the address catches up behind it. Only a change made
+  // elsewhere, such as Back, replaces what's in the box.
   const [text, setText] = useState(value);
-  const sent = useRef(value);
+  const echoes = useRef(new Echoes());
   useEffect(() => {
-    // A change from elsewhere, such as Back, replaces what's in the box.
-    if (value !== sent.current) {
-      sent.current = value;
-      setText(value);
-    }
+    if (!echoes.current.isEcho(value)) setText(value);
   }, [value]);
 
   return (
@@ -27,7 +24,7 @@ export function SearchBox({ label, value, onChange }: Props) {
         aria-label={label}
         value={text}
         onChange={(event) => {
-          sent.current = event.target.value;
+          echoes.current.sent(event.target.value);
           setText(event.target.value);
           onChange(event.target.value);
         }}

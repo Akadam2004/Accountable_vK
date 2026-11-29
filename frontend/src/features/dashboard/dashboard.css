@@ -11,6 +11,7 @@
 .dashboard .closed-chart { grid-column: 7 / span 6; }
 .dashboard .recent { grid-column: 1 / -1; }
 .panel__note { font-size: 13px; }
+.running-total { margin-bottom: 5px; }
 
 /* Charts: gridlines in --line, axis labels in --ink-muted, text never in a series colour. */
 .axis-text { font-size: 12px; fill: var(--ink-muted); font-family: var(--sans); }
@@ -22,7 +23,9 @@
 
 /* Hero */
 .hero__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 8px; }
-.hero h2.label { font-size: 12px; font-weight: 600; }
+.hero h2.label { font-size: 12px; font-weight: 600; line-height: 1.45; }
+/* The labels beside the hero take a body-text line, as in option B, so the figures line up with it. */
+.hero__side dt { line-height: 20px; }
 .hero__figure { font-family: var(--mono); font-size: 52px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; margin: 12px 0 10px; }
 .hero__sub { color: var(--ink-muted); }
 .hero__side { display: grid; gap: 18px; text-align: right; margin: 0; padding-top: 2px; }
@@ -48,7 +51,8 @@
 .strip__part:last-child { border-radius: 2px 6px 6px 2px; }
 .strip__part:only-child { border-radius: 6px; }
 .strip__key { list-style: none; margin: 20px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.strip__key li { display: grid; gap: 2px; }
+.strip__key li { display: grid; }
+.strip__key-name + .strip__key-detail { margin-top: 2px; }
 .strip__key-name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .strip__key-detail { font-size: 13px; color: var(--ink-muted); padding-left: 18px; }
 .strip__key-money { color: var(--ink); }
@@ -78,6 +82,10 @@
 .follow-up__link { color: var(--ink-muted); }
 .follow-up__link:hover { color: var(--cerulean-text); text-decoration: underline; }
 .follow-up__when { white-space: nowrap; border-radius: 4px; }
+/* Ticked: greyed and struck through for a moment, then it fades out of the list. */
+.follow-up { transition: opacity .2s ease-out; }
+.follow-up--done .follow-up__text { color: var(--ink-muted); text-decoration: line-through; }
+.follow-up--leaving { opacity: 0; }
 .follow-ups__foot { margin-top: auto; padding-top: 16px; }
 .follow-ups__foot .btn--ghost { padding: 0; height: auto; }
 

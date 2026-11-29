@@ -1,4 +1,4 @@
-import { ArrowRight, FileText, Mail, Pencil, Phone, Trash2 } from "lucide-react";
+import { ArrowRight, Mail, Pencil, Phone, StickyNote, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 import { formatDate, formatWhen, isOverdue, relativeDay, todayISO } from "../../lib/dates";
 import { STAGE_COLOURS } from "../../lib/stages";
@@ -6,7 +6,7 @@ import { IconButton } from "../../ui/Button";
 import { Tooltip } from "../../ui/Tooltip";
 import { TYPE_NAMES, type Activity } from "./api";
 
-const ICONS = { note: FileText, call: Phone, email: Mail, stage_change: ArrowRight } as const;
+const ICONS = { note: StickyNote, call: Phone, email: Mail, stage_change: ArrowRight } as const;
 
 /** The round icon: the type's, or an arrow in the new stage's colour for a stage change. */
 export function ActivityIcon({ activity, size = 32 }: { activity: Activity; size?: number }) {

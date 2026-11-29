@@ -11,8 +11,8 @@
 .board {
   flex: 1; min-height: 0;
   display: grid; gap: 12px; padding-bottom: 20px;
-  /* Four open columns share the width; Won and Lost are four-fifths as wide (spec P1). */
-  grid-template-columns: repeat(4, minmax(0, 5fr)) repeat(2, minmax(0, 4fr));
+  /* Four open columns share the width; Won and Lost are a little narrower, as in option B (spec P1). */
+  grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(2, minmax(0, .78fr));
 }
 
 .column { background: var(--strip); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; min-width: 0; transition: box-shadow .12s; }
@@ -64,7 +64,8 @@
 .closed-row:hover { background: #F7FAFA; }
 .closed-row--overlay { border-radius: 8px; box-shadow: var(--shadow-lift); cursor: grabbing; border-bottom: 0; }
 .closed-row__a { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
-.closed-row__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long deal name wraps, so it's never cut short; a long organization name gets an ellipsis (spec 4.6). */
+.closed-row__name { min-width: 0; overflow-wrap: anywhere; }
 .closed-row__a .num { white-space: nowrap; }
 .column--lost .closed-row__a .num { color: var(--ink-muted); }
 .closed-row__b { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-muted); margin-top: 2px; }

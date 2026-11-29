@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
 import { get, patch, post } from "../../lib/api";
 import type { Stage } from "../../lib/stages";
 
@@ -51,9 +51,14 @@ export function useSaveActivity() {
   });
 }
 
-export function useSetDone() {
+/**
+ * Ticks or unticks a follow-up. `skipRefresh` holds back queries that shouldn't refresh
+ * straight away: the dashboard keeps a ticked follow-up in view for a moment first.
+ */
+export function useSetDone({ skipRefresh }: { skipRefresh?: QueryKey[] } = {}) {
   return useMutation({
     mutationFn: ({ id, done }: { id: number; done: boolean }) => patch<Activity>(`/activities/${id}`, { done }),
+    meta: skipRefresh ? { skipRefresh } : undefined,
   });
 }
 

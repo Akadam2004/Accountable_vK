@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router";
+import { Echoes } from "./echoes";
 
 export type SortDirection = "asc" | "desc";
 export type SortState = { sort: string | null; dir: SortDirection };
@@ -23,10 +24,13 @@ export function useTableUrlState() {
 
   // React Router applies a change to the address a moment later, so a second change made
   // straight after the first (picking a status, then typing a search) must build on the
-  // first, not on the address as it was. `latest` holds the last address asked for.
+  // first, not on the address as it was. `latest` holds the last address asked for, and
+  // an older one of ours arriving late doesn't replace it.
   const latest = useRef(params);
+  const echoes = useRef(new Echoes());
   useEffect(() => {
-    latest.current = params;
+    const ours = echoes.current.isEcho(params.toString());
+    if (!ours || !echoes.current.waiting) latest.current = params;
   }, [params]);
 
   const update = useCallback(
@@ -37,6 +41,7 @@ export function useTableUrlState() {
         else next.set(key, value);
       }
       latest.current = next;
+      echoes.current.sent(next.toString());
       setParams(next, { replace: true });
     },
     [setParams],

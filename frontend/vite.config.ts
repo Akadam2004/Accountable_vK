@@ -17,5 +17,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
+    // A stray it.only would quietly skip every other test, so refuse it.
+    allowOnly: false,
   },
 });

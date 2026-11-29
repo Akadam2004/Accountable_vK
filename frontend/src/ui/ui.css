@@ -176,6 +176,10 @@ select.input { padding-right: 8px; }
   display: inline-grid; place-items: center;
 }
 .check:checked { background: var(--sea-green); box-shadow: none; }
+/* Saving: the box pulses until the change is saved. */
+.check[aria-busy="true"] { cursor: progress; box-shadow: inset 0 0 0 1.5px var(--cerulean-text); animation: check-busy .9s ease-in-out infinite alternate; }
+@keyframes check-busy { from { opacity: 1; } to { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .check[aria-busy="true"] { opacity: .5; } }
 .check:checked::after {
   content: ""; width: 5px; height: 9px; margin-top: -2px;
   border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg);
@@ -194,7 +198,12 @@ select.input { padding-right: 8px; }
   animation: slide-in .16s ease-out;
 }
 .toast--error { background: var(--raspberry-text); }
-.toast__message { font-weight: 500; }
+.toast__message { font-weight: 500; flex: 1; min-width: 0; }
+.toast__action {
+  flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer;
+  background: rgba(255, 255, 255, .14); color: #fff; font: inherit; font-weight: 600;
+}
+.toast__action:hover { background: rgba(255, 255, 255, .24); }
 .toast__close { color: rgba(255, 255, 255, .85); }
 .toast__close:hover { background: rgba(255, 255, 255, .12); color: #fff; }
 
