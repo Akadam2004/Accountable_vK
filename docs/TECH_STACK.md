@@ -9,6 +9,30 @@ Prefer popular, well-supported libraries to custom code, such as for the data ta
 
 For now it runs locally. Later, Supabase will provide sign-in and the database, and the app will be deployed to Render.
 
+Libraries to use:
+
+- Frontend: React Router for pages, TanStack Query for server data, TanStack Table for the tables, Recharts for the charts, dnd-kit (core and sortable, with keyboard dragging) for the pipeline, React Hook Form with Zod for forms, Radix UI primitives for dialogs, menus and popovers, and Lucide for icons.
+- Backend: FastAPI with Pydantic, SQLAlchemy Core and SQLite.
+- `concurrently` runs the backend and frontend together.
+
+Working offline:
+
+- Nothing is loaded from the internet at runtime. The brand fonts (Instrument Sans, Instrument Serif and JetBrains Mono) are bundled with the `@fontsource` packages, not fetched from Google Fonts.
+
+Accessible colours:
+
+- The brand colours are used as-is for fills. Text, thin chart lines and icons use the darker shades listed in `docs/spec.md` (section 4.2), so they meet WCAG AA contrast. White text on Cerulean or Raspberry is used only at 14px semibold or bigger.
+
+Data rules that shape the database:
+
+- Each deal stores a `position` within its stage, for the pipeline order, and a `furthest_stage`, for the dashboard funnel.
+- A stage change is recorded as an activity of a fourth, system type, `stage_change`, linked only to the deal. It can't be edited or deleted on its own.
+- The sample data builds every date relative to the day the seed runs, so follow-ups and late deals never go stale.
+
+Prerequisites:
+
+- Node.js and uv must be installed first. `docs/STATUS.md` lists both installs, with links for Mac, Linux and Windows, and `npm run dev` checks for both and says plainly which one is missing.
+
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
 - `npm run dev` starts the backend and the frontend together
