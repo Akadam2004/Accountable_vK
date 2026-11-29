@@ -101,7 +101,7 @@ React, Vite and TypeScript. The visual reference is option B. Its tokens in `doc
 | `src/features/deals/` | `DealsPage.tsx`, `DealPage.tsx` (with the close date labelled "Expected close" or "Closed on", and the Late badge), `DealForm.tsx` and `api.ts`. `DealForm` behaves as follows. **Pickers:** native `<select>`s. **Contact picker:** two `<optgroup>`s, the deal's organization first, then everyone else. **Picking a stage:** fills in that stage's probability, and today's close date for Won or Lost. **Date label:** switches between "Expected close" and "Closed on". |
 | `src/features/activities/` | `Timeline.tsx`, `TimelineEntry.tsx`, `ActivityForm.tsx` and `api.ts`. **Timeline:** entries newest first on a vertical line. Each has a round type icon, or an arrow in the stage colour for a stage change, a link to the other record, the follow-up date (in `--raspberry-text` when overdue) and a done checkbox. Edit and Delete are shown except on stage changes. **ActivityForm:** the type as three toggle buttons, the date defaulting to now, an optional follow-up date, and contact and deal pickers, at least one of which must be filled. |
 | `src/features/pipeline/` | **`PipelinePage.tsx`:** the page. **`Board.tsx`:** `DndContext` with a pointer sensor (5px activation distance) and a keyboard sensor (`sortableKeyboardCoordinates`). The dragged card lifts with a stronger shadow in a drag overlay, and a gap opens where it will land. **`Column.tsx`:** the pill, count, value, expected revenue, share bar and "+". **`DealCard.tsx` and `ClosedList.tsx`:** open-stage cards, and Won and Lost rows with "Show all N". **`BoardSummary.tsx`:** the figures above the board. **`announcements.ts`:** screen reader messages such as "Picked up Annual contract, in Proposal, position 1 of 4." **`pipeline.ts`:** `groupByStage`, `moveDeal` (the server's rules: new probability, close date for Won and Lost, new order), `columnTotals` and `boardTotals` (count, value, expected, late count and value). **`api.ts`:** `useMoveDeal`, which updates the deals cache at once and rolls back on error. |
-| `src/features/dashboard/` | `DashboardPage.tsx`, `RevenueHero.tsx`, `RunningTotalChart.tsx`, `PipelineStrip.tsx`, `Funnel.tsx` with `funnel.ts` (bar heights, band shapes, the share carried on), `ClosedDealsChart.tsx`, `FollowUps.tsx`, `RecentActivity.tsx`, `ChartTooltip.tsx` and `api.ts`. Phase 7 describes each. |
+| `src/features/dashboard/` | `DashboardPage.tsx`, `RevenueHero.tsx`, `RunningTotalChart.tsx`, `PipelineStrip.tsx`, `Funnel.tsx` with `funnelLayout.ts` (bar heights, band shapes, the share carried on; not `funnel.ts`, which collides with `Funnel.tsx` on the case-insensitive file systems of Mac and Windows), `ClosedDealsChart.tsx`, `FollowUps.tsx`, `RecentActivity.tsx`, `ChartTooltip.tsx` and `api.ts`. Phase 7 describes each. |
 | `src/test/setup.ts` | `@testing-library/jest-dom`, a `ResizeObserver` stub, and cleanup. |
 | `src/**/*.test.ts(x)` | Beside the code they test. See Proof. |
 
@@ -282,7 +282,7 @@ Goal: the landing page in spec 2.4 and 4.6, matching option B, with figures that
 
    Follow the `dataviz` rules: thin marks, 2px gaps, a tooltip on every mark, and text in text colours, never the series colour.
 3. Wire "Mark done" and "Log activity". The page refreshes after either.
-4. Write the `funnel.ts` tests and `e2e/dashboard.spec.ts`.
+4. Write the `funnelLayout.ts` tests and `e2e/dashboard.spec.ts`.
 
 Checkpoint: each dashboard figure equals the same figure computed in the test from `/api/deals` and `/api/activities`, and it changes after a deal is marked won or a follow-up is added.
 
@@ -501,7 +501,7 @@ Decided against:
   - `moveDeal` sets probability and close date as the server does.
   - Column totals and board totals, which leave out Won and Lost.
   - The late count and value.
-- **`features/dashboard/funnel.test.ts`**
+- **`features/dashboard/funnelLayout.test.ts`**
   - The bar heights are proportional to value.
   - The shares carried on, including a stage with no value.
   - The bands join adjacent bars.
@@ -644,7 +644,7 @@ The IDs are the ones in `docs/spec.md`. A new spec requirement needs a row here,
 | D1 | Revenue won, win rate, this month, monthly average | 3, 7 | `test_dashboard`, `dashboard.spec` |
 | D2 | Running-total line chart and its tooltip | 3, 7 | `test_dashboard`, `dashboard.spec` |
 | D3 | Open pipeline and expected revenue bars, with key | 3, 7 | `test_dashboard`, `dashboard.spec` |
-| D4 | Funnel with bands and the share carried on | 3, 7 | `test_dashboard`, `funnel.test`, `dashboard.spec` |
+| D4 | Funnel with bands and the share carried on | 3, 7 | `test_dashboard`, `funnelLayout.test`, `dashboard.spec` |
 | D5 | Closed deals: won above the line, lost below | 3, 7 | `test_dashboard`, `dashboard.spec` |
 | D6 | Follow-ups: three groups, overdue badge, Mark done | 3, 7 | `test_dashboard`, `activities.spec`, `dashboard.spec` |
 | D7 | Recent activity: 10 newest, linked | 3, 7 | `test_dashboard`, `dashboard.spec` |

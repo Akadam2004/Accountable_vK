@@ -202,7 +202,7 @@ Calm and quick to read. White panels on a pale page, Midnight ink, and colour us
 | `--strip` | `#E6ECEE` | Pipeline columns, avatar circles |
 | Stage tints | New `#CDF7EC`, Qualified `#FFEFCC`, Proposal `#FDE2D9`, Negotiation `#CFE8F0` | The funnel's bands between stages |
 
-Buttons and badges on Sea Green, Marigold and Coral use Midnight text. On Cerulean, Raspberry and Midnight (the Won pill) they use white text, at 14px semibold or bigger, or bold in badges. Gradients appear only as a faint fill under the revenue line. A stage colour never appears without the stage's name beside it (C13).
+Buttons and badges on Sea Green, Marigold and Coral use Midnight text. On Midnight (the Won pill) they use white text. White text on Cerulean or Raspberry passes AA only as large text (18.66px bold or 24px), so badges and buttons with white text use the darker `--cerulean-text` and `--raspberry-text` as their fill: the Negotiation pill, the Lead badge, the Late badge and the delete button. Gradients appear only as a faint fill under the revenue line. A stage colour never appears without the stage's name beside it (C13).
 
 ### 4.3 Type
 
@@ -231,10 +231,10 @@ Money shows with its currency as `$48,500` in full in tables and forms, and `$1.
 
 ### 4.5 Components
 
-- **Buttons:** primary is Sea Green with Midnight text; secondary is white with Midnight text; destructive is Raspberry with white text and only appears in delete dialogs. All are 36px high with 8px corners.
+- **Buttons:** primary is Sea Green with Midnight text; secondary is white with Midnight text; destructive is `--raspberry-text` with white text and only appears in delete dialogs. All are 36px high with 8px corners.
 - **Stage badge:** a pill in the stage colour with its name, used in tables, record pages, the deals list and the pipeline column headers.
-- **Status badge:** Lead in Cerulean, Qualified in Marigold, Customer in Sea Green.
-- **Late badge:** "Late" in Raspberry with white bold text, plus the date in `--raspberry-text`.
+- **Status badge:** Lead in `--cerulean-text`, Qualified in Marigold, Customer in Sea Green.
+- **Late badge:** "Late" on `--raspberry-text` with white bold text, plus the date in `--raspberry-text`.
 - **Tables:** white panel, 44px rows, row dividers in `--line`, a sort arrow next to the sorted heading, numbers right-aligned in JetBrains Mono. Row actions (Edit, Delete) are icon buttons with labels for screen readers, always visible but quiet until the row is hovered or focused.
 - **Search:** a field with a search icon at the top left of each table, placeholder "Search deals".
 - **Forms:** open in a side panel 480px wide from the right, so the table stays in view. Labels sit above fields; required fields are marked "Required" next to the label rather than with an asterisk. Save is the primary button; Cancel and Escape close it. Errors appear under the field in `--raspberry-text`.

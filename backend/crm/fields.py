@@ -1,0 +1,100 @@
+"""The Pydantic field types the records share (spec 2.1).
+
+`frontend/src/lib/fields.ts` mirrors these with the same messages.
+"""
+
+import re
+from datetime import datetime
+from typing import Annotated, Any
+
+from pydantic import BeforeValidator
+
+NAME_REQUIRED = "Name is required."
+EMAIL_INVALID = "Enter an email address like name@company.com."
+WEBSITE_INVALID = "Enter a website like company.com."
+DOLLARS_INVALID = "Enter a whole number of dollars, 0 or more."
+VALUE_REQUIRED = "Value is required."
+PERCENT_INVALID = "Enter a whole number from 0 to 100."
+DESCRIPTION_REQUIRED = "Description is required."
+
+EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+WEBSITE = re.compile(r"^(https?://)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d+)?(/\S*)?$", re.I)
+
+
+def _required_text(message: str):
+    def check(value: Any) -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(message)
+        return value.strip()
+
+    return check
+
+
+def _text(value: Any) -> str | None:
+    """Trimmed, with an empty string stored as nothing."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("Enter text.")
+    return value.strip() or None
+
+
+def _email(value: Any) -> str | None:
+    text = _text(value)
+    if text is not None and not EMAIL.match(text):
+        raise ValueError(EMAIL_INVALID)
+    return text
+
+
+def _website(value: Any) -> str | None:
+    text = _text(value)
+    if text is not None and not WEBSITE.match(text):
+        raise ValueError(WEBSITE_INVALID)
+    return text
+
+
+def _whole_number(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, str) and re.fullmatch(r"\s*-?\d+\s*", value):
+        return int(value)
+    return None
+
+
+def _dollars(value: Any) -> int:
+    if value is None or value == "":
+        raise ValueError(VALUE_REQUIRED)
+    number = _whole_number(value)
+    if number is None or number < 0:
+        raise ValueError(DOLLARS_INVALID)
+    return number
+
+
+def _percent(value: Any) -> int | None:
+    """A probability. Nothing means "the stage's usual one"."""
+    if value is None or value == "":
+        return None
+    number = _whole_number(value)
+    if number is None or not 0 <= number <= 100:
+        raise ValueError(PERCENT_INVALID)
+    return number
+
+
+def local_datetime(value: datetime) -> datetime:
+    """Times are kept in the computer's local time, with no time zone."""
+    if value.tzinfo is not None:
+        return value.astimezone().replace(tzinfo=None)
+    return value
+
+
+Name = Annotated[str, BeforeValidator(_required_text(NAME_REQUIRED))]
+Description = Annotated[str, BeforeValidator(_required_text(DESCRIPTION_REQUIRED))]
+Text = Annotated[str | None, BeforeValidator(_text)]
+Email = Annotated[str | None, BeforeValidator(_email)]
+Website = Annotated[str | None, BeforeValidator(_website)]
+Dollars = Annotated[int, BeforeValidator(_dollars)]
+Percent = Annotated[int | None, BeforeValidator(_percent)]

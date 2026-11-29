@@ -1,0 +1,219 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { todayISO } from "../../lib/dates";
+import * as fields from "../../lib/fields";
+import { applyServerErrors } from "../../lib/formErrors";
+import { DEFAULT_PROBABILITY, isClosed, STAGE_NAMES, STAGES, type Stage } from "../../lib/stages";
+import { Button } from "../../ui/Button";
+import { Field } from "../../ui/Field";
+import { SidePanel } from "../../ui/SidePanel";
+import { useToast } from "../../ui/Toaster";
+import { useContacts } from "../contacts/api";
+import { useOrganizations } from "../organizations/api";
+import { useSaveDeal, type Deal, type DealInput } from "./api";
+
+const schema = z.object({
+  name: fields.name,
+  stage: z.enum(["new", "qualified", "proposal", "negotiation", "won", "lost"]),
+  value: fields.dollars,
+  probability: fields.percent,
+  close_date: fields.optionalDate,
+  organization_id: fields.optionalId,
+  contact_id: fields.optionalId,
+});
+
+type Values = z.input<typeof schema>;
+const FIELDS = ["name", "stage", "value", "probability", "close_date", "organization_id", "contact_id"] as const;
+
+/** "Expected close" while a deal is open, "Closed on" once it's won or lost (C7). */
+export function closeDateLabel(stage: Stage): string {
+  return isClosed(stage) ? "Closed on" : "Expected close";
+}
+
+type PickerContact = { id: number; name: string; organization_id: number | null };
+
+type Props = {
+  deal?: Pick<Deal, "name" | "stage" | "value" | "probability" | "close_date" | "organization_id" | "contact_id">;
+  /** For a new deal: the stage from a pipeline column, the organization from its page. */
+  defaults?: { stage?: Stage; organization_id?: number | null; contact_id?: number | null };
+  organizations: { id: number; name: string }[];
+  contacts: PickerContact[];
+  onSubmit: (input: DealInput) => Promise<unknown>;
+  onCancel: () => void;
+};
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+const idValue = (id: number | null | undefined) => (id === null || id === undefined ? "" : String(id));
+
+export function DealForm({ deal, defaults, organizations, contacts, onSubmit, onCancel }: Props) {
+  const [formError, setFormError] = useState<string | null>(null);
+  const startStage = deal?.stage ?? defaults?.stage ?? "new";
+  const {
+    register,
+    handleSubmit,
+    setError,
+    setValue,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<Values, unknown, DealInput>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      name: deal?.name ?? "",
+      stage: startStage,
+      value: deal ? String(deal.value) : "",
+      probability: String(deal?.probability ?? DEFAULT_PROBABILITY[startStage]),
+      close_date: deal?.close_date ?? (isClosed(startStage) ? todayISO() : ""),
+      organization_id: idValue(deal ? deal.organization_id : defaults?.organization_id),
+      contact_id: idValue(deal ? deal.contact_id : defaults?.contact_id),
+    },
+  });
+
+  const stage = watch("stage") as Stage;
+  const organizationId = watch("organization_id");
+  const organizationName = organizations.find((o) => String(o.id) === organizationId)?.name;
+  const theirs = organizationId ? contacts.filter((c) => String(c.organization_id) === organizationId).sort(byName) : [];
+  const everyoneElse = contacts.filter((c) => !theirs.includes(c)).sort(byName);
+
+  const submit = handleSubmit(async (input) => {
+    setFormError(null);
+    try {
+      await onSubmit(input);
+    } catch (error) {
+      setFormError(applyServerErrors(error, setError, FIELDS));
+    }
+  });
+
+  const option = (c: PickerContact) => (
+    <option key={c.id} value={c.id}>
+      {c.name}
+    </option>
+  );
+
+  return (
+    <form className="form" onSubmit={submit} noValidate>
+      {formError && (
+        <p className="form-error" role="alert">
+          {formError}
+        </p>
+      )}
+      <Field id="deal-name" label="Name" required error={errors.name?.message}>
+        {(control) => <input className="input" autoComplete="off" {...control} {...register("name")} />}
+      </Field>
+      <div className="form__row">
+        <Field id="deal-stage" label="Stage" required error={errors.stage?.message}>
+          {(control) => (
+            <select
+              className="input"
+              {...control}
+              {...register("stage", {
+                // Picking a stage fills in its usual probability, and today for Won or Lost.
+                // Both can be typed over before saving (C6, 2.2.2).
+                onChange: (event) => {
+                  const picked = event.target.value as Stage;
+                  setValue("probability", String(DEFAULT_PROBABILITY[picked]), { shouldValidate: true });
+                  if (isClosed(picked)) setValue("close_date", todayISO(), { shouldValidate: true });
+                },
+              })}
+            >
+              {STAGES.map((s) => (
+                <option key={s} value={s}>
+                  {STAGE_NAMES[s]}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field id="deal-value" label="Value" required error={errors.value?.message}>
+          {(control) => (
+            <div className="input-affix input-affix--start">
+              <span className="input-affix__text input-affix__text--start" aria-hidden="true">
+                $
+              </span>
+              <input className="input" inputMode="numeric" autoComplete="off" {...control} {...register("value")} />
+            </div>
+          )}
+        </Field>
+      </div>
+      <div className="form__row">
+        <Field id="deal-probability" label="Probability" error={errors.probability?.message}>
+          {(control) => (
+            <div className="input-affix input-affix--end">
+              <input className="input" inputMode="numeric" autoComplete="off" {...control} {...register("probability")} />
+              <span className="input-affix__text input-affix__text--end" aria-hidden="true">
+                %
+              </span>
+            </div>
+          )}
+        </Field>
+        <Field id="deal-close-date" label={closeDateLabel(stage)} error={errors.close_date?.message}>
+          {(control) => <input className="input" type="date" {...control} {...register("close_date")} />}
+        </Field>
+      </div>
+      <Field id="deal-organization" label="Organization" error={errors.organization_id?.message}>
+        {(control) => (
+          <select className="input" {...control} {...register("organization_id")}>
+            <option value="">No organization</option>
+            {organizations.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field id="deal-contact" label="Main contact" error={errors.contact_id?.message}>
+        {(control) => (
+          <select className="input" {...control} {...register("contact_id")}>
+            <option value="">No main contact</option>
+            {theirs.length > 0 ? (
+              <>
+                <optgroup label={organizationName}>{theirs.map(option)}</optgroup>
+                <optgroup label="Everyone else">{everyoneElse.map(option)}</optgroup>
+              </>
+            ) : (
+              everyoneElse.map(option)
+            )}
+          </select>
+        )}
+      </Field>
+      <div className="form__actions">
+        <Button type="submit" variant="primary" disabled={isSubmitting}>
+          Save deal
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
+type PanelProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  deal?: Deal;
+  defaults?: Props["defaults"];
+};
+
+export function DealFormPanel({ open, onOpenChange, deal, defaults }: PanelProps) {
+  const save = useSaveDeal();
+  const toast = useToast();
+  const organizations = useOrganizations();
+  const contacts = useContacts();
+  return (
+    <SidePanel open={open} onOpenChange={onOpenChange} title={deal ? "Edit deal" : "Add deal"}>
+      <DealForm
+        deal={deal}
+        defaults={defaults}
+        organizations={organizations.data ?? []}
+        contacts={contacts.data ?? []}
+        onCancel={() => onOpenChange(false)}
+        onSubmit={async (input) => {
+          await save.mutateAsync({ id: deal?.id, input });
+          toast("Deal saved");
+          onOpenChange(false);
+        }}
+      />
+    </SidePanel>
+  );
+}

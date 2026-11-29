@@ -1,0 +1,26 @@
+/* The timeline (spec R4, 4.6). */
+.activity-icon { display: inline-grid; place-items: center; border-radius: 50%; flex: none; }
+
+.timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.timeline::before {
+  content: ""; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 2px;
+  background: var(--line); border-radius: 1px;
+}
+.timeline__entry { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 14px; padding: 10px 0; }
+.timeline__entry .activity-icon { position: relative; box-shadow: 0 0 0 4px var(--panel); }
+.timeline__body { min-width: 0; padding-top: 5px; }
+.timeline__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.timeline__text { line-height: 1.4; overflow-wrap: anywhere; }
+.timeline__actions { display: flex; gap: 2px; margin-top: -4px; }
+.timeline__actions .icon-btn { opacity: .55; }
+.timeline__entry:hover .timeline__actions .icon-btn,
+.timeline__actions .icon-btn:focus-visible { opacity: 1; }
+.timeline__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; font-size: 13px; color: var(--ink-muted); }
+.timeline__follow-up { display: flex; align-items: center; gap: 14px; margin-top: 8px; font-size: 13px; }
+.timeline__done { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.timeline__due { border-radius: 4px; }
+
+.timeline-panel__form { margin-bottom: 20px; padding: 18px; border-radius: 10px; background: var(--page); }
+.timeline-panel__form-title { font-size: 14px; margin-bottom: 12px; }
+.timeline-panel__form .input { background: var(--panel); }
+.timeline-panel__form .segmented { background: var(--strip); }

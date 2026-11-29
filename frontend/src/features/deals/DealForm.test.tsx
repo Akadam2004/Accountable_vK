@@ -1,0 +1,112 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithProviders } from "../../test/render";
+import { DealForm } from "./DealForm";
+
+const ORGANIZATIONS = [
+  { id: 1, name: "Northwind Ltd" },
+  { id: 2, name: "Kestrel Energy" },
+];
+const CONTACTS = [
+  { id: 10, name: "Arjun Mehta", organization_id: 2 },
+  { id: 11, name: "Peter Lang", organization_id: 1 },
+  { id: 12, name: "Elena Vasquez", organization_id: null },
+  { id: 13, name: "Grace Liu", organization_id: 1 },
+];
+
+function setup(props: Partial<Parameters<typeof DealForm>[0]> = {}) {
+  const onSubmit = vi.fn().mockResolvedValue(undefined);
+  renderWithProviders(
+    <DealForm organizations={ORGANIZATIONS} contacts={CONTACTS} onSubmit={onSubmit} onCancel={vi.fn()} {...props} />,
+  );
+  return { onSubmit, user: userEvent.setup() };
+}
+
+describe("DealForm", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 30, 10, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("fills in 75% when Negotiation is picked", async () => {
+    const { user } = setup();
+    expect(screen.getByLabelText("Probability")).toHaveValue("10");
+    await user.selectOptions(screen.getByLabelText(/^Stage/), "Negotiation");
+    expect(screen.getByLabelText("Probability")).toHaveValue("75");
+  });
+
+  it("keeps a probability typed over the stage's", async () => {
+    const { onSubmit, user } = setup();
+    await user.type(screen.getByLabelText(/^Name/), "Route planning");
+    await user.selectOptions(screen.getByLabelText(/^Stage/), "Negotiation");
+    await user.clear(screen.getByLabelText("Probability"));
+    await user.type(screen.getByLabelText("Probability"), "60");
+    await user.type(screen.getByLabelText(/^Value/), "55000");
+    await user.click(screen.getByRole("button", { name: "Save deal" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Route planning", stage: "negotiation", probability: 60, value: 55000 }),
+    );
+  });
+
+  it("fills in today when Won is picked and relabels the date", async () => {
+    const { user } = setup();
+    expect(screen.getByLabelText("Expected close")).toHaveValue("");
+    await user.selectOptions(screen.getByLabelText(/^Stage/), "Won");
+    expect(screen.getByLabelText("Closed on")).toHaveValue("2026-11-30");
+    expect(screen.getByLabelText("Probability")).toHaveValue("100");
+
+    await user.selectOptions(screen.getByLabelText(/^Stage/), "Proposal");
+    expect(screen.getByLabelText("Expected close")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Closed on")).not.toBeInTheDocument();
+  });
+
+  it("labels a won deal's date Closed on", () => {
+    setup({
+      deal: {
+        name: "Pilot", stage: "won", value: 29000, probability: 100, close_date: "2026-09-10",
+        organization_id: 1, contact_id: 13,
+      },
+    });
+    expect(screen.getByLabelText("Closed on")).toHaveValue("2026-09-10");
+  });
+
+  it("lists the deal's organization's contacts first", async () => {
+    const { user } = setup();
+    await user.selectOptions(screen.getByLabelText("Organization"), "Northwind Ltd");
+    const picker = screen.getByLabelText("Main contact");
+    const groups = within(picker).getAllByRole("group");
+    expect(groups.map((g) => g.getAttribute("label"))).toEqual(["Northwind Ltd", "Everyone else"]);
+    expect(within(groups[0]).getAllByRole("option").map((o) => o.textContent)).toEqual(["Grace Liu", "Peter Lang"]);
+    expect(within(groups[1]).getAllByRole("option").map((o) => o.textContent)).toEqual(["Arjun Mehta", "Elena Vasquez"]);
+  });
+
+  it("lists everyone in one list when there's no organization", () => {
+    setup();
+    const picker = screen.getByLabelText("Main contact");
+    expect(within(picker).queryAllByRole("group")).toHaveLength(0);
+    expect(within(picker).getAllByRole("option")).toHaveLength(5);
+  });
+
+  it("shows errors under their fields, linked to them", async () => {
+    const { onSubmit, user } = setup();
+    await user.type(screen.getByLabelText(/^Value/), "-5");
+    await user.clear(screen.getByLabelText("Probability"));
+    await user.type(screen.getByLabelText("Probability"), "101");
+    await user.click(screen.getByRole("button", { name: "Save deal" }));
+
+    expect(screen.getByLabelText(/^Name/)).toHaveAccessibleDescription("Name is required.");
+    expect(screen.getByLabelText(/^Value/)).toHaveAccessibleDescription("Enter a whole number of dollars, 0 or more.");
+    expect(screen.getByLabelText("Probability")).toHaveAccessibleDescription("Enter a whole number from 0 to 100.");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("starts at the stage it was given, with its probability", () => {
+    setup({ defaults: { stage: "qualified" } });
+    expect(screen.getByLabelText(/^Stage/)).toHaveValue("qualified");
+    expect(screen.getByLabelText("Probability")).toHaveValue("25");
+  });
+});

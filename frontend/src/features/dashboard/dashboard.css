@@ -1,0 +1,94 @@
+/* The dashboard (spec 2.4, 4.6), after option B: a 12-column grid with 16px gaps. */
+.dashboard__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; }
+.dashboard__accent { font-family: var(--serif); font-size: 24px; line-height: 1.2; margin-top: 6px; }
+.dashboard__usd { font-size: 13px; color: var(--ink-muted); }
+
+.dashboard { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.dashboard .hero { grid-column: 1 / span 8; padding: 28px 28px 16px; }
+.dashboard .follow-ups { grid-column: 9 / span 4; grid-row: 1 / span 2; display: flex; flex-direction: column; }
+.dashboard .strip { grid-column: 1 / span 8; }
+.dashboard .funnel { grid-column: 1 / span 6; }
+.dashboard .closed-chart { grid-column: 7 / span 6; }
+.dashboard .recent { grid-column: 1 / -1; }
+.panel__note { font-size: 13px; }
+
+/* Charts: gridlines in --line, axis labels in --ink-muted, text never in a series colour. */
+.axis-text { font-size: 12px; fill: var(--ink-muted); font-family: var(--sans); }
+.axis-text--num { font-family: var(--mono); font-size: 11px; }
+.chart-end-label { font-family: var(--mono); font-size: 13px; font-weight: 600; fill: var(--ink); }
+.chart-tooltip { display: grid; gap: 1px; }
+.recharts-wrapper:focus, .recharts-surface:focus { outline: none; }
+.recharts-wrapper:focus-visible { outline: 2px solid var(--cerulean-text); outline-offset: 2px; }
+
+/* Hero */
+.hero__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 8px; }
+.hero h2.label { font-size: 12px; font-weight: 600; }
+.hero__figure { font-family: var(--mono); font-size: 52px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; margin: 12px 0 10px; }
+.hero__sub { color: var(--ink-muted); }
+.hero__side { display: grid; gap: 18px; text-align: right; margin: 0; padding-top: 2px; }
+.hero__side dd { margin: 0; }
+.hero__headline { font-family: var(--mono); font-size: 24px; font-weight: 500; letter-spacing: -0.02em; margin-top: 4px !important; }
+.hero__change { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; }
+.hero__change--up { color: var(--sea-green-text); }
+.hero__change--down { color: var(--raspberry-text); }
+
+/* Pipeline strip */
+.strip__row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 96px; align-items: center; gap: 14px; }
+.strip__row + .strip__row { margin-top: 10px; }
+.strip__name { font-size: 13px; font-weight: 600; color: var(--ink-muted); }
+.strip__total { text-align: right; font-weight: 600; }
+.strip__track { min-width: 0; }
+.strip__bar { display: flex; gap: 2px; height: 40px; min-width: 0; }
+.strip__bar--expected { height: 24px; }
+.strip__part {
+  display: flex; align-items: center; min-width: 4px; padding-left: 10px; overflow: hidden; white-space: nowrap;
+  font-family: var(--mono); font-size: 12px; font-weight: 600; border-radius: 2px;
+}
+.strip__part:first-child { border-radius: 6px 2px 2px 6px; }
+.strip__part:last-child { border-radius: 2px 6px 6px 2px; }
+.strip__part:only-child { border-radius: 6px; }
+.strip__key { list-style: none; margin: 20px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.strip__key li { display: grid; gap: 2px; }
+.strip__key-name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.strip__key-detail { font-size: 13px; color: var(--ink-muted); padding-left: 18px; }
+.strip__key-money { color: var(--ink); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+
+/* Funnel */
+.funnel__plot { min-height: 250px; }
+.funnel__stage { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.funnel__value { font-family: var(--mono); font-size: 13px; font-weight: 600; fill: var(--ink); }
+.funnel__count { font-size: 12px; fill: var(--ink-muted); }
+.funnel__share { font-family: var(--mono); font-size: 12px; font-weight: 600; fill: var(--ink); pointer-events: none; }
+.funnel__bar:focus-visible, .funnel__band:focus-visible { outline: 2px solid var(--cerulean-text); outline-offset: 2px; }
+
+/* Closed deals */
+.legend { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* Follow-ups */
+.follow-ups__head { margin-bottom: 8px; }
+.follow-ups__title { font-size: 13px; font-weight: 600; color: var(--ink-muted); margin: 18px 0 4px; }
+.follow-ups__list { list-style: none; margin: 0; padding: 0; }
+.follow-up { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 10px 0; }
+.follow-up .check { margin-top: 1px; }
+.follow-up__text { font-weight: 500; line-height: 1.35; }
+.follow-up__meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 13px; color: var(--ink-muted); }
+.follow-up__link { color: var(--ink-muted); }
+.follow-up__link:hover { color: var(--cerulean-text); text-decoration: underline; }
+.follow-up__when { white-space: nowrap; border-radius: 4px; }
+.follow-ups__foot { margin-top: auto; padding-top: 16px; }
+.follow-ups__foot .btn--ghost { padding: 0; height: auto; }
+
+/* Recent activity */
+.recent__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+.recent__item { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.recent__subject { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+.recent__link { color: var(--ink-muted); }
+.recent__link:hover { color: var(--cerulean-text); text-decoration: underline; }
+.recent__when { font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
+
+/* On a narrower screen the key moves under the title rather than breaking its phrases. */
+.closed-chart .panel__head { flex-wrap: wrap; row-gap: 8px; }
+.legend li { white-space: nowrap; }

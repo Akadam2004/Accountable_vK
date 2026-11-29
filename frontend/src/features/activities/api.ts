@@ -1,0 +1,65 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { get, patch, post } from "../../lib/api";
+import type { Stage } from "../../lib/stages";
+
+export type ActivityType = "note" | "call" | "email";
+
+export type Activity = {
+  id: number;
+  type: ActivityType | "stage_change";
+  description: string;
+  occurred_at: string;
+  follow_up_date: string | null;
+  done: boolean;
+  contact_id: number | null;
+  contact_name: string | null;
+  deal_id: number | null;
+  deal_name: string | null;
+  organization_name: string | null;
+  from_stage: Stage | null;
+  to_stage: Stage | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ActivityInput = {
+  type: ActivityType;
+  description: string;
+  occurred_at: string;
+  follow_up_date: string | null;
+  contact_id: number | null;
+  deal_id: number | null;
+};
+
+export type ActivityFilter = { contact_id?: number; deal_id?: number };
+
+export function useActivities(filter: ActivityFilter = {}) {
+  const params = new URLSearchParams();
+  if (filter.contact_id !== undefined) params.set("contact_id", String(filter.contact_id));
+  if (filter.deal_id !== undefined) params.set("deal_id", String(filter.deal_id));
+  const query = params.toString();
+  return useQuery({
+    queryKey: ["activities", filter],
+    queryFn: () => get<Activity[]>(`/activities${query ? `?${query}` : ""}`),
+  });
+}
+
+export function useSaveActivity() {
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: number; input: ActivityInput }) =>
+      id ? patch<Activity>(`/activities/${id}`, input) : post<Activity>("/activities", input),
+  });
+}
+
+export function useSetDone() {
+  return useMutation({
+    mutationFn: ({ id, done }: { id: number; done: boolean }) => patch<Activity>(`/activities/${id}`, { done }),
+  });
+}
+
+export const TYPE_NAMES: Record<Activity["type"], string> = {
+  note: "Note",
+  call: "Call",
+  email: "Email",
+  stage_change: "Stage change",
+};
