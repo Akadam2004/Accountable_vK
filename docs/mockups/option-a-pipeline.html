@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline, option A</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared/tokens.css">
+<style>
+  /* Option A: the board as docs/spec.md 4.6 draws it. Six 260px columns, Won and Lost after a gap. */
+  body { overflow: hidden; }
+  .main { padding: 32px 0 0 32px; height: 100vh; display: flex; flex-direction: column; min-width: 0; }
+  .page-head { display: flex; align-items: center; gap: 40px; padding-right: 32px; margin-bottom: 24px; }
+  .summary { display: flex; gap: 32px; margin-left: auto; align-items: center; }
+  .summary .fig { display: grid; gap: 2px; }
+  .summary .fig b { font-family: var(--mono); font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
+
+  .board { flex: 1; display: flex; gap: 16px; overflow-x: auto; padding: 0 32px 24px 0; min-height: 0; }
+  .col { flex: 0 0 260px; background: var(--strip); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; }
+  .col.closed-first { margin-left: 16px; }
+  .col-head { padding: 14px 14px 12px; }
+  .col-title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .col-title .n { font-family: var(--mono); font-size: 12px; color: var(--ink-muted); font-weight: 500; }
+  .col-title .icon-btn { margin-left: auto; }
+  .col-figs { display: flex; gap: 10px; margin-top: 6px; font-size: 13px; }
+  .col-figs b { font-family: var(--mono); font-weight: 600; }
+  .col-figs span { color: var(--ink-muted); }
+  .cards { padding: 0 10px 12px; display: grid; gap: 8px; align-content: start; overflow-y: auto; min-height: 0; }
+
+  .card { background: var(--panel); border-radius: 8px; padding: 12px; box-shadow: var(--shadow); cursor: grab; }
+  .card h3 { font-size: 14px; font-weight: 600; line-height: 1.3; margin: 0; }
+  .card-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+  .card .org { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+  .card-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .card-foot .value { font-family: var(--mono); font-weight: 600; font-size: 13px; }
+  .card-foot .date { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-muted); }
+  .card-foot .date .icon { width: 13px; height: 13px; }
+  .card-foot .avatar { margin-left: auto; }
+  .card.lost .value { color: var(--ink-muted); }
+
+  .drop-gap { height: 102px; border-radius: 8px; background: rgba(7, 59, 76, .08); }
+  .dragging { position: absolute; width: 240px; transform: rotate(-2deg); box-shadow: var(--shadow-lift); cursor: grabbing; z-index: 5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="side"></div>
+  <main class="main">
+    <header class="page-head">
+      <h1>Pipeline</h1>
+      <div class="summary">
+        <div class="fig"><span class="label">Open pipeline</span><b id="open-v"></b></div>
+        <div class="fig"><span class="label">Expected revenue</span><b id="open-e"></b></div>
+        <button class="btn btn-primary">${'+'}</button>
+      </div>
+    </header>
+    <div class="board" id="board" aria-label="Deals by stage"></div>
+  </main>
+</div>
+<script src="shared/data.js"></script>
+<script>
+  document.getElementById('side').outerHTML = sidebar('pipeline');
+  document.querySelector('.summary .btn').innerHTML = `${icon('plus')}Add deal`;
+  document.getElementById('open-v').textContent = money(FIG.openValue);
+  document.getElementById('open-e').textContent = money(FIG.openExpected);
+
+  // The deal being dragged from Proposal into Negotiation, to show the drag state.
+  const DRAGGED = 'Claims dashboard';
+
+  const card = d => {
+    const late = isLate(d), closed = d.stage === 'won' || d.stage === 'lost';
+    const date = closed ? `Closed ${shortDate(d.close)}` : shortDate(d.close);
+    return `<article class="card ${d.stage}" tabindex="0" aria-label="${d.name}, ${d.org}, ${money(d.value)}${late ? ', late' : ''}">
+      <div class="card-top"><h3>${d.name}</h3>${late ? '<span class="badge badge-late">Late</span>' : ''}</div>
+      <div class="org">${d.org}</div>
+      <div class="card-foot"><span class="value">${money(d.value)}</span>
+        <span class="date ${late ? 'late-text' : ''}">${icon('calendar')}${date}</span>
+        <span class="avatar" title="${d.contact}">${d.initials}</span></div>
+    </article>`;
+  };
+
+  document.getElementById('board').innerHTML = BY_STAGE.map(s => {
+    const open = s.prob > 0 && s.key !== 'won';
+    let deals = s.deals.filter(d => d.name !== DRAGGED);
+    let cards = deals.map(card);
+    if (s.key === 'negotiation') cards.splice(1, 0, '<div class="drop-gap" aria-hidden="true"></div>');
+    const figs = open
+      ? `<b>${moneyShort(s.value)}</b><span>${moneyShort(s.expected)} expected</span>`
+      : `<b>${moneyShort(s.value)}</b><span>${s.key === 'won' ? 'won' : 'lost'}</span>`;
+    return `<section class="col ${s.key === 'won' ? 'closed-first' : ''}" aria-label="${s.name}">
+      <div class="col-head">
+        <div class="col-title"><i class="dot" style="background:${s.fill}"></i>${s.name}<span class="n">${s.count}</span>
+          <button class="icon-btn" aria-label="Add deal in ${s.name}">${icon('plus')}</button></div>
+        <div class="col-figs" data-tip="${money(s.value)} value${open ? `<br>${money(s.expected)} expected` : ''}">${figs}</div>
+      </div>
+      <div class="cards">${cards.join('')}</div>
+    </section>`;
+  }).join('');
+
+  // Float the dragged card over the gap it will drop into.
+  const gap = document.querySelector('.drop-gap');
+  const d = OPEN.find(x => x.name === DRAGGED);
+  const r = gap.getBoundingClientRect();
+  const ghost = document.createElement('div');
+  ghost.innerHTML = card(d);
+  const el = ghost.firstElementChild;
+  el.classList.add('dragging');
+  el.style.left = (r.left - 14) + "px";
+  el.style.top = (r.top - 6) + "px";
+  document.body.appendChild(el);
+
+  bindTips();
+</script>
+</body>
+</html>

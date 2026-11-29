@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline, option B</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared/tokens.css">
+<style>
+  /* Option B: the sidebar folds to an icon rail on this page so all six columns fit a laptop screen.
+     Columns stretch to fill the width; Won and Lost are narrower and list their deals as rows. */
+  body { overflow: hidden; }
+  .main { padding: 28px 24px 0; height: 100vh; display: flex; flex-direction: column; min-width: 0; }
+  .page-head { display: flex; align-items: center; gap: 32px; margin-bottom: 20px; }
+  .figs { display: flex; gap: 12px; margin-left: auto; }
+  .fig { background: var(--panel); border-radius: 10px; padding: 8px 14px; box-shadow: var(--shadow); display: grid; gap: 0; }
+  .fig b { font-family: var(--mono); font-size: 18px; font-weight: 500; letter-spacing: -0.02em; }
+  .fig.late b { color: var(--raspberry-text); }
+  .fig.late .label { display: inline-flex; align-items: center; gap: 4px; color: var(--raspberry-text); }
+  .fig.late .label .icon { width: 13px; height: 13px; }
+
+  .board { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(2, minmax(0, .78fr)); gap: 12px; padding-bottom: 20px; min-height: 0; }
+  .col { background: var(--strip); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .col-head { padding: 14px 14px 12px; }
+  .col-title { display: flex; align-items: center; gap: 8px; }
+  .stage-pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .col-title .n { font-family: var(--mono); font-size: 12px; color: var(--ink-muted); }
+  .col-title .icon-btn { margin-left: auto; }
+  .col-value { font-family: var(--mono); font-size: 22px; font-weight: 500; letter-spacing: -0.03em; margin-top: 10px; line-height: 1.1; }
+  .col-exp { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+  .col-exp .num { color: var(--ink); font-weight: 600; }
+  .share { height: 6px; border-radius: 3px; background: var(--panel); margin-top: 10px; overflow: hidden; }
+  .share i { display: block; height: 100%; border-radius: 3px; }
+  .cards { padding: 0 8px 12px; display: grid; gap: 8px; align-content: start; overflow-y: auto; min-height: 0; }
+
+  .card { background: var(--panel); border-radius: 8px; padding: 12px; box-shadow: var(--shadow); cursor: grab; }
+  .card h3 { font-size: 14px; font-weight: 600; margin: 0; line-height: 1.3; }
+  .card .org { font-size: 13px; color: var(--ink-muted); }
+  .card .r1 { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+  .card .r2 { display: flex; align-items: baseline; justify-content: space-between; margin-top: 10px; }
+  .card .value { font-family: var(--mono); font-weight: 600; font-size: 15px; }
+  .card .date { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-muted); }
+  .card .date .icon { width: 13px; height: 13px; }
+  .prob { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--ink-muted); }
+  .prob .bar { height: 4px; border-radius: 2px; background: var(--strip); overflow: hidden; }
+  .prob .bar i { display: block; height: 100%; }
+  .prob .num { color: var(--ink); }
+  .card .r3 { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+
+  .closed-list { margin: 0 8px 12px; background: var(--panel); border-radius: 8px; box-shadow: var(--shadow); overflow-y: auto; min-height: 0; }
+  .crow { padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: grab; }
+  .crow .a { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
+  .crow .a .num { font-weight: 600; white-space: nowrap; }
+  .crow .b { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+  .crow .b span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crow .b span:last-child { white-space: nowrap; flex: none; }
+  .lost .crow .a .num { color: var(--ink-muted); }
+  .more { display: block; padding: 10px 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="app rail">
+  <div id="side"></div>
+  <main class="main">
+    <header class="page-head">
+      <h1>Pipeline</h1>
+      <div class="figs" id="figs"></div>
+      <button class="btn btn-primary" id="add"></button>
+    </header>
+    <div class="board" id="board" aria-label="Deals by stage"></div>
+  </main>
+</div>
+<script src="shared/data.js"></script>
+<script>
+  document.getElementById('side').outerHTML = sidebar('pipeline');
+  document.querySelectorAll('[data-rail-tip]').forEach(a => a.dataset.tip = a.dataset.railTip);
+  document.getElementById('add').innerHTML = `${icon('plus')}Add deal`;
+  document.getElementById('figs').innerHTML = `
+    <div class="fig"><span class="label">Open pipeline</span><b>${money(FIG.openValue)}</b></div>
+    <div class="fig"><span class="label">Expected revenue</span><b>${money(FIG.openExpected)}</b></div>
+    <div class="fig late"><span class="label">${icon("alert")}Late, ${FIG.late.length} deals</span><b>${money(FIG.lateValue)}</b></div>`;
+
+  const card = (d, s) => {
+    const late = isLate(d);
+    return `<article class="card" tabindex="0" aria-label="${d.name}, ${d.org}, ${money(d.value)}${late ? ', late' : ''}">
+      <div class="r1"><div><h3>${d.name}</h3><div class="org">${d.org}</div></div>${late ? '<span class="badge badge-late">Late</span>' : ''}</div>
+      <div class="r2"><span class="value">${money(d.value)}</span><span class="date ${late ? 'late-text' : ''}">${icon('calendar')}${shortDate(d.close)}</span></div>
+      <div class="prob"><span class="num">${d.prob}%</span><span class="bar"><i style="width:${d.prob}%;background:${s.fill}"></i></span><span><span class="num">${moneyShort(expected(d))}</span> expected</span></div>
+    </article>`;
+  };
+  const crow = d => `<div class="crow" tabindex="0"><div class="a"><span>${d.name}</span><span class="num">${moneyShort(d.value)}</span></div>
+    <div class="b"><span>${d.org}</span><span>${shortDate(d.close)}</span></div></div>`;
+
+  document.getElementById('board').innerHTML = BY_STAGE.map(s => {
+    const closed = s.key === 'won' || s.key === 'lost';
+    const head = `<div class="col-head">
+        <div class="col-title"><span class="stage-pill" style="background:${s.fill};color:${s.ink}">${s.name}</span><span class="n">${s.count}</span>
+          <button class="icon-btn" aria-label="Add deal in ${s.name}">${icon('plus')}</button></div>
+        <div class="col-value" data-tip="${money(s.value)}">${moneyShort(s.value)}</div>
+        ${closed ? `<div class="col-exp">${s.key === 'won' ? 'Won' : 'Lost'}, all time</div>`
+          : `<div class="col-exp"><span class="num">${moneyShort(s.expected)}</span> expected</div>
+             <div class="share" data-tip="${Math.round(100 * s.value / FIG.openValue)}% of the open pipeline"><i style="width:${100 * s.value / FIG.openValue}%;background:${s.fill}"></i></div>`}
+      </div>`;
+    const body = closed
+      ? `<div class="closed-list">${s.deals.slice(0, 9).map(crow).join('')}<a href="#" class="more link">Show all ${s.count}</a></div>`
+      : `<div class="cards">${s.deals.map(d => card(d, s)).join('')}</div>`;
+    return `<section class="col ${s.key}" aria-label="${s.name}">${head}${body}</section>`;
+  }).join('');
+
+  bindTips();
+</script>
+</body>
+</html>

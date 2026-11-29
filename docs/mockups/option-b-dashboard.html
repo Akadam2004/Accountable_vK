@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard, option B</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared/tokens.css">
+<style>
+  /* Option B: revenue first. A large running-total chart leads, the open pipeline is one strip,
+     and follow-ups sit in a rail on the right. No row of figure tiles. */
+  .main { padding: 32px; max-width: 1440px; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+  .accent { font-family: var(--serif); font-size: 24px; margin-top: 6px; line-height: 1.2; }
+  .usd { font-size: 13px; color: var(--ink-muted); }
+
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .hero { grid-column: 1 / span 8; padding: 28px 28px 16px; }
+  .rail { grid-column: 9 / span 4; grid-row: 1 / span 2; display: flex; flex-direction: column; }
+  .strip { grid-column: 1 / span 8; }
+  .half { grid-column: span 6; }
+  .wide { grid-column: 1 / -1; }
+
+  .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 8px; }
+  .hero-num { font-family: var(--mono); font-size: 52px; font-weight: 500; letter-spacing: -0.04em; line-height: 1; margin: 12px 0 10px; }
+  .hero-sub { color: var(--ink-muted); }
+  .hero-side { display: grid; gap: 18px; text-align: right; padding-top: 2px; }
+  .hero-side b { display: block; font-family: var(--mono); font-size: 24px; font-weight: 500; letter-spacing: -0.02em; margin-top: 4px; }
+  .up { color: var(--sea-green-text); font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 2px; }
+  .up .icon { width: 14px; height: 14px; }
+
+  /* Pipeline strip */
+  .strip-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 96px; align-items: center; gap: 14px; }
+  .strip-row + .strip-row { margin-top: 10px; }
+  .strip-row .label { font-size: 13px; }
+  .strip-row .total { text-align: right; font-family: var(--mono); font-weight: 600; }
+  .segs { display: flex; gap: 2px; height: 40px; }
+  .segs.exp { height: 24px; }
+  .seg { display: flex; align-items: center; padding: 0; text-indent: 10px; font-family: var(--mono); font-size: 12px; font-weight: 600; overflow: hidden; white-space: nowrap; min-width: 4px; }
+  .seg:first-child { border-radius: 6px 0 0 6px; }
+  .seg:last-child { border-radius: 0 6px 6px 0; }
+  .strip-key { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .strip-key .k { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .strip-key .v { font-size: 13px; color: var(--ink-muted); margin-top: 2px; padding-left: 18px; }
+  .strip-key .v .num { color: var(--ink); }
+
+  /* Rail */
+  .rail-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .rail h3 { font-size: 13px; font-weight: 600; color: var(--ink-muted); margin: 18px 0 4px; }
+  .fu { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 10px 0; }
+  .fu .t { font-weight: 500; line-height: 1.35; }
+  .fu .s { font-size: 13px; color: var(--ink-muted); margin-top: 2px; display: flex; justify-content: space-between; gap: 8px; }
+  .fu .s .when { white-space: nowrap; }
+  .rail .foot { margin-top: auto; padding-top: 16px; }
+
+  /* Activity */
+  .acts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+  .act { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .act .s { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+  .act .when { font-size: 12px; color: var(--ink-muted); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="side"></div>
+  <main class="main">
+    <header class="page-head">
+      <div><h1>Dashboard</h1><p class="accent">Good morning. Here's where sales stand.</p></div>
+      <p class="usd">All amounts in US dollars</p>
+    </header>
+
+    <div class="grid">
+      <section class="panel hero">
+        <div class="hero-top">
+          <div>
+            <div class="label">Revenue won in the last 12 months</div>
+            <div class="hero-num" id="hero-num"></div>
+            <div class="hero-sub" id="hero-sub"></div>
+          </div>
+          <div class="hero-side" id="hero-side"></div>
+        </div>
+        <div id="cum"></div>
+      </section>
+
+      <aside class="panel rail" aria-label="Follow-ups">
+        <div class="rail-head"><h2>Follow-ups</h2><span class="badge badge-late" id="overdue-badge"></span></div>
+        <div id="fus"></div>
+        <div class="foot"><a href="#" class="link">Log activity</a></div>
+      </aside>
+
+      <section class="panel strip">
+        <div class="panel-head"><h2>Open pipeline</h2><span class="muted" id="strip-count"></span></div>
+        <div id="strip"></div>
+      </section>
+
+      <section class="panel half">
+        <div class="panel-head"><h2>Funnel</h2><span class="muted" style="font-size:13px">Deals created in the last 12 months</span></div>
+        <div id="funnel"></div>
+      </section>
+
+      <section class="panel half">
+        <div class="panel-head"><h2>Deals closed by month</h2>
+          <div class="legend"><span><i class="swatch" style="background:var(--sea-green)"></i>Won, above the line</span><span><i class="swatch" style="background:var(--lost)"></i>Lost, below</span></div>
+        </div>
+        <div id="closed"></div>
+      </section>
+
+      <section class="panel wide">
+        <div class="panel-head"><h2>Recent activity</h2></div>
+        <div class="acts" id="acts"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="shared/data.js"></script>
+<script>
+  document.getElementById('side').outerHTML = sidebar('dashboard');
+  const F = FIG;
+
+  // Hero: running total of revenue won
+  document.getElementById('hero-num').textContent = money(F.wonValue);
+  document.getElementById('hero-sub').textContent = `${F.wonCount} deals won. ${F.winRate}% of the ${F.wonCount + F.lostCount} deals closed were won.`;
+  document.getElementById('hero-side').innerHTML = `
+    <div><span class="label">Won this month</span><b>${money(F.thisMonth.revenue)}</b><span class="up">${icon('up')}${F.change}% on October</span></div>
+    <div><span class="label">Monthly average</span><b>${money(F.wonValue / 12)}</b></div>`;
+  let run = 0;
+  const cum = MONTHS.map(mo => { run += mo.revenue; return {
+    label: mo.label, year: mo.year, value: run,
+    tip: `<b>${mo.full}</b><br>${money(mo.revenue)} won this month<br>${money(run)} so far` }; });
+  lineChart(document.getElementById('cum'), cum, { max: 700000, ticks: [0, 175000, 350000, 525000, 700000], height: 280, label: 'Revenue won, running total over 12 months', lastLabel: moneyShort(run), dots: true });
+
+  // Follow-ups rail
+  document.getElementById('overdue-badge').textContent = `${F.overdue.length} overdue`;
+  const groups = [
+    ['Overdue', F.overdue],
+    ['Today', F.upcoming.filter(f => daysFrom(f.due) === 0)],
+    ['This week', F.upcoming.filter(f => daysFrom(f.due) > 0)],
+  ];
+  document.getElementById('fus').innerHTML = groups.map(([g, list]) => `<h3>${g}</h3>` + list.map(f => {
+    const n = daysFrom(f.due);
+    const when = n < 0 ? `<span class="when late-text">${shortDate(f.due)}, ${-n} days late</span>` : `<span class="when">${n === 0 ? 'Today' : shortDate(f.due)}</span>`;
+    return `<div class="fu"><input type="checkbox" class="check" aria-label="Mark done: ${f.text}"><div><div class="t">${f.text}</div><div class="s"><span>${f.who}, ${f.deal}</span>${when}</div></div></div>`;
+  }).join('')).join('');
+
+  // Open pipeline strip: value and expected revenue on one scale
+  const open = BY_STAGE.slice(0, 4);
+  document.getElementById('strip-count').textContent = `${F.openCount} deals`;
+  const segs = (key, cls) => {
+    const total = key === 'value' ? F.openValue : F.openExpected;
+    const width = 100 * total / F.openValue;
+    return `<div class="segs ${cls}" style="width:${width}%">` + open.map(s =>
+      `<div class="seg" style="flex:${s[key]} 1 0;background:${s.fill};color:${s.ink}" data-tip="<b>${s.name}</b><br>${money(s[key])} ${key === 'value' ? 'value' : 'expected'}<br>${s.count} deals at ${s.prob}%">${cls ? '' : moneyShort(s[key])}</div>`).join('') + '</div>';
+  };
+  document.getElementById('strip').innerHTML = `
+    <div class="strip-row"><span class="label">Value</span>${segs('value', '')}<span class="total">${money(F.openValue)}</span></div>
+    <div class="strip-row"><span class="label">Expected</span><div>${segs('expected', 'exp')}</div><span class="total">${money(F.openExpected)}</span></div>
+    <div class="strip-key">${open.map(s => `<div><div class="k"><i class="dot" style="background:${s.fill}"></i>${s.name}</div>
+      <div class="v">${s.count} deals at ${s.prob}%<br><span class="num">${moneyShort(s.expected)}</span> expected</div></div>`).join('')}</div>`;
+  // The value row's segs element sits directly in the grid; give it the full track width.
+  document.querySelector('.strip-row .segs').style.width = '100%';
+
+  // Funnel: vertical bars with flowing connectors
+  (function funnel() {
+    const el = document.getElementById('funnel');
+    const W = el.clientWidth, H = 250, top = 34, bot = 44, ih = H - top - bot;
+    const n = FUNNEL.length, bw = 44, step = (W - bw) / (n - 1), max = FUNNEL[0].value, mid = top + ih / 2;
+    let s = `<svg width="${W}" height="${H}" role="img" aria-label="Funnel of deal value by stage reached">`;
+    FUNNEL.forEach((f, i) => {
+      const x = i * step, h = ih * f.value / max;
+      if (i) {
+        const p = FUNNEL[i - 1], ph = ih * p.value / max, px = (i - 1) * step + bw;
+        s += `<path d="M${px},${mid - ph / 2}L${x},${mid - h / 2}L${x},${mid + h / 2}L${px},${mid + ph / 2}Z" fill="${p.soft}"/>`;
+        s += `<text x="${(px + x) / 2}" y="${mid + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="#073B4C" style="font-family:var(--mono)">${p.next}%</text>`;
+      }
+      s += `<g data-tip="<b>${f.name}</b><br>${f.count} deals reached this stage<br>${money(f.value)}"><rect x="${x}" y="${mid - h / 2}" width="${bw}" height="${h}" rx="4" fill="${f.fill}"/></g>`;
+      const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', tx = i === 0 ? x : i === n - 1 ? x + bw : x + bw / 2;
+      s += `<text x="${tx}" y="${16}" text-anchor="${anchor}" font-size="13" font-weight="600" fill="#073B4C">${f.name}</text>`;
+      s += `<text x="${tx}" y="${H - 22}" text-anchor="${anchor}" font-size="13" font-weight="600" fill="#073B4C" style="font-family:var(--mono)">${moneyShort(f.value)}</text>`;
+      s += `<text x="${tx}" y="${H - 6}" text-anchor="${anchor}" font-size="12" fill="#4F6E79">${f.count} deals</text>`;
+    });
+    el.innerHTML = s + '</svg>';
+  })();
+
+  closedChart(document.getElementById('closed'), MONTHS, 'diverging', { height: 250, label: 'Deals won and lost per month' });
+
+  document.getElementById('acts').innerHTML = ACTIVITY.map(a => `
+    <div class="act">${activityIcon(a)}<div><div>${a.text}</div><div class="s">${a.deal}, ${a.who}</div></div><div class="when">${a.when}</div></div>`).join('');
+
+  bindTips();
+</script>
+</body>
+</html>

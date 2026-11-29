@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard, option C</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared/tokens.css">
+<style>
+  /* Option C: today first. The page opens on the work due, then one table that joins the
+     open pipeline and the funnel, then the monthly charts and the activity log. */
+  .main { padding: 32px; max-width: 1440px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .page-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; }
+  .hello { font-family: var(--serif); font-size: 48px; line-height: 1; letter-spacing: -0.01em; }
+  .today-line { font-size: 16px; margin-top: 10px; }
+  .today-line b { font-weight: 600; }
+  .today-line .late-text { font-weight: 600; }
+  .usd { font-size: 13px; color: var(--ink-muted); }
+
+  .row { display: grid; gap: 16px; margin-bottom: 16px; }
+  .r1 { grid-template-columns: 7fr 5fr; }
+  .r3 { grid-template-columns: 1fr 1fr; }
+
+  /* Follow-ups */
+  .tabs { display: flex; gap: 4px; background: var(--page); padding: 3px; border-radius: 9px; }
+  .tabs button { border: 0; background: transparent; height: 28px; padding: 0 12px; border-radius: 7px; font-size: 13px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; color: var(--ink-muted); }
+  .tabs button[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+  .tabs .count { font-family: var(--mono); font-size: 12px; }
+  .tabs .count.alert { color: var(--raspberry-text); }
+  .fu { display: grid; grid-template-columns: 32px minmax(0, 1fr) 128px auto; gap: 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); }
+  .fu:last-child { border-bottom: 0; }
+  .fu .t { font-weight: 500; }
+  .fu .s { font-size: 13px; color: var(--ink-muted); }
+  .fu .s a { color: var(--cerulean-text); font-weight: 600; }
+  .fu .due { font-size: 13px; text-align: right; }
+  .fu .due .num { display: block; font-weight: 600; }
+  .done-btn { height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--page); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .done-btn .icon { width: 14px; height: 14px; }
+  .sub-h { font-size: 13px; font-weight: 600; color: var(--ink-muted); margin: 16px 0 2px; }
+
+  /* Figures */
+  .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 24px; }
+  .figs .v { font-family: var(--mono); font-size: 30px; font-weight: 500; letter-spacing: -0.03em; margin: 8px 0 4px; line-height: 1.05; }
+  .figs .s { font-size: 13px; color: var(--ink-muted); }
+  .figs .up { color: var(--sea-green-text); font-weight: 600; }
+  .spark { display: flex; align-items: end; gap: 3px; height: 34px; margin-top: 10px; }
+  .spark i { flex: 1; background: var(--strip); border-radius: 2px 2px 0 0; }
+  .spark i.now { background: var(--sea-green); }
+  .split { display: flex; gap: 2px; height: 10px; margin-top: 12px; }
+  .split i { border-radius: 3px; }
+
+  /* Pipeline and funnel table */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-muted); padding: 0 12px 10px; white-space: nowrap; }
+  td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+  th.r, td.r { text-align: right; }
+  td.num { font-family: var(--mono); }
+  .stage-badge { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .barcell { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+  .barcell .b { height: 18px; border-radius: 0 4px 4px 0; }
+  .barcell .n { font-family: var(--mono); font-weight: 600; text-align: right; }
+  .conv { display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-weight: 600; }
+  .conv .icon { width: 14px; height: 14px; color: var(--ink-muted); }
+  tfoot td { font-weight: 600; }
+  .col-group { font-size: 12px; color: var(--ink-muted); font-weight: 600; }
+
+  /* Activity */
+  .stack { display: grid; gap: 16px; align-content: start; }
+  .day h3 { font-size: 13px; font-weight: 600; color: var(--ink-muted); margin: 8px 0 2px; }
+  .day:first-child h3 { margin-top: 0; }
+  .act { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; }
+  .act .s { font-size: 13px; color: var(--ink-muted); }
+  .act .when { font-size: 12px; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="side"></div>
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <h1 class="sr-only">Dashboard</h1>
+        <p class="hello">Good morning.</p>
+        <p class="today-line" id="today-line"></p>
+      </div>
+      <p class="usd">All amounts in US dollars</p>
+    </header>
+
+    <div class="row r1">
+      <section class="panel">
+        <div class="panel-head"><h2>Follow-ups</h2>
+          <div class="tabs" role="tablist" id="tabs"></div>
+        </div>
+        <div id="fus"></div>
+      </section>
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head"><h2>Sales at a glance</h2></div>
+          <div class="figs" id="figs"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Recent activity</h2><a href="#" class="link">Show all</a></div>
+          <div id="days"></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel row">
+      <div class="panel-head" style="margin-bottom:8px"><h2>Pipeline and funnel</h2><a href="#" class="link">Open the pipeline</a></div>
+      <table id="stages">
+        <thead>
+          <tr><th></th><th colspan="3" class="col-group">Open now</th><th colspan="2" class="col-group">Deals created in the last 12 months</th></tr>
+          <tr><th>Stage</th><th class="r">Deals</th><th>Value</th><th class="r">Expected revenue</th><th>Reached this stage</th><th class="r">Carried on</th></tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot></tfoot>
+      </table>
+    </section>
+
+    <div class="row r3">
+      <section class="panel">
+        <div class="panel-head"><h2>Revenue won by month</h2><span class="muted num" id="won-total" style="font-size:13px"></span></div>
+        <div id="line"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>Deals closed by month</h2>
+          <div class="legend"><span><i class="swatch" style="background:var(--sea-green)"></i>Won</span><span><i class="swatch" style="background:var(--lost)"></i>Lost</span></div>
+        </div>
+        <div id="bars"></div>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="shared/data.js"></script>
+<script>
+  document.getElementById('side').outerHTML = sidebar('dashboard');
+  const F = FIG;
+  const dueToday = F.upcoming.filter(f => daysFrom(f.due) === 0).length;
+  document.getElementById('today-line').innerHTML =
+    `Monday 30 November. <span class="late-text">${F.overdue.length} follow-ups are overdue</span> and <b>${dueToday} is due today</b>.`;
+
+  // Follow-ups
+  document.getElementById('tabs').innerHTML = `
+    <button role="tab" aria-selected="true">All <span class="count">${F.overdue.length + F.upcoming.length}</span></button>
+    <button role="tab" aria-selected="false">Overdue <span class="count alert">${F.overdue.length}</span></button>
+    <button role="tab" aria-selected="false">Upcoming <span class="count">${F.upcoming.length}</span></button>`;
+  const fu = f => {
+    const n = daysFrom(f.due);
+    const due = n < 0
+      ? `<span class="num late-text">${shortDate(f.due)}</span><span class="late-text">${relDay(f.due)}</span>`
+      : `<span class="num">${shortDate(f.due)}</span><span class="muted">${relDay(f.due)}</span>`;
+    return `<div class="fu">${activityIcon({ type: f.type })}<div><div class="t">${f.text}</div><div class="s">${f.who}, <a href="#">${f.deal}</a></div></div>
+      <div class="due">${due}</div><button class="done-btn">${icon('check')}Mark done</button></div>`;
+  };
+  document.getElementById('fus').innerHTML =
+    `<div class="sub-h" style="margin-top:0">Overdue</div>${F.overdue.map(fu).join('')}
+     <div class="sub-h">Coming up</div>${F.upcoming.map(fu).join('')}`;
+
+  // Figures
+  const maxRev = Math.max(...MONTHS.map(m => m.revenue));
+  document.getElementById('figs').innerHTML = `
+    <div><div class="label">Open pipeline</div><div class="v" data-tip="${money(F.openValue)}">${moneyShort(F.openValue)}</div><div class="s">${F.openCount} open deals</div></div>
+    <div><div class="label">Expected revenue</div><div class="v" data-tip="${money(F.openExpected)}">${moneyShort(F.openExpected)}</div><div class="s">Value times probability</div></div>
+    <div><div class="label">Won this month</div><div class="v" data-tip="${money(F.thisMonth.revenue)}">${moneyShort(F.thisMonth.revenue)}</div>
+      <div class="s"><span class="up">Up ${F.change}%</span> on October</div>
+      <div class="spark" aria-hidden="true">${MONTHS.map((m, i) => `<i class="${i === 11 ? 'now' : ''}" style="height:${100 * m.revenue / maxRev}%" data-tip="${m.full}: ${money(m.revenue)}"></i>`).join('')}</div></div>
+    <div><div class="label">Win rate, 12 months</div><div class="v">${F.winRate}%</div><div class="s">${F.wonCount} won, ${F.lostCount} lost</div>
+      <div class="split" aria-hidden="true"><i style="flex:${F.wonCount};background:var(--sea-green)" data-tip="${F.wonCount} won"></i><i style="flex:${F.lostCount};background:var(--lost)" data-tip="${F.lostCount} lost"></i></div></div>`;
+
+  // Pipeline and funnel
+  const maxOpen = Math.max(...BY_STAGE.slice(0, 4).map(s => s.value)), maxReach = FUNNEL[0].value;
+  document.querySelector('#stages tbody').innerHTML = FUNNEL.map((f, i) => {
+    const s = BY_STAGE[i], open = i < 4;
+    return `<tr>
+      <td><span class="stage-badge" style="background:${s.fill};color:${s.ink}">${s.name}</span></td>
+      <td class="r num">${open ? s.count : ''}</td>
+      <td style="width:26%">${open ? `<div class="barcell" data-tip="<b>${s.name}</b><br>${money(s.value)} open"><div class="b" style="width:${100 * s.value / maxOpen}%;background:${s.fill}"></div><span class="n">${moneyShort(s.value)}</span></div>` : ''}</td>
+      <td class="r num">${open ? moneyShort(s.expected) : ''}</td>
+      <td style="width:28%"><div class="barcell" data-tip="<b>${f.name}</b><br>${f.count} deals reached this stage<br>${money(f.value)}"><div class="b" style="width:${100 * f.value / maxReach}%;background:${s.soft}"></div><span class="n">${moneyShort(f.value)}</span></div></td>
+      <td class="r">${f.next != null ? `<span class="conv">${f.next}%${icon('down')}</span>` : '<span class="muted">End</span>'}</td>
+    </tr>`;
+  }).join('');
+  document.querySelector('#stages tfoot').innerHTML = `<tr><td>Open total</td><td class="r num">${F.openCount}</td><td class="num">${money(F.openValue)}</td><td class="r num">${money(F.openExpected)}</td><td class="muted" colspan="2" style="font-weight:400">${F.winRate}% of the deals closed in the last 12 months were won</td></tr>`;
+
+  document.getElementById('won-total').textContent = `${money(F.wonValue)} in 12 months`;
+  lineChart(document.getElementById('line'), MONTH_POINTS, { max: 100000, ticks: [0, 25000, 50000, 75000, 100000], height: 240, label: 'Revenue won per month', avg: F.wonValue / 12, avgLabel: `Average ${moneyShort(F.wonValue / 12)}`, lastLabel: moneyShort(F.thisMonth.revenue) });
+  closedChart(document.getElementById('bars'), MONTHS, 'stacked', { height: 240, label: 'Deals won and lost per month' });
+
+  // Activity grouped by day, newest five
+  const days = [];
+  ACTIVITY.slice(0, 5).forEach(a => { let d = days.find(x => x.day === a.day); if (!d) days.push(d = { day: a.day, items: [] }); d.items.push(a); });
+  document.getElementById('days').innerHTML = days.map(d => `<div class="day"><h3>${d.day}</h3>${d.items.map(a =>
+    `<div class="act">${activityIcon(a, 28)}<div><div>${a.text}</div><div class="s">${a.deal}, ${a.who}</div></div><div class="when">${a.when.includes(',') ? a.when.split(', ')[1] : ''}</div></div>`).join('')}</div>`).join('');
+
+  bindTips();
+</script>
+</body>
+</html>

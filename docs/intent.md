@@ -34,7 +34,7 @@ From any contact or deal you can log an activity (a note, call or email) and giv
 
 ### Sample data
 
-Accountable comes with realistic sample data, so every screen looks alive the first time it starts: about 15 organizations, 40 contacts, 30 deals and 80 activities, with organizations across several industries, contacts at every status, deals at every stage (including deals won and lost over the past months, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue.
+Accountable comes with realistic sample data, so every screen looks alive the first time it starts: about 20 organizations, 40 contacts, 60 deals and 80 activities, with organizations across several industries, contacts at every status, deals at every stage (including about 24 won and 18 lost spread over the past 12 months, so the month-by-month charts have something in every month, deals expected to close in the months ahead and a few running late), and activities with some follow-ups due soon and some overdue.
 
 ### Look and feel
 
