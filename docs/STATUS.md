@@ -52,9 +52,9 @@ Your data is kept in `data/accountable.db`. There are no database migrations yet
 - **Tooltips between neighbouring marks.** Moving the mouse straight from one chart mark to the next can take one more small movement before the new tooltip appears. That's how Radix tooltips treat a pointer travelling towards an open tooltip.
 - **Migrations**, when Supabase arrives (see the risks in `docs/changes/mvp/plan.md`).
 
-## Review findings
+## Review findings: the MVP
 
-The branch was reviewed against `main` with `docs/REVIEW.md` (passes for bugs, security, and matching spec and plan). It had no Important findings, and `npm test` passed. It found four nits, all now fixed:
+The MVP's branch was reviewed against `main` with `docs/REVIEW.md` (passes for bugs, security, and matching spec and plan). It had no Important findings, and `npm test` passed. It found four nits, all now fixed:
 
 1. **Empty values went first in a descending sort.** Tables are meant to keep empty values last, but TanStack Table reverses the sort for descending, so deals with no close date (or organizations with no industry) jumped to the top. *Fixed* in `frontend/src/ui/DataTable.tsx`: the sort reads the current direction and cancels out the reversal for empty values. New test in `DataTable.test.tsx`.
 2. **Two quick pipeline moves could undo each other on screen.** If the first move's save failed, putting the board back also undid the second move's card. And the refresh after the first save could show the second card back where it started for a moment. *Fixed*: moves are now saved one after another, in the order they were made (`frontend/src/features/pipeline/api.ts`). A failed move undoes only itself, and later moves are made again on top (`undoMove` in `pipeline.ts`). The refresh after a change waits for the last change with the same key (`frontend/src/app/queryClient.ts`). New tests in `pipeline.test.ts` and `queryClient.test.ts`.
@@ -66,6 +66,22 @@ A second review, of the fixes above, found no Important findings and three nits:
 5. **A won or lost deal could be saved with no close date.** The form let you clear "Closed on", the API accepted `close_date: null`, and the deal then never counted in revenue, win rate or deals closed by month. *Fixed*: spec 2.1g now also says a won or lost deal needs a close date ("A won or lost deal needs the day it closed."), checked in the deal form and by the API. Creating a deal at Won or Lost with no date still fills in today, and open deals can still have no date. New tests in `test_deals_api.py` and `DealForm.test.tsx`.
 6. **The close-date error was thought to need a second save** when another field was also wrong. Checked, and it doesn't: Zod 4 still runs the form-wide checks after a failed length or format check, so every error shows on the first save. No code change. New tests in `DealForm.test.tsx` and `ActivityForm.test.tsx` keep it that way.
 7. **`docs/changes/mvp/intent.md` didn't mention the new rule.** *Fixed*: a closed deal's date can be edited to any day up to today, never blank or later.
+
+## Mistakes seen
+
+What went wrong on each change, kept so that `docs/IMPROVE.md` can tell when a mistake happens a second time.
+
+| Mistake | Where it happened | What was done |
+|---|---|---|
+| An end-to-end test that passes only on a fast machine or on some days. `speed.spec.ts` started its next drag before the last drop's overlay had gone. The dashboard's recent activity test expected one entry to be the newest, which is true only from the 27th of the month. | Twice, both written in the MVP. The first CI run found the speed test, and `npm run check` on `dark-mode` found the date one. | A rule in `AGENTS.md` (Checks and tests) and in the Bugs pass of `docs/REVIEW.md`. A line for `docs/STANDARDS.md` suggested to the project owner. |
+| A control that gives no sign it worked: Mark done made a follow-up vanish, with no tick or message | MVP, found by the person | Once so far |
+| A plan that didn't show it covered every spec item | MVP, found by the person | Once so far. The `dark-mode` plan traced every item. |
+| A review fix that covered the reported case but not the one beside it: a won deal could no longer close after today, but could still have no close date | MVP, found by the second review | Once so far |
+| Stopping with `npm run check` failing and leaving the fix to the person, because the failing test was itself wrong and failed on `main` too | `dark-mode` build | Once so far. The Stop hook runs only `check:quick`, so a failing end-to-end test doesn't stop a turn. |
+| A departure from the intent decided during the build instead of asked: the closed-deals chart's hover outline changed in light mode | `dark-mode`, found by the review | Once so far. Whether to keep it is the person's call. |
+| A file the plan said wouldn't change, changed without updating the plan (`Funnel.tsx`) | `dark-mode`, found by the review | Once so far |
+| A colour pair in use with no contrast test: toast text on `--inverse` | `dark-mode`, review nit | Once so far |
+| Tests that restate the code: `stages.test.ts` checks for strings such as `var(--won)` | `dark-mode`, review nit | Once so far. `docs/STANDARDS.md` already asks for tests not tied to implementation specifics. |
 
 ## Done
 
@@ -124,3 +140,9 @@ A second review, of the fixes above, found no Important findings and three nits:
   - **Tests:** `tokens.test.ts` (both modes' values against spec 4.2, the contrast pairs, the colour scan), `colourMode.test.ts`, `ModeToggle.test.tsx`, the toggle on every route in `App.test.tsx`, and `e2e/colour-mode.spec.ts` (switching and a reload, pages and tabs, no flash on reload, the toggle's place on every page, charts, dialogs and toasts in dark mode, blocked storage and the device's dark setting). `e2e/accessibility.spec.ts` runs every case in both modes, and the pipeline's 1280px test checks the header fits. The Vitest workers run with `--no-experimental-webstorage`, because Node 26's own `localStorage` hid jsdom's. ESLint gets Node and browser globals for a change's one-off `.mjs` scripts in `docs/changes/`.
   - **A dashboard test that failed most of each month, fixed.** "recent activity shows the 10 newest" (`e2e/dashboard.spec.ts`) expected Compliance module's 9:12 move to Negotiation first. But the sample deals won in the mockup's month close today whenever today is before their day of the month, and their later moves to Won come first, so the test passed only from the 27th on, on `main` too. The sample data is right: its dates follow the day it's seeded (2.6, C9), and `test_seed.py` already checks the mockup's order on the mockup's day. So the test now works out the 10 newest from `GET /api/activities`, which lists them in the dashboard's order, and checks each one's text and link in order, then follows the first link.
   - `npm run check` passes: 216 backend tests, 239 frontend unit tests and 91 end-to-end tests. The light-mode comparison and the four screenshots were taken again afterwards, and match the earlier ones exactly.
+- Dark mode reviewed against `main` with `docs/REVIEW.md`: no Important findings, `npm run check` passing. Its findings are under "Mistakes seen". One is still the person's call: the light-mode hover outline on the closed-deals chart.
+- `docs/IMPROVE.md` followed for dark mode, the first time it has run.
+  - **What went wrong** was gathered from the review, the sessions on this branch and every failed check run during the build. It's now listed under "Mistakes seen", with what went wrong on the MVP, so that a second time can be spotted. The other failures the checks caught during the build were the usual working loop, fixed as they came: formatting, types after a field was removed, Node 26's own `localStorage` and an expected 404 in the console.
+  - **Happened twice:** end-to-end tests that pass only on a fast machine or on some days. `AGENTS.md` now says how to write tests that pass on any day and on a slower machine, and the Bugs pass in `docs/REVIEW.md` checks for it. No check was added, because catching it would mean running the end-to-end tests again on another day or a slower machine. That needs a way to set the backend's clock, a product change for another branch.
+  - **Out of date:** `AGENTS.md` said Prettier and ESLint cover only the frontend, `e2e/` and `scripts/`. They cover the whole repo, so it now says so. "Review findings" in this file is now titled as the MVP's.
+  - **`docs/IMPROVE.md` improved:** it says where corrections and failed checks are found, keeps a record of every mistake so the next round can count them, says what to check for being out of date, and keeps to the harness, not the product.

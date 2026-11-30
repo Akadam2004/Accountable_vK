@@ -23,7 +23,7 @@ Run `npm run check` before you call a piece of work done, and fix what fails unt
 
 `npm run check` runs every check, even after one fails, then prints a summary and fails if any of them failed:
 
-- Prettier, and ESLint with the recommended TypeScript, React Hooks and accessibility rules, for the frontend, `e2e/` and `scripts/`
+- Prettier, and ESLint with the recommended TypeScript, React Hooks and accessibility rules, over the whole repo apart from git-ignored files and `docs/mockups/`. Prettier also skips Markdown, the rest of `docs/` and the files npm and Claude Code write themselves.
 - ruff format and ruff check for the backend
 - a maximum cyclomatic complexity of 15 per function (ESLint's `complexity` and ruff's C901)
 - tsc for the frontend and ty for the backend
@@ -47,3 +47,5 @@ On GitHub, every push to any branch runs a gitleaks scan of every commit, then `
 3. `npm run test:e2e`: Playwright, in `e2e/`, in the installed Google Chrome. It starts its own API and web app on ports 8001 and 5174, so it needs nothing else running and works while `npm run dev` is running.
 
 The tests use a database of their own and never touch `data/accountable.db`. A stray `test.only` or `it.only` fails the run, so it can't quietly skip the other tests.
+
+Write tests that pass on any day and on a slower machine. The sample data's dates follow the day it's seeded (spec C9), and GitHub's runner is about 2.3 times slower than a Mac. So when what a test expects depends on dates, such as which entries are newest or which deals are late, work it out from the API rather than writing in what the sample data shows today. Before each step, wait for what that step needs on the page, such as an overlay gone, not for the network to go quiet or for a set time. Two end-to-end tests have failed this way (see "Mistakes seen" in `docs/STATUS.md`).
