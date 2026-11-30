@@ -90,7 +90,10 @@ test("dropping a card shows its result in under 500ms", async ({ page }) => {
     );
     if (i > 0) timings.push(ms);
     from = to;
-    await page.waitForLoadState("networkidle");
+    // Until the drop animation ends, the card is hidden under its overlay, so the next drag
+    // would press on the overlay and never start. On a slower machine, such as GitHub's
+    // runner, the animation is still running when the next drag begins.
+    await expect(page.locator(".deal-card--overlay")).toHaveCount(0);
   }
   console.log("Median milliseconds from drop to the card in its new column:", median(timings));
   expect(median(timings)).toBeLessThan(LIMIT_MS);
