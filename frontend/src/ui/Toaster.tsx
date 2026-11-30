@@ -37,7 +37,11 @@ export function Toaster({ children }: { children: ReactNode }) {
           >
             <Toast.Description className="toast__message">{item.message}</Toast.Description>
             {item.action && (
-              <Toast.Action className="toast__action" altText={item.action.altText} onClick={item.action.onAction}>
+              <Toast.Action
+                className="toast__action"
+                altText={item.action.altText}
+                onClick={item.action.onAction}
+              >
                 {item.action.label}
               </Toast.Action>
             )}

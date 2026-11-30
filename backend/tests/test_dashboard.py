@@ -36,8 +36,18 @@ def activity(occurred, kind="note", follow_up=None, done=False, description=""):
 class TestTheTwelveMonths:
     def test_are_this_month_and_the_11_before_it(self):
         assert twelve_months(TODAY) == [
-            "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05",
-            "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11",
+            "2025-12",
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+            "2026-05",
+            "2026-06",
+            "2026-07",
+            "2026-08",
+            "2026-09",
+            "2026-10",
+            "2026-11",
         ]
 
     @pytest.mark.parametrize(
@@ -56,11 +66,20 @@ class TestTheTwelveMonths:
 
     def test_a_deal_closed_on_the_first_day_counts_and_the_day_before_doesnt(self):
         result = figures(
-            [deal("won", 1000, close=date(2025, 12, 1)), deal("won", 2000, close=date(2025, 11, 30))], [], TODAY
+            [
+                deal("won", 1000, close=date(2025, 12, 1)),
+                deal("won", 2000, close=date(2025, 11, 30)),
+            ],
+            [],
+            TODAY,
         )
         assert result["revenue"]["total"] == 1000
         assert result["months"][0] == {
-            "month": "2025-12", "won_value": 1000, "won_count": 1, "lost_count": 0, "lost_value": 0,
+            "month": "2025-12",
+            "won_value": 1000,
+            "won_count": 1,
+            "lost_count": 0,
+            "lost_value": 0,
             "running_total": 1000,
         }
 
@@ -93,18 +112,32 @@ def test_monthly_won_value_counts_and_running_total():
         deal("lost", 1000, close=date(2026, 11, 29)),
     ]
     months = {m["month"]: m for m in figures(deals, [], TODAY)["months"]}
-    assert (months["2026-01"]["won_value"], months["2026-01"]["won_count"], months["2026-01"]["lost_count"]) == (
-        15000, 2, 1,
+    assert (
+        months["2026-01"]["won_value"],
+        months["2026-01"]["won_count"],
+        months["2026-01"]["lost_count"],
+    ) == (
+        15000,
+        2,
+        1,
     )
     assert months["2026-01"]["lost_value"] == 7000
-    assert [months[k]["running_total"] for k in ("2025-12", "2026-01", "2026-02", "2026-03", "2026-11")] == [
-        0, 15000, 15000, 18000, 18000,
+    assert [
+        months[k]["running_total"] for k in ("2025-12", "2026-01", "2026-02", "2026-03", "2026-11")
+    ] == [
+        0,
+        15000,
+        15000,
+        18000,
+        18000,
     ]
 
 
 class TestRevenue:
     def test_total_won_lost_and_win_rate(self):
-        deals = [deal("won", 1000, close=date(2026, 5, 1))] * 4 + [deal("lost", 1000, close=date(2026, 5, 1))] * 3
+        deals = [deal("won", 1000, close=date(2026, 5, 1))] * 4 + [
+            deal("lost", 1000, close=date(2026, 5, 1))
+        ] * 3
         revenue = figures(deals, [], TODAY)["revenue"]
         assert revenue["total"] == 4000
         assert (revenue["deals_won"], revenue["deals_lost"]) == (4, 3)
@@ -116,7 +149,10 @@ class TestRevenue:
         assert revenue["total"] == 0
 
     def test_this_month_last_month_and_the_change(self):
-        deals = [deal("won", 96000, close=date(2026, 11, 3)), deal("won", 88000, close=date(2026, 10, 28))]
+        deals = [
+            deal("won", 96000, close=date(2026, 11, 3)),
+            deal("won", 88000, close=date(2026, 10, 28)),
+        ]
         revenue = figures(deals, [], TODAY)["revenue"]
         assert (revenue["this_month"], revenue["last_month"]) == (96000, 88000)
         assert revenue["change_pct"] == pytest.approx(100 * 8000 / 88000)
@@ -147,7 +183,13 @@ def test_the_pipeline_by_open_stage_with_expected_revenue():
     assert pipeline["expected"] == 1147
     by_stage = {s["stage"]: s for s in pipeline["stages"]}
     assert list(by_stage) == ["new", "qualified", "proposal", "negotiation"]
-    assert by_stage["qualified"] == {"stage": "qualified", "count": 2, "value": 666, "expected": 167, "probability": 25}
+    assert by_stage["qualified"] == {
+        "stage": "qualified",
+        "count": 2,
+        "value": 666,
+        "expected": 167,
+        "probability": 25,
+    }
     assert by_stage["negotiation"]["count"] == 0
     assert by_stage["negotiation"]["expected"] == 0
 
@@ -169,8 +211,10 @@ class TestTheFunnel:
         assert (funnel["won"]["count"], funnel["won"]["value"]) == (1, 20000)
 
     def test_a_deal_created_13_months_ago_doesnt_count(self):
-        deals = [deal("won", 1000, close=date(2026, 2, 1), created=date(2025, 10, 30)),
-                 deal("won", 2000, close=date(2026, 2, 1), created=date(2025, 12, 1))]
+        deals = [
+            deal("won", 1000, close=date(2026, 2, 1), created=date(2025, 10, 30)),
+            deal("won", 2000, close=date(2026, 2, 1), created=date(2025, 12, 1)),
+        ]
         funnel = figures(deals, [], TODAY)["funnel"]
         assert funnel[0]["count"] == 1
         assert funnel[0]["value"] == 2000
@@ -181,8 +225,13 @@ class TestTheFunnel:
             deal("lost", 400, close=date(2026, 9, 1), furthest="qualified"),
         ]
         funnel = figures(deals, [], TODAY)["funnel"]
-        assert [f["carried_on_pct"] for f in funnel] == [pytest.approx(100), pytest.approx(60), pytest.approx(100),
-                                                         pytest.approx(100), None]
+        assert [f["carried_on_pct"] for f in funnel] == [
+            pytest.approx(100),
+            pytest.approx(60),
+            pytest.approx(100),
+            pytest.approx(100),
+            None,
+        ]
 
     def test_a_stage_with_no_value_carries_nothing_on(self):
         funnel = figures([deal("new", 0)], [], TODAY)["funnel"]
@@ -201,7 +250,7 @@ def test_follow_ups_grouped_soonest_first_without_done_ones():
         activity(noon, description="No follow-up"),
     ]
     groups = figures([], acts, TODAY)["follow_ups"]
-    describe = lambda group: [a["description"] for a in groups[group]]  # noqa: E731
+    describe = lambda group: [a["description"] for a in groups[group]]
     assert describe("overdue") == ["Oldest overdue", "Yesterday"]
     assert describe("today") == ["Today"]
     assert describe("upcoming") == ["Tomorrow", "Later"]
@@ -223,7 +272,11 @@ def test_the_10_most_recent_activities_include_stage_changes():
 def expected_figures(deals, activities, today):
     """The dashboard's figures, worked out here from the lists the tables use."""
     start = window_start(today)
-    closed = [d for d in deals if d["stage"] in ("won", "lost") and start <= date.fromisoformat(d["close_date"]) <= today]
+    closed = [
+        d
+        for d in deals
+        if d["stage"] in ("won", "lost") and start <= date.fromisoformat(d["close_date"]) <= today
+    ]
     won = [d for d in closed if d["stage"] == "won"]
     this_month = sum(d["value"] for d in won if d["close_date"][:7] == today.isoformat()[:7])
     open_deals = [d for d in deals if d["stage"] in ("new", "qualified", "proposal", "negotiation")]
@@ -299,8 +352,13 @@ def test_it_changes_after_a_follow_up_is_added(fixed_today, seeded_client):
     for follow_up in ("2026-11-27", "2026-12-05"):
         seeded_client.post(
             "/api/activities",
-            json={"type": "call", "description": "Chase", "occurred_at": "2026-11-25T10:00",
-                  "follow_up_date": follow_up, "contact_id": contact["id"]},
+            json={
+                "type": "call",
+                "description": "Chase",
+                "occurred_at": "2026-11-25T10:00",
+                "follow_up_date": follow_up,
+                "contact_id": contact["id"],
+            },
         )
     after, expected = current(seeded_client)
     assert actual_figures(after) == expected

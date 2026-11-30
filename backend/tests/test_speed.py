@@ -21,8 +21,12 @@ def median_of_five_warm_calls(client, path) -> float:
 
 @pytest.fixture
 def paths(seeded_client):
-    deal = next(d for d in seeded_client.get("/api/deals").json() if d["name"] == "Compliance module")
-    contact = next(c for c in seeded_client.get("/api/contacts").json() if c["name"] == "James Whitaker")
+    deal = next(
+        d for d in seeded_client.get("/api/deals").json() if d["name"] == "Compliance module"
+    )
+    contact = next(
+        c for c in seeded_client.get("/api/contacts").json() if c["name"] == "James Whitaker"
+    )
     org_id = contact["organization_id"]
     activity = seeded_client.get(f"/api/activities?contact_id={contact['id']}").json()[0]
     return [

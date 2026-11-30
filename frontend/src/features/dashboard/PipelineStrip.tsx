@@ -13,7 +13,9 @@ export function PipelineStrip({ pipeline }: { pipeline: Dashboard["pipeline"] })
       .map((s) => {
         const colours = STAGE_COLOURS[s.stage];
         const share = pipeline.value > 0 ? s[row] / pipeline.value : 0;
-        const label = `${STAGE_NAMES[s.stage]}: ${formatMoney(s[row])} ${row === "value" ? "value" : "expected"}, ${s.count} ${s.count === 1 ? "deal" : "deals"} at ${s.probability}%`;
+        // Only parts wide enough carry their value inside, and the name starts with what's seen.
+        const shown = row === "value" && share >= 0.1 ? formatMoneyShort(s[row]) : null;
+        const details = `${STAGE_NAMES[s.stage]}: ${formatMoney(s[row])} ${row === "value" ? "value" : "expected"}, ${s.count} ${s.count === 1 ? "deal" : "deals"} at ${s.probability}%`;
         return (
           <Tooltip
             key={s.stage}
@@ -29,16 +31,14 @@ export function PipelineStrip({ pipeline }: { pipeline: Dashboard["pipeline"] })
               </>
             }
           >
-            <div
+            <button
+              type="button"
               className="strip__part"
-              role="img"
-              aria-label={label}
-              tabIndex={0}
+              aria-label={shown ? `${shown}, ${details}` : details}
               style={{ flex: `${s[row]} 1 0`, background: colours.pill, color: colours.pillText }}
             >
-              {/* Only parts wide enough carry their value inside. */}
-              {row === "value" && share >= 0.1 ? formatMoneyShort(s[row]) : null}
-            </div>
+              {shown}
+            </button>
           </Tooltip>
         );
       });
@@ -75,7 +75,11 @@ export function PipelineStrip({ pipeline }: { pipeline: Dashboard["pipeline"] })
         {pipeline.stages.map((s) => (
           <li key={s.stage}>
             <span className="strip__key-name">
-              <i className="dot" style={{ background: STAGE_COLOURS[s.stage].fill }} aria-hidden="true" />
+              <i
+                className="dot"
+                style={{ background: STAGE_COLOURS[s.stage].fill }}
+                aria-hidden="true"
+              />
               {STAGE_NAMES[s.stage]}
             </span>
             <span className="strip__key-detail">

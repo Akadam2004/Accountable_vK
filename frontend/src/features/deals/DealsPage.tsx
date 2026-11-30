@@ -16,7 +16,13 @@ import { useDeals, type Deal } from "./api";
 import { DealFormPanel } from "./DealForm";
 
 /** The close date, in Raspberry with the Late badge when the deal is late (spec T5). */
-export function CloseDate({ deal, today = todayISO() }: { deal: Pick<Deal, "stage" | "close_date">; today?: string }) {
+export function CloseDate({
+  deal,
+  today = todayISO(),
+}: {
+  deal: Pick<Deal, "stage" | "close_date">;
+  today?: string;
+}) {
   if (!deal.close_date) return <span className="cell-muted">No date</span>;
   if (isLate(deal, today)) {
     return (
@@ -114,7 +120,11 @@ export function DealsPage() {
           }
         />
       )}
-      <DealFormPanel open={form.open} onOpenChange={(open) => setForm((current) => ({ ...current, open }))} deal={form.deal} />
+      <DealFormPanel
+        open={form.open}
+        onOpenChange={(open) => setForm((current) => ({ ...current, open }))}
+        deal={form.deal}
+      />
       {deleting && (
         <DeleteRecordDialog
           kind="deal"

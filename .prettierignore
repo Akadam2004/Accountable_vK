@@ -1,0 +1,7 @@
+# Markdown is written by hand, and the mockups are a design record.
+*.md
+docs/
+# Written by npm and by Claude Code in their own layout.
+package-lock.json
+.claude/
+.mcp.json

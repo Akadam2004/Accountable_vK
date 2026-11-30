@@ -26,7 +26,8 @@ export function makeQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         // A 404 or a 422 won't change on a second try.
-        retry: (failures, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failures < 2,
+        retry: (failures, error) =>
+          !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failures < 2,
       },
     },
     mutationCache: new MutationCache({

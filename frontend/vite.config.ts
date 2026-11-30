@@ -19,5 +19,15 @@ export default defineConfig({
     setupFiles: ["src/test/setup.ts"],
     // A stray it.only would quietly skip every other test, so refuse it.
     allowOnly: false,
+    // Each test's stand-in for the API ends with the test.
+    unstubGlobals: true,
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      // main.tsx only mounts <App />; src/test/ holds the tests' own helpers.
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/main.tsx"],
+      reporter: [["text", { skipFull: true }]],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 });

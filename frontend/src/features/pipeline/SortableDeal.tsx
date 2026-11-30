@@ -13,7 +13,9 @@ type Props = {
 
 /** A card or row that can be dragged, moved with the keyboard, or clicked to open. */
 export function SortableDeal({ deal, closed, onOpen }: Props) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: deal.id,
+  });
   const Component = closed ? ClosedRow : DealCard;
   return (
     <Component

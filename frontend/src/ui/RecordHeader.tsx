@@ -3,7 +3,17 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 /** A record page's title, with the way back to its list above it. */
-export function RecordHeader({ back, backLabel, title, badges }: { back: string; backLabel: string; title: string; badges?: ReactNode }) {
+export function RecordHeader({
+  back,
+  backLabel,
+  title,
+  badges,
+}: {
+  back: string;
+  backLabel: string;
+  title: string;
+  badges?: ReactNode;
+}) {
   return (
     <header className="record-header">
       <Link to={back} className="record-header__back">
@@ -19,7 +29,15 @@ export function RecordHeader({ back, backLabel, title, badges }: { back: string;
 }
 
 /** The record wasn't found, or couldn't be loaded. */
-export function RecordProblem({ message, back, backLabel }: { message: string; back: string; backLabel: string }) {
+export function RecordProblem({
+  message,
+  back,
+  backLabel,
+}: {
+  message: string;
+  back: string;
+  backLabel: string;
+}) {
   return (
     <div className="not-found">
       <h1>{message}</h1>

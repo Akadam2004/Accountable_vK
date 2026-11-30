@@ -5,7 +5,8 @@ import type { Activity } from "../activities/api";
 
 function Subject({ activity }: { activity: Activity }) {
   // A stage change names its deal and organization; anything else its deal and contact.
-  const other = activity.type === "stage_change" ? activity.organization_name : activity.contact_name;
+  const other =
+    activity.type === "stage_change" ? activity.organization_name : activity.contact_name;
   if (activity.deal_id) {
     return (
       <>

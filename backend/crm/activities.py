@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import AfterValidator, BaseModel, BeforeValidator
+from pydantic import MISSING, AfterValidator, BaseModel, BeforeValidator
 from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.engine import Connection
 
@@ -43,11 +43,11 @@ class ActivityIn(BaseModel):
 
 
 class ActivityPatch(BaseModel):
-    type: ActivityType = None  # type: ignore[assignment]  # absent means unchanged; null is refused
-    description: Description = None  # type: ignore[assignment]
-    occurred_at: LocalDateTime = None  # type: ignore[assignment]
+    type: ActivityType | MISSING = MISSING  # absent means unchanged; null is refused
+    description: Description | MISSING = MISSING
+    occurred_at: LocalDateTime | MISSING = MISSING
     follow_up_date: date | None = None
-    done: bool = None  # type: ignore[assignment]
+    done: bool | MISSING = MISSING
     contact_id: int | None = None
     deal_id: int | None = None
 
@@ -102,7 +102,9 @@ def newest_first():
     return (acts.c.occurred_at.desc(), acts.c.id.desc())
 
 
-def list_activities(conn: Connection, contact_id: int | None = None, deal_id: int | None = None) -> list[dict]:
+def list_activities(
+    conn: Connection, contact_id: int | None = None, deal_id: int | None = None
+) -> list[dict]:
     query = _with_names()
     if contact_id is not None:
         query = query.where(acts.c.contact_id == contact_id)
@@ -121,18 +123,25 @@ def _check_links(conn: Connection, contact_id: int | None, deal_id: int | None) 
         raise errors.field_error("contact_id", NEEDS_A_LINK)
     if contact_id is not None and not contacts_module.exists(conn, contact_id):
         raise errors.field_error("contact_id", contacts_module.NOT_FOUND)
-    if deal_id is not None and conn.execute(select(db.deals.c.id).where(db.deals.c.id == deal_id)).first() is None:
+    if (
+        deal_id is not None
+        and conn.execute(select(db.deals.c.id).where(db.deals.c.id == deal_id)).first() is None
+    ):
         raise errors.field_error("deal_id", DEAL_NOT_FOUND)
 
 
 def create_activity(conn: Connection, data: dict) -> dict:
     _check_links(conn, data.get("contact_id"), data.get("deal_id"))
     now = clock.now()
-    new_id = conn.execute(insert(acts).values(**data, created_at=now, updated_at=now)).inserted_primary_key[0]
-    return get_activity(conn, new_id)  # type: ignore[return-value]
+    new_id = conn.execute(
+        insert(acts).values(**data, created_at=now, updated_at=now).returning(acts.c.id)
+    ).scalar_one()
+    return _found(get_activity(conn, new_id))
 
 
-def add_stage_change(conn: Connection, deal_id: int, from_stage: str, to_stage: str, at: datetime) -> None:
+def add_stage_change(
+    conn: Connection, deal_id: int, from_stage: str, to_stage: str, at: datetime
+) -> None:
     """The "Moved from Proposal to Negotiation" entry, linked only to the deal (spec 2.2.4)."""
     conn.execute(
         insert(acts).values(
@@ -162,8 +171,10 @@ def update_activity(conn: Connection, activity_id: int, data: dict) -> dict:
     current = _editable(conn, activity_id)
     merged = {**current, **data}
     _check_links(conn, merged["contact_id"], merged["deal_id"])
-    conn.execute(update(acts).where(acts.c.id == activity_id).values(**data, updated_at=clock.now()))
-    return get_activity(conn, activity_id)  # type: ignore[return-value]
+    conn.execute(
+        update(acts).where(acts.c.id == activity_id).values(**data, updated_at=clock.now())
+    )
+    return _found(get_activity(conn, activity_id))
 
 
 def delete_activity(conn: Connection, activity_id: int) -> None:
@@ -174,6 +185,12 @@ def delete_activity(conn: Connection, activity_id: int) -> None:
 # ---------- Routes ----------
 
 router = APIRouter(prefix="/activities", tags=["activities"])
+
+
+def _found(record: dict | None) -> dict:
+    if record is None:
+        raise HTTPException(404, NOT_FOUND)
+    return record
 
 
 @router.get("", response_model=list[ActivityOut])
@@ -188,10 +205,7 @@ def create_route(body: ActivityIn, conn: db.Conn):
 
 @router.get("/{activity_id}", response_model=ActivityOut)
 def get_route(activity_id: int, conn: db.Conn):
-    activity = get_activity(conn, activity_id)
-    if activity is None:
-        raise HTTPException(404, NOT_FOUND)
-    return activity
+    return _found(get_activity(conn, activity_id))
 
 
 @router.patch("/{activity_id}", response_model=ActivityOut)

@@ -2,10 +2,33 @@ import type { Locator, Page } from "@playwright/test";
 import { API_URL } from "./fixtures";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 const MONTHS_LONG = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -61,7 +84,12 @@ export const RASPBERRY_TEXT = "rgb(196, 42, 80)";
  * Drags with real mouse movement in small steps, because dnd-kit's pointer sensor
  * starts a drag only after the pointer has moved.
  */
-export async function dragTo(page: Page, source: Locator, target: Locator, options: { offsetY?: number } = {}) {
+export async function dragTo(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  options: { offsetY?: number } = {},
+) {
   // A card below its column's scroll edge can't be grabbed until it's scrolled into view.
   await source.scrollIntoViewIfNeeded();
   const from = await source.boundingBox();

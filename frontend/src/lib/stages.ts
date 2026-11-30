@@ -44,10 +44,28 @@ export type StageColours = {
 
 export const STAGE_COLOURS: Record<Stage, StageColours> = {
   new: { fill: "#06D6A0", text: "#037A5C", tint: "#CDF7EC", pill: "#06D6A0", pillText: MIDNIGHT },
-  qualified: { fill: "#FFC145", text: "#8A5D00", tint: "#FFEFCC", pill: "#FFC145", pillText: MIDNIGHT },
-  proposal: { fill: "#F78C6B", text: "#B04A2C", tint: "#FDE2D9", pill: "#F78C6B", pillText: MIDNIGHT },
+  qualified: {
+    fill: "#FFC145",
+    text: "#8A5D00",
+    tint: "#FFEFCC",
+    pill: "#FFC145",
+    pillText: MIDNIGHT,
+  },
+  proposal: {
+    fill: "#F78C6B",
+    text: "#B04A2C",
+    tint: "#FDE2D9",
+    pill: "#F78C6B",
+    pillText: MIDNIGHT,
+  },
   // White on brand Cerulean is 3.96:1, too faint for small text, so the pill uses the darker shade.
-  negotiation: { fill: "#118AB2", text: "#0E7396", tint: "#CFE8F0", pill: "#0E7396", pillText: WHITE },
+  negotiation: {
+    fill: "#118AB2",
+    text: "#0E7396",
+    tint: "#CFE8F0",
+    pill: "#0E7396",
+    pillText: WHITE,
+  },
   won: { fill: MIDNIGHT, text: MIDNIGHT, tint: "#CDD8DB", pill: MIDNIGHT, pillText: WHITE },
   lost: { fill: "#9DB0B6", text: "#4F6E79", tint: "#E6ECEE", pill: "#9DB0B6", pillText: MIDNIGHT },
 };

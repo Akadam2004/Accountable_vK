@@ -11,15 +11,26 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "seed": "uv run python -m backend.seed",
+    "check": "node scripts/check.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
+    "format": "prettier --write . && uv run ruff format backend",
     "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
-    "test:backend": "uv run pytest",
+    "test:backend": "uv run pytest --cov",
     "test:frontend": "npm test --workspace frontend",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/compat": "^2.1.1",
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.1",
     "@types/node": "^24.19.4",
-    "concurrently": "^9.2.5"
+    "concurrently": "^9.2.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript-eslint": "^8.74.0"
   }
 }

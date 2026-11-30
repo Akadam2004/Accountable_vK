@@ -15,11 +15,20 @@ export type BoardDeal = {
   furthest_stage: Stage;
 };
 
-const RANK: Partial<Record<Stage, number>> = { new: 0, qualified: 1, proposal: 2, negotiation: 3, won: 4 };
+const RANK: Partial<Record<Stage, number>> = {
+  new: 0,
+  qualified: 1,
+  proposal: 2,
+  negotiation: 3,
+  won: 4,
+};
 
 /** Each stage's deals, in their column order. */
 export function groupByStage<T extends BoardDeal>(deals: T[]): Record<Stage, T[]> {
-  const columns = Object.fromEntries(STAGES.map((stage) => [stage, [] as T[]])) as Record<Stage, T[]>;
+  const columns = Object.fromEntries(STAGES.map((stage) => [stage, [] as T[]])) as Record<
+    Stage,
+    T[]
+  >;
   for (const deal of deals) columns[deal.stage].push(deal);
   for (const stage of STAGES) columns[stage].sort((a, b) => a.position - b.position || a.id - b.id);
   return columns;
@@ -47,7 +56,13 @@ export function furthest(old: Stage, next: Stage): Stage {
  * The board after a drop, as the server will make it: a new stage takes its usual
  * probability, Won and Lost set the close date to today, and both columns are renumbered.
  */
-export function moveDeal<T extends BoardDeal>(deals: T[], dealId: number, stage: Stage, index: number, today: string): T[] {
+export function moveDeal<T extends BoardDeal>(
+  deals: T[],
+  dealId: number,
+  stage: Stage,
+  index: number,
+  today: string,
+): T[] {
   const moving = deals.find((d) => d.id === dealId);
   if (!moving) return deals;
   const columns = groupByStage(deals);
@@ -56,7 +71,10 @@ export function moveDeal<T extends BoardDeal>(deals: T[], dealId: number, stage:
     dealId,
     index,
   );
-  const source = moving.stage === stage ? target : columns[moving.stage].map((d) => d.id).filter((id) => id !== dealId);
+  const source =
+    moving.stage === stage
+      ? target
+      : columns[moving.stage].map((d) => d.id).filter((id) => id !== dealId);
   const positions = new Map<number, number>();
   target.forEach((id, i) => positions.set(id, i));
   source.forEach((id, i) => positions.set(id, i));
@@ -79,7 +97,13 @@ export function moveDeal<T extends BoardDeal>(deals: T[], dealId: number, stage:
 }
 
 /** A move shown on the board and not yet saved, with the board as it was just before it. */
-export type PendingMove<T> = { seq: number; id: number; stage: Stage; index: number; previous: T[] | undefined };
+export type PendingMove<T> = {
+  seq: number;
+  id: number;
+  stage: Stage;
+  index: number;
+  previous: T[] | undefined;
+};
 
 /**
  * The board once a failed move is undone, while later moves are still being saved: the

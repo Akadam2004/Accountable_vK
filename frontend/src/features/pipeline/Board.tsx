@@ -38,7 +38,9 @@ const dropAnimation: DropAnimation = {
 };
 
 function stageOfColumn(id: UniqueIdentifier): Stage | null {
-  return typeof id === "string" && id.startsWith("column:") ? (id.slice("column:".length) as Stage) : null;
+  return typeof id === "string" && id.startsWith("column:")
+    ? (id.slice("column:".length) as Stage)
+    : null;
 }
 
 /**
@@ -59,11 +61,14 @@ export function Board({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: Stage) =
   const [dragColumns, setDragColumns] = useState<Columns | null>(null);
   const [activeId, setActiveId] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<Record<Stage, boolean>>({
-    new: true, qualified: true, proposal: true, negotiation: true, won: false, lost: false,
+    new: true,
+    qualified: true,
+    proposal: true,
+    negotiation: true,
+    won: false,
+    lost: false,
   });
   const columns = dragColumns ?? base;
-  const columnsRef = useRef(columns);
-  columnsRef.current = columns;
   const justDropped = useRef(false);
   // After a drop, the board keeps its own arrangement until the cached deals catch up,
   // which TanStack Query tells React about a moment later. Without this the card would
@@ -85,12 +90,8 @@ export function Board({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: Stage) =
     }),
   );
 
-  const stageOf = useCallback((id: UniqueIdentifier): Stage | null => {
-    const column = stageOfColumn(id);
-    if (column) return column;
-    for (const stage of STAGES) if (columnsRef.current[stage].includes(Number(id))) return stage;
-    return null;
-  }, []);
+  const stageOf = (id: UniqueIdentifier): Stage | null =>
+    stageOfColumn(id) ?? STAGES.find((stage) => columns[stage].includes(Number(id))) ?? null;
 
   // Over a column's empty space, find the nearest card in it, so a drop lands where it's aimed.
   const collisionDetection: CollisionDetection = useCallback(
@@ -100,7 +101,7 @@ export function Board({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: Stage) =
       let overId = getFirstCollision(hits, "id");
       const column = overId !== null ? stageOfColumn(overId) : null;
       if (column) {
-        const ids = columnsRef.current[column];
+        const ids = columns[column];
         const cards = args.droppableContainers.filter((c) => ids.includes(Number(c.id)));
         if (cards.length > 0) {
           const nearest = closestCenter({ ...args, droppableContainers: cards })[0]?.id;
@@ -113,7 +114,7 @@ export function Board({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: Stage) =
       }
       return overId !== null ? [{ id: overId }] : [];
     },
-    [],
+    [columns],
   );
 
   const where = (id: number, stage: Stage, ids: number[]): Where => ({
@@ -127,7 +128,7 @@ export function Board({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: Stage) =
   const landing = (id: number, overId: UniqueIdentifier): Where | null => {
     const stage = stageOf(overId);
     if (!stage) return null;
-    const ids = columnsRef.current[stage];
+    const ids = columns[stage];
     if (ids.includes(id)) {
       const overIndex = stageOfColumn(overId) ? ids.length - 1 : ids.indexOf(Number(overId));
       return where(id, stage, arrayMove(ids, ids.indexOf(id), Math.max(0, overIndex)));
@@ -177,7 +178,12 @@ export function Board({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: Stage) =
       let index = stageOfColumn(over.id) ? target.length : target.indexOf(Number(over.id));
       if (index < 0) index = target.length;
       const translated = active.rect.current.translated;
-      if (!stageOfColumn(over.id) && translated && translated.top > over.rect.top + over.rect.height / 2) index += 1;
+      if (
+        !stageOfColumn(over.id) &&
+        translated &&
+        translated.top > over.rect.top + over.rect.height / 2
+      )
+        index += 1;
       target.splice(index, 0, id);
       return { ...cols, [from]: cols[from].filter((x) => x !== id), [to]: target };
     });
@@ -201,7 +207,7 @@ export function Board({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: Stage) =
       finish();
       return;
     }
-    let ids = columnsRef.current[stage];
+    let ids = columns[stage];
     if (stageOf(over.id) === stage) {
       const overIndex = stageOfColumn(over.id) ? ids.length - 1 : ids.indexOf(Number(over.id));
       if (overIndex >= 0) ids = arrayMove(ids, ids.indexOf(id), overIndex);
@@ -211,7 +217,7 @@ export function Board({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: Stage) =
       finish();
       return;
     }
-    finish({ ...columnsRef.current, [stage]: ids });
+    finish({ ...columns, [stage]: ids });
     waitingForCache.current = true;
     // A card dropped below a collapsed list's last row opens the list, so it stays in view.
     if (isClosed(stage) && index >= VISIBLE_ROWS) setExpanded((e) => ({ ...e, [stage]: true }));
@@ -245,7 +251,8 @@ export function Board({ deals, onAdd }: { deals: Deal[]; onAdd: (stage: Stage) =
           let ids = columns[stage];
           if (!expanded[stage]) {
             const shown = ids.slice(0, VISIBLE_ROWS);
-            if (activeId !== null && ids.includes(activeId) && !shown.includes(activeId)) shown.push(activeId);
+            if (activeId !== null && ids.includes(activeId) && !shown.includes(activeId))
+              shown.push(activeId);
             ids = shown;
           }
           return (

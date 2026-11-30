@@ -34,9 +34,11 @@ export function useMoveDeal() {
   const mutation = useMutation({
     mutationKey: MOVE_KEY,
     scope: { id: "move-deal" },
-    mutationFn: ({ id, stage, index }: Move) => post<DealDetail>(`/deals/${id}/move`, { stage, index }),
+    mutationFn: ({ id, stage, index }: Move) =>
+      post<DealDetail>(`/deals/${id}/move`, { stage, index }),
     // A refresh already on its way would bring back the old order, so stop it, keeping the move.
-    onMutate: () => queryClient.cancelQueries({ queryKey: ["deals"], exact: true }, { revert: false }),
+    onMutate: () =>
+      queryClient.cancelQueries({ queryKey: ["deals"], exact: true }, { revert: false }),
     onError: (_error, move) => {
       const undone = undoMove(pending.current, move.seq, todayISO());
       pending.current = undone.pending;
@@ -51,7 +53,8 @@ export function useMoveDeal() {
   return useCallback(
     (id: number, stage: Stage, index: number) => {
       const previous = queryClient.getQueryData<Deal[]>(["deals"]);
-      if (previous) queryClient.setQueryData(["deals"], moveDeal(previous, id, stage, index, todayISO()));
+      if (previous)
+        queryClient.setQueryData(["deals"], moveDeal(previous, id, stage, index, todayISO()));
       const move: Move = { seq: nextSeq.current++, id, stage, index, previous };
       pending.current = [...pending.current, move];
       mutation.mutate(move);

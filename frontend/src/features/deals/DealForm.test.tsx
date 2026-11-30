@@ -18,7 +18,13 @@ const CONTACTS = [
 function setup(props: Partial<Parameters<typeof DealForm>[0]> = {}) {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   renderWithProviders(
-    <DealForm organizations={ORGANIZATIONS} contacts={CONTACTS} onSubmit={onSubmit} onCancel={vi.fn()} {...props} />,
+    <DealForm
+      organizations={ORGANIZATIONS}
+      contacts={CONTACTS}
+      onSubmit={onSubmit}
+      onCancel={vi.fn()}
+      {...props}
+    />,
   );
   return { onSubmit, user: userEvent.setup() };
 }
@@ -48,7 +54,12 @@ describe("DealForm", () => {
     await user.type(screen.getByLabelText(/^Value/), "55000");
     await user.click(screen.getByRole("button", { name: "Save deal" }));
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ name: "Route planning", stage: "negotiation", probability: 60, value: 55000 }),
+      expect.objectContaining({
+        name: "Route planning",
+        stage: "negotiation",
+        probability: 60,
+        value: 55000,
+      }),
     );
   });
 
@@ -67,8 +78,13 @@ describe("DealForm", () => {
   it("labels a won deal's date Closed on", () => {
     setup({
       deal: {
-        name: "Pilot", stage: "won", value: 29000, probability: 100, close_date: "2026-09-10",
-        organization_id: 1, contact_id: 13,
+        name: "Pilot",
+        stage: "won",
+        value: 29000,
+        probability: 100,
+        close_date: "2026-09-10",
+        organization_id: 1,
+        contact_id: 13,
       },
     });
     expect(screen.getByLabelText("Closed on")).toHaveValue("2026-09-10");
@@ -80,8 +96,16 @@ describe("DealForm", () => {
     const picker = screen.getByLabelText("Main contact");
     const groups = within(picker).getAllByRole("group");
     expect(groups.map((g) => g.getAttribute("label"))).toEqual(["Northwind Ltd", "Everyone else"]);
-    expect(within(groups[0]).getAllByRole("option").map((o) => o.textContent)).toEqual(["Grace Liu", "Peter Lang"]);
-    expect(within(groups[1]).getAllByRole("option").map((o) => o.textContent)).toEqual(["Arjun Mehta", "Elena Vasquez"]);
+    expect(
+      within(groups[0])
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Grace Liu", "Peter Lang"]);
+    expect(
+      within(groups[1])
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Arjun Mehta", "Elena Vasquez"]);
   });
 
   it("lists everyone in one list when there's no organization", () => {
@@ -99,16 +123,25 @@ describe("DealForm", () => {
     await user.click(screen.getByRole("button", { name: "Save deal" }));
 
     expect(screen.getByLabelText(/^Name/)).toHaveAccessibleDescription("Name is required.");
-    expect(screen.getByLabelText(/^Value/)).toHaveAccessibleDescription("Enter a whole number of dollars, 0 or more.");
-    expect(screen.getByLabelText("Probability")).toHaveAccessibleDescription("Enter a whole number from 0 to 100.");
+    expect(screen.getByLabelText(/^Value/)).toHaveAccessibleDescription(
+      "Enter a whole number of dollars, 0 or more.",
+    );
+    expect(screen.getByLabelText("Probability")).toHaveAccessibleDescription(
+      "Enter a whole number from 0 to 100.",
+    );
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("won't save a won deal closed after today, but lets an open deal expect to close later", async () => {
     const { onSubmit, user } = setup({
       deal: {
-        name: "Pilot", stage: "proposal", value: 29000, probability: 50, close_date: "2026-12-15",
-        organization_id: null, contact_id: null,
+        name: "Pilot",
+        stage: "proposal",
+        value: 29000,
+        probability: 50,
+        close_date: "2026-12-15",
+        organization_id: null,
+        contact_id: null,
       },
     });
     await user.selectOptions(screen.getByLabelText(/^Stage/), "Won");
@@ -116,24 +149,35 @@ describe("DealForm", () => {
     await user.clear(date);
     await user.type(date, "2026-12-01");
     await user.click(screen.getByRole("button", { name: "Save deal" }));
-    expect(screen.getByLabelText("Closed on")).toHaveAccessibleDescription("A won or lost deal can't close after today.");
+    expect(screen.getByLabelText("Closed on")).toHaveAccessibleDescription(
+      "A won or lost deal can't close after today.",
+    );
     expect(onSubmit).not.toHaveBeenCalled();
 
     await user.selectOptions(screen.getByLabelText(/^Stage/), "Negotiation");
     await user.click(screen.getByRole("button", { name: "Save deal" }));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ stage: "negotiation", close_date: "2026-12-01" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ stage: "negotiation", close_date: "2026-12-01" }),
+    );
   });
 
   it("won't save a won deal with its date cleared", async () => {
     const { onSubmit, user } = setup({
       deal: {
-        name: "Pilot", stage: "won", value: 29000, probability: 100, close_date: "2026-09-10",
-        organization_id: null, contact_id: null,
+        name: "Pilot",
+        stage: "won",
+        value: 29000,
+        probability: 100,
+        close_date: "2026-09-10",
+        organization_id: null,
+        contact_id: null,
       },
     });
     await user.clear(screen.getByLabelText("Closed on"));
     await user.click(screen.getByRole("button", { name: "Save deal" }));
-    expect(screen.getByLabelText("Closed on")).toHaveAccessibleDescription("A won or lost deal needs the day it closed.");
+    expect(screen.getByLabelText("Closed on")).toHaveAccessibleDescription(
+      "A won or lost deal needs the day it closed.",
+    );
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -145,7 +189,9 @@ describe("DealForm", () => {
     await user.type(date, "2026-12-01");
     await user.click(screen.getByRole("button", { name: "Save deal" }));
     expect(screen.getByLabelText(/^Name/)).toHaveAccessibleDescription("Name is required.");
-    expect(screen.getByLabelText("Closed on")).toHaveAccessibleDescription("A won or lost deal can't close after today.");
+    expect(screen.getByLabelText("Closed on")).toHaveAccessibleDescription(
+      "A won or lost deal can't close after today.",
+    );
     expect(onSubmit).not.toHaveBeenCalled();
   });
 

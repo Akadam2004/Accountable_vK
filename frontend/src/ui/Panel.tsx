@@ -8,9 +8,21 @@ type Props = HTMLAttributes<HTMLElement> & {
 };
 
 /** A white panel with 12px corners and no outline (spec 4.4). */
-export function Panel({ title, titleId, actions, as: Tag = "section", className, children, ...rest }: Props) {
+export function Panel({
+  title,
+  titleId,
+  actions,
+  as: Tag = "section",
+  className,
+  children,
+  ...rest
+}: Props) {
   return (
-    <Tag className={`panel${className ? ` ${className}` : ""}`} aria-labelledby={title ? titleId : undefined} {...rest}>
+    <Tag
+      className={`panel${className ? ` ${className}` : ""}`}
+      aria-labelledby={title ? titleId : undefined}
+      {...rest}
+    >
       {(title || actions) && (
         <div className="panel__head">
           {title && <h2 id={titleId}>{title}</h2>}

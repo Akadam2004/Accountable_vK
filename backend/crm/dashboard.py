@@ -11,7 +11,8 @@ from datetime import date, datetime
 from fastapi import APIRouter
 
 from backend import clock, db
-from backend.crm import activities, deals as deals_module
+from backend.crm import activities
+from backend.crm import deals as deals_module
 from backend.crm.stages import DEFAULT_PROBABILITY, OPEN_STAGES, STAGE_RANK, expected_units
 
 FUNNEL_STAGES = ("new", "qualified", "proposal", "negotiation", "won")
@@ -63,7 +64,7 @@ def figures(deals: Iterable[Mapping], activities_: Iterable[Mapping], today: dat
     lost = [d for d in closed if d["stage"] == "lost"]
 
     # Month by month, with the running total of revenue won.
-    months = []
+    months: list[dict] = []
     running = 0
     for key in keys:
         won_here = [d for d in won if _month_key(d["close_date"]) == key]
@@ -105,7 +106,9 @@ def figures(deals: Iterable[Mapping], activities_: Iterable[Mapping], today: dat
                 "stage": stage,
                 "count": len(here),
                 "value": sum(d["value"] for d in here),
-                "expected": _dollars(sum(expected_units(d["value"], d["probability"]) for d in here)),
+                "expected": _dollars(
+                    sum(expected_units(d["value"], d["probability"]) for d in here)
+                ),
                 "probability": DEFAULT_PROBABILITY[stage],
             }
         )
@@ -118,11 +121,13 @@ def figures(deals: Iterable[Mapping], activities_: Iterable[Mapping], today: dat
 
     # The funnel: deals created in the 12 months, by the furthest stage each reached.
     created = [d for d in deals if start <= _as_date(d["created_at"]) <= today]
-    funnel = []
+    funnel: list[dict] = []
     for stage in FUNNEL_STAGES:
         reached = [d for d in created if STAGE_RANK[d["furthest_stage"]] >= STAGE_RANK[stage]]
-        funnel.append({"stage": stage, "count": len(reached), "value": sum(d["value"] for d in reached)})
-    for here, after in zip(funnel, funnel[1:] + [None]):
+        funnel.append(
+            {"stage": stage, "count": len(reached), "value": sum(d["value"] for d in reached)}
+        )
+    for here, after in zip(funnel, [*funnel[1:], None]):
         here["carried_on_pct"] = (
             100 * after["value"] / here["value"] if after is not None and here["value"] else None
         )

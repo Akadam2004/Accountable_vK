@@ -20,8 +20,17 @@ type ContactDeal = ContactDetail["deals"][number];
 
 const DEAL_COLUMNS: ColumnDef<ContactDeal, unknown>[] = [
   { accessorKey: "name", header: "Name", meta: { kind: "name" } },
-  { accessorKey: "stage", header: "Stage", cell: (c) => <StageBadge stage={c.getValue() as Stage} /> },
-  { accessorKey: "value", header: "Value", meta: { kind: "number" }, cell: (c) => formatMoney(c.getValue() as number) },
+  {
+    accessorKey: "stage",
+    header: "Stage",
+    cell: (c) => <StageBadge stage={c.getValue() as Stage} />,
+  },
+  {
+    accessorKey: "value",
+    header: "Value",
+    meta: { kind: "number" },
+    cell: (c) => formatMoney(c.getValue() as number),
+  },
 ];
 
 export function ContactPage() {
@@ -45,7 +54,12 @@ export function ContactPage() {
   const person = contact.data;
   return (
     <>
-      <RecordHeader back="/contacts" backLabel="Contacts" title={person.name} badges={<StatusBadge status={person.status} />} />
+      <RecordHeader
+        back="/contacts"
+        backLabel="Contacts"
+        title={person.name}
+        badges={<StatusBadge status={person.status} />}
+      />
       <div className="record">
         <div className="record__side">
           <Panel
@@ -53,10 +67,16 @@ export function ContactPage() {
             titleId="details-title"
             actions={
               <>
-                <Button icon={<Pencil size={14} aria-hidden="true" />} onClick={() => setEditing(true)}>
+                <Button
+                  icon={<Pencil size={14} aria-hidden="true" />}
+                  onClick={() => setEditing(true)}
+                >
                   Edit
                 </Button>
-                <Button icon={<Trash2 size={14} aria-hidden="true" />} onClick={() => setDeleting(true)}>
+                <Button
+                  icon={<Trash2 size={14} aria-hidden="true" />}
+                  onClick={() => setDeleting(true)}
+                >
                   Delete
                 </Button>
               </>
@@ -116,7 +136,13 @@ export function ContactPage() {
         </div>
       </div>
       <ContactFormPanel open={editing} onOpenChange={setEditing} contact={person} />
-      <DeleteRecordDialog kind="contact" id={person.id} name={person.name} open={deleting} onOpenChange={setDeleting} />
+      <DeleteRecordDialog
+        kind="contact"
+        id={person.id}
+        name={person.name}
+        open={deleting}
+        onOpenChange={setDeleting}
+      />
     </>
   );
 }

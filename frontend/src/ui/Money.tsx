@@ -6,9 +6,12 @@ export function Money({ amount, className }: { amount: number; className?: strin
   const full = formatMoney(amount);
   return (
     <Tooltip content={full}>
-      <span className={`num money${className ? ` ${className}` : ""}`} tabIndex={0}>
+      <button
+        type="button"
+        className={`tooltip-trigger num money${className ? ` ${className}` : ""}`}
+      >
         {formatMoneyShort(amount)}
-      </span>
+      </button>
     </Tooltip>
   );
 }

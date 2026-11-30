@@ -18,7 +18,11 @@ export function PipelinePage() {
       <header className="pipeline__head">
         <h1>Pipeline</h1>
         <BoardSummary deals={deals.data ?? []} />
-        <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => setAdding({ open: true })}>
+        <Button
+          variant="primary"
+          icon={<Plus size={16} aria-hidden="true" />}
+          onClick={() => setAdding({ open: true })}
+        >
           Add deal
         </Button>
       </header>

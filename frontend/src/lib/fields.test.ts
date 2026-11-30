@@ -21,7 +21,9 @@ describe("email and website", () => {
     expect(website.parse("  ")).toBeNull();
     expect(email.parse("grace@northwind.com")).toBe("grace@northwind.com");
     expect(website.parse("northwind.com")).toBe("northwind.com");
-    expect(website.parse("https://www.northwind.co.uk/about")).toBe("https://www.northwind.co.uk/about");
+    expect(website.parse("https://www.northwind.co.uk/about")).toBe(
+      "https://www.northwind.co.uk/about",
+    );
   });
 
   it("say what's wrong", () => {

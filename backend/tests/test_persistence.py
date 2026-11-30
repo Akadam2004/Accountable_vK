@@ -47,7 +47,9 @@ def test_dates_come_back_as_the_same_dates_and_times(engine):
     follow_up = date(2026, 3, 12)
     with engine.begin() as conn:
         org_id = conn.execute(
-            insert(db.organizations).values(name="Dates Ltd", created_at=occurred, updated_at=occurred)
+            insert(db.organizations).values(
+                name="Dates Ltd", created_at=occurred, updated_at=occurred
+            )
         ).inserted_primary_key[0]
         contact_id = conn.execute(
             insert(db.contacts).values(
@@ -56,8 +58,13 @@ def test_dates_come_back_as_the_same_dates_and_times(engine):
         ).inserted_primary_key[0]
         conn.execute(
             insert(db.activities).values(
-                type="note", description="Dates", occurred_at=occurred, follow_up_date=follow_up,
-                contact_id=contact_id, created_at=occurred, updated_at=occurred,
+                type="note",
+                description="Dates",
+                occurred_at=occurred,
+                follow_up_date=follow_up,
+                contact_id=contact_id,
+                created_at=occurred,
+                updated_at=occurred,
             )
         )
     with engine.connect() as conn:
@@ -79,7 +86,9 @@ def test_foreign_keys_are_on_for_sqlite(engine):
             insert(db.organizations).values(name="Gone Ltd", created_at=now, updated_at=now)
         ).inserted_primary_key[0]
         conn.execute(
-            insert(db.contacts).values(name="Kept", organization_id=org_id, created_at=now, updated_at=now)
+            insert(db.contacts).values(
+                name="Kept", organization_id=org_id, created_at=now, updated_at=now
+            )
         )
         conn.execute(delete(db.organizations).where(db.organizations.c.id == org_id))
     with engine.connect() as conn:
@@ -90,11 +99,18 @@ def test_a_record_survives_a_restart(database_url, engine):
     db.create_schema(engine)  # start empty
     with TestClient(create_app(database_url)) as first:
         org = first.post("/api/organizations", json={"name": "Restart Ltd"}).json()
-        contact = first.post("/api/contacts", json={"name": "Ada", "organization_id": org["id"]}).json()
+        contact = first.post(
+            "/api/contacts", json={"name": "Ada", "organization_id": org["id"]}
+        ).json()
         first.post(
             "/api/activities",
-            json={"type": "call", "description": "Before the restart", "occurred_at": "2026-03-12T09:05:30",
-                  "follow_up_date": "2026-03-12", "contact_id": contact["id"]},
+            json={
+                "type": "call",
+                "description": "Before the restart",
+                "occurred_at": "2026-03-12T09:05:30",
+                "follow_up_date": "2026-03-12",
+                "contact_id": contact["id"],
+            },
         )
     with TestClient(create_app(database_url)) as second:
         assert second.get(f"/api/organizations/{org['id']}").json()["name"] == "Restart Ltd"

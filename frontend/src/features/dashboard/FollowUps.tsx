@@ -24,23 +24,40 @@ function When({ activity, today, done }: { activity: Activity; today: string; do
   const date = activity.follow_up_date!;
   const days = daysFrom(date, today);
   // "24 Nov, 6 days late", then "Today", "Tomorrow", "In 3 days" (spec 4.7), with the full date in a tooltip.
-  const text = days < 0 ? `${formatShortDate(date, today)}, ${-days} ${days === -1 ? "day" : "days"} late` : relativeDay(date, today);
+  const text =
+    days < 0
+      ? `${formatShortDate(date, today)}, ${-days} ${days === -1 ? "day" : "days"} late`
+      : relativeDay(date, today);
   return (
     <Tooltip content={formatDate(date)}>
-      <span tabIndex={0} className={days < 0 && !done ? "follow-up__when late-text" : "follow-up__when"}>
+      <button
+        type="button"
+        className={`tooltip-trigger follow-up__when${days < 0 && !done ? " late-text" : ""}`}
+      >
         {text}
-      </span>
+      </button>
     </Tooltip>
   );
 }
 
-type ItemProps = { activity: Activity; today: string; phase?: Phase; onToggle: (done: boolean) => void };
+type ItemProps = {
+  activity: Activity;
+  today: string;
+  phase?: Phase;
+  onToggle: (done: boolean) => void;
+};
 
 function Item({ activity, today, phase, onToggle }: ItemProps) {
   const busy = phase === "saving" || phase === "undoing";
   const done = activity.done || phase === "done" || phase === "undoing" || phase === "leaving";
   const who = activity.contact_name;
-  const className = ["follow-up", done && "follow-up--done", phase === "leaving" && "follow-up--leaving"].filter(Boolean).join(" ");
+  const className = [
+    "follow-up",
+    done && "follow-up--done",
+    phase === "leaving" && "follow-up--leaving",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <li className={className} data-testid="follow-up">
       <input
@@ -150,7 +167,8 @@ export function FollowUps({ followUps, today, onLog }: Props) {
     const id = activity.id;
     const index = order.findIndex((a) => a.id === id);
     const staying = (a: Activity) => !phasesNow.current.has(a.id);
-    const next = order.slice(index + 1).find(staying) ?? order.slice(0, index).reverse().find(staying);
+    const next =
+      order.slice(index + 1).find(staying) ?? order.slice(0, index).reverse().find(staying);
 
     setPhase(id, "saving");
     try {
@@ -173,7 +191,9 @@ export function FollowUps({ followUps, today, onLog }: Props) {
   // Once a ticked follow-up has left the list, forget it, and if keyboard focus left with
   // it, move focus to the next follow-up (or Log activity when none are left).
   useEffect(() => {
-    const present = new Set([...followUps.overdue, ...followUps.today, ...followUps.upcoming].map((a) => a.id));
+    const present = new Set(
+      [...followUps.overdue, ...followUps.today, ...followUps.upcoming].map((a) => a.id),
+    );
     const gone = [...phasesNow.current.keys()].filter((id) => !present.has(id));
     if (gone.length === 0) return;
 
@@ -227,7 +247,11 @@ export function FollowUps({ followUps, today, onLog }: Props) {
           </span>
         )}
       </div>
-      {none && <p className="muted">Nothing to follow up. Log a call, email or note with a follow-up date.</p>}
+      {none && (
+        <p className="muted">
+          Nothing to follow up. Log a call, email or note with a follow-up date.
+        </p>
+      )}
       {groups.map(([title, list]) =>
         list.length > 0 ? (
           <section key={title} className="follow-ups__group" aria-label={title}>

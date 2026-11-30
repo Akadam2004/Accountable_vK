@@ -44,7 +44,10 @@ export type OrganizationInput = {
 };
 
 export function useOrganizations() {
-  return useQuery({ queryKey: ["organizations"], queryFn: () => get<Organization[]>("/organizations") });
+  return useQuery({
+    queryKey: ["organizations"],
+    queryFn: () => get<Organization[]>("/organizations"),
+  });
 }
 
 export function useOrganization(id: number) {
@@ -57,6 +60,8 @@ export function useOrganization(id: number) {
 export function useSaveOrganization() {
   return useMutation({
     mutationFn: ({ id, input }: { id?: number; input: OrganizationInput }) =>
-      id ? patch<OrganizationDetail>(`/organizations/${id}`, input) : post<OrganizationDetail>("/organizations", input),
+      id
+        ? patch<OrganizationDetail>(`/organizations/${id}`, input)
+        : post<OrganizationDetail>("/organizations", input),
   });
 }

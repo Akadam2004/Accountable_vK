@@ -7,7 +7,11 @@ import { OrganizationForm } from "./OrganizationForm";
 
 function setup(onSubmit = vi.fn().mockResolvedValue(undefined)) {
   renderWithProviders(
-    <OrganizationForm industries={["Logistics", "Retail", "Wholesale"]} onSubmit={onSubmit} onCancel={vi.fn()} />,
+    <OrganizationForm
+      industries={["Logistics", "Retail", "Wholesale"]}
+      onSubmit={onSubmit}
+      onCancel={vi.fn()}
+    />,
   );
   return { onSubmit, user: userEvent.setup() };
 }
@@ -43,7 +47,12 @@ describe("OrganizationForm", () => {
     const { onSubmit, user } = setup();
     await user.type(screen.getByLabelText(/^Name/), "  Northwind Ltd ");
     await user.click(screen.getByRole("button", { name: "Save organization" }));
-    expect(onSubmit).toHaveBeenCalledWith({ name: "Northwind Ltd", website: null, industry: null, notes: null });
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: "Northwind Ltd",
+      website: null,
+      industry: null,
+      notes: null,
+    });
   });
 
   it("checks the website only when filled in", async () => {
@@ -58,7 +67,9 @@ describe("OrganizationForm", () => {
   it("puts the server's field errors under their fields", async () => {
     const onSubmit = vi
       .fn()
-      .mockRejectedValue(new ApiError(422, "Name is required.", [{ field: "name", message: "Name is required." }]));
+      .mockRejectedValue(
+        new ApiError(422, "Name is required.", [{ field: "name", message: "Name is required." }]),
+      );
     const { user } = setup(onSubmit);
     await user.type(screen.getByLabelText(/^Name/), "Northwind Ltd");
     await user.click(screen.getByRole("button", { name: "Save organization" }));

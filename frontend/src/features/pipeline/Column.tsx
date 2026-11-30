@@ -25,7 +25,16 @@ type Props = {
 };
 
 /** A stage's column: its header with the figures, and its cards (spec P3). */
-export function Column({ stage, deals, totals, openValue, expanded, onExpand, onAdd, onOpen }: Props) {
+export function Column({
+  stage,
+  deals,
+  totals,
+  openValue,
+  expanded,
+  onExpand,
+  onAdd,
+  onOpen,
+}: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: columnId(stage) });
   const colours = STAGE_COLOURS[stage];
   const closed = isClosed(stage);
@@ -33,17 +42,28 @@ export function Column({ stage, deals, totals, openValue, expanded, onExpand, on
   const headingId = `column-${stage}`;
 
   return (
-    <section className={`column column--${stage}${isOver ? " column--over" : ""}`} aria-labelledby={headingId}>
+    <section
+      className={`column column--${stage}${isOver ? " column--over" : ""}`}
+      aria-labelledby={headingId}
+    >
       <div className="column__head">
         <div className="column__title">
-          <h2 id={headingId} className="stage-pill" style={{ background: colours.pill, color: colours.pillText }}>
+          <h2
+            id={headingId}
+            className="stage-pill"
+            style={{ background: colours.pill, color: colours.pillText }}
+          >
             {STAGE_NAMES[stage]}
           </h2>
           <span className="column__count num">
             {totals.count}
             <span className="visually-hidden"> {totals.count === 1 ? "deal" : "deals"}</span>
           </span>
-          <IconButton label={`Add deal in ${STAGE_NAMES[stage]}`} className="column__add" onClick={onAdd}>
+          <IconButton
+            label={`Add deal in ${STAGE_NAMES[stage]}`}
+            className="column__add"
+            onClick={onAdd}
+          >
             <Plus size={16} aria-hidden="true" />
           </IconButton>
         </div>
@@ -58,19 +78,35 @@ export function Column({ stage, deals, totals, openValue, expanded, onExpand, on
               <Money amount={totals.expected} className="column__expected" /> expected
             </p>
             <Tooltip content={`${Math.round(share)}% of the open pipeline`}>
-              <span className="column__share" role="img" aria-label={`${Math.round(share)}% of the open pipeline`}>
+              <span
+                className="column__share"
+                role="img"
+                aria-label={`${Math.round(share)}% of the open pipeline`}
+              >
                 <i style={{ width: `${share}%`, background: colours.fill }} />
               </span>
             </Tooltip>
           </>
         )}
       </div>
-      <SortableContext id={stage} items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext
+        id={stage}
+        items={deals.map((d) => d.id)}
+        strategy={verticalListSortingStrategy}
+      >
         <div ref={setNodeRef} className="column__cards" data-testid={`column-${stage}`}>
           {closed ? (
-            <ClosedList deals={deals} total={totals.count} expanded={expanded} onExpand={onExpand} onOpen={onOpen} />
+            <ClosedList
+              deals={deals}
+              total={totals.count}
+              expanded={expanded}
+              onExpand={onExpand}
+              onOpen={onOpen}
+            />
           ) : (
-            deals.map((deal) => <SortableDeal key={deal.id} deal={deal} closed={false} onOpen={onOpen} />)
+            deals.map((deal) => (
+              <SortableDeal key={deal.id} deal={deal} closed={false} onOpen={onOpen} />
+            ))
           )}
         </div>
       </SortableContext>

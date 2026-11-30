@@ -17,7 +17,12 @@ const ORGS: Org[] = [
 
 const COLUMNS: ColumnDef<Org, unknown>[] = [
   { accessorKey: "name", header: "Name", meta: { kind: "name", searchable: true } },
-  { accessorKey: "industry", header: "Industry", meta: { searchable: true }, cell: (c) => c.getValue() ?? "" },
+  {
+    accessorKey: "industry",
+    header: "Industry",
+    meta: { searchable: true },
+    cell: (c) => c.getValue() ?? "",
+  },
   { accessorKey: "open_value", header: "Open value", meta: { kind: "number" } },
 ];
 
@@ -111,7 +116,10 @@ describe("DataTable", () => {
 
   it("links the name to the record", () => {
     renderWithProviders(<Table />);
-    expect(screen.getByRole("link", { name: "Northwind Ltd" })).toHaveAttribute("href", "/organizations/1");
+    expect(screen.getByRole("link", { name: "Northwind Ltd" })).toHaveAttribute(
+      "href",
+      "/organizations/1",
+    );
   });
 
   it("right-aligns numbers in mono", () => {

@@ -14,19 +14,39 @@ import {
 
 const TODAY = "2026-11-30";
 
-function deal(id: number, stage: Stage, position: number, extra: Partial<BoardDeal> = {}): BoardDeal {
-  const probability = { new: 10, qualified: 25, proposal: 50, negotiation: 75, won: 100, lost: 0 }[stage];
+function deal(
+  id: number,
+  stage: Stage,
+  position: number,
+  extra: Partial<BoardDeal> = {},
+): BoardDeal {
+  const probability = { new: 10, qualified: 25, proposal: 50, negotiation: 75, won: 100, lost: 0 }[
+    stage
+  ];
   return {
-    id, stage, position, value: 10000, probability, close_date: "2026-12-20",
-    furthest_stage: stage === "lost" ? "new" : stage, ...extra,
+    id,
+    stage,
+    position,
+    value: 10000,
+    probability,
+    close_date: "2026-12-20",
+    furthest_stage: stage === "lost" ? "new" : stage,
+    ...extra,
   };
 }
 
 /** Proposal: 1, 2, 3. Negotiation: 4, 5. */
-const BOARD = [deal(1, "proposal", 0), deal(2, "proposal", 1), deal(3, "proposal", 2), deal(4, "negotiation", 0), deal(5, "negotiation", 1)];
+const BOARD = [
+  deal(1, "proposal", 0),
+  deal(2, "proposal", 1),
+  deal(3, "proposal", 2),
+  deal(4, "negotiation", 0),
+  deal(5, "negotiation", 1),
+];
 
 const order = (deals: BoardDeal[], stage: Stage) => groupByStage(deals)[stage].map((d) => d.id);
-const positions = (deals: BoardDeal[], stage: Stage) => groupByStage(deals)[stage].map((d) => d.position);
+const positions = (deals: BoardDeal[], stage: Stage) =>
+  groupByStage(deals)[stage].map((d) => d.position);
 
 describe("place, with the backend's cases", () => {
   it("moves upwards and downwards in the same column", () => {
@@ -70,7 +90,13 @@ describe("moveDeal", () => {
   });
 
   it("sets the new stage's probability, as the server does", () => {
-    const after = moveDeal([...BOARD.slice(0, 4), deal(5, "negotiation", 1, { probability: 60 })], 1, "negotiation", 0, TODAY);
+    const after = moveDeal(
+      [...BOARD.slice(0, 4), deal(5, "negotiation", 1, { probability: 60 })],
+      1,
+      "negotiation",
+      0,
+      TODAY,
+    );
     expect(after.find((d) => d.id === 1)!.probability).toBe(75);
   });
 
@@ -82,19 +108,34 @@ describe("moveDeal", () => {
   it("sets today's close date for Won and Lost, and keeps it when moved back", () => {
     const won = moveDeal(BOARD, 4, "won", 0, TODAY);
     const moved = won.find((d) => d.id === 4)!;
-    expect(moved).toMatchObject({ stage: "won", probability: 100, close_date: TODAY, furthest_stage: "won" });
+    expect(moved).toMatchObject({
+      stage: "won",
+      probability: 100,
+      close_date: TODAY,
+      furthest_stage: "won",
+    });
 
     const back = moveDeal(won, 4, "negotiation", 0, "2026-12-05");
     expect(back.find((d) => d.id === 4)).toMatchObject({
-      stage: "negotiation", probability: 75, close_date: TODAY, furthest_stage: "won",
+      stage: "negotiation",
+      probability: 75,
+      close_date: TODAY,
+      furthest_stage: "won",
     });
 
     const lost = moveDeal(BOARD, 1, "lost", 0, TODAY).find((d) => d.id === 1)!;
-    expect(lost).toMatchObject({ stage: "lost", probability: 0, close_date: TODAY, furthest_stage: "proposal" });
+    expect(lost).toMatchObject({
+      stage: "lost",
+      probability: 0,
+      close_date: TODAY,
+      furthest_stage: "proposal",
+    });
   });
 
   it("leaves the close date of a deal moved between open stages", () => {
-    expect(moveDeal(BOARD, 1, "new", 0, TODAY).find((d) => d.id === 1)!.close_date).toBe("2026-12-20");
+    expect(moveDeal(BOARD, 1, "new", 0, TODAY).find((d) => d.id === 1)!.close_date).toBe(
+      "2026-12-20",
+    );
   });
 
   it("doesn't change the deals it was given", () => {
@@ -106,9 +147,21 @@ describe("moveDeal", () => {
 
 describe("undoMove", () => {
   // Two quick moves: deal 1 to Negotiation's top, then deal 3 to Proposal's top.
-  const first: PendingMove<BoardDeal> = { seq: 1, id: 1, stage: "negotiation", index: 0, previous: BOARD };
+  const first: PendingMove<BoardDeal> = {
+    seq: 1,
+    id: 1,
+    stage: "negotiation",
+    index: 0,
+    previous: BOARD,
+  };
   const afterFirst = moveDeal(BOARD, 1, "negotiation", 0, TODAY);
-  const second: PendingMove<BoardDeal> = { seq: 2, id: 3, stage: "proposal", index: 0, previous: afterFirst };
+  const second: PendingMove<BoardDeal> = {
+    seq: 2,
+    id: 3,
+    stage: "proposal",
+    index: 0,
+    previous: afterFirst,
+  };
 
   it("undoes the failed move and keeps the move made after it", () => {
     const { deals } = undoMove([first, second], 1, TODAY);
@@ -146,7 +199,11 @@ describe("totals", () => {
   ];
 
   it("gives a column's count, value and exact expected revenue", () => {
-    expect(columnTotals(groupByStage(board).qualified)).toEqual({ count: 2, value: 666, expected: 166.5 });
+    expect(columnTotals(groupByStage(board).qualified)).toEqual({
+      count: 2,
+      value: 666,
+      expected: 166.5,
+    });
   });
 
   it("leaves Won and Lost out of the board's totals", () => {
@@ -157,7 +214,10 @@ describe("totals", () => {
 
   it("adds up: the columns' expected revenue makes the board's, rounded once", () => {
     const columns = groupByStage(board);
-    const sum = OPEN_STAGES.reduce((total, stage) => total + columnTotals(columns[stage]).expected, 0);
+    const sum = OPEN_STAGES.reduce(
+      (total, stage) => total + columnTotals(columns[stage]).expected,
+      0,
+    );
     expect(sum).toBeCloseTo(boardTotals(board, TODAY).expected, 10);
     expect(formatMoney(boardTotals(board, TODAY).expected)).toBe("$74,067");
   });

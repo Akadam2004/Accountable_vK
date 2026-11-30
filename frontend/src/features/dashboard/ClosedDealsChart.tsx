@@ -1,4 +1,13 @@
-import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { formatMoney } from "../../lib/money";
 import { monthLabels, type MonthFigures } from "./api";
 import { ChartTooltip } from "./ChartTooltip";
@@ -8,7 +17,14 @@ const WON = "#06D6A0";
 const LOST = "#9DB0B6";
 const INK_MUTED = "#4F6E79";
 
-type Point = MonthFigures & { label: string; long: string; year: number; showYear: boolean; won: number; lost: number };
+type Point = MonthFigures & {
+  label: string;
+  long: string;
+  year: number;
+  showYear: boolean;
+  won: number;
+  lost: number;
+};
 
 /** Deals closed each month: won above a centre line, lost below it (spec D5). */
 export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
@@ -44,9 +60,21 @@ export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
       </div>
       <div data-testid="closed-deals-chart">
         <ResponsiveContainer width="100%" height={250}>
-          <BarChart data={points} stackOffset="sign" margin={{ top: 16, right: 8, bottom: 0, left: -8 }} barCategoryGap={5}>
+          <BarChart
+            data={points}
+            stackOffset="sign"
+            margin={{ top: 16, right: 8, bottom: 0, left: -8 }}
+            barCategoryGap={5}
+          >
             <CartesianGrid vertical={false} stroke="#E1E8EA" />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} interval={0} height={40} tick={<MonthTick points={points} />} />
+            <XAxis
+              dataKey="month"
+              tickLine={false}
+              axisLine={false}
+              interval={0}
+              height={40}
+              tick={<MonthTick points={points} />}
+            />
             <YAxis
               domain={[-max, max]}
               ticks={ticks}
@@ -62,7 +90,7 @@ export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
               cursor={{ fill: "rgba(7, 59, 76, 0.05)" }}
               isAnimationActive={false}
               content={({ active, payload }) => {
-                const point = active && payload?.[0]?.payload as Point | undefined;
+                const point = active && (payload?.[0]?.payload as Point | undefined);
                 if (!point) return null;
                 return (
                   <ChartTooltip
@@ -75,8 +103,24 @@ export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
                 );
               }}
             />
-            <Bar dataKey="won" name="Won" stackId="closed" fill={WON} maxBarSize={22} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-            <Bar dataKey="lost" name="Lost" stackId="closed" fill={LOST} maxBarSize={22} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+            <Bar
+              dataKey="won"
+              name="Won"
+              stackId="closed"
+              fill={WON}
+              maxBarSize={22}
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={false}
+            />
+            <Bar
+              dataKey="lost"
+              name="Lost"
+              stackId="closed"
+              fill={LOST}
+              maxBarSize={22}
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={false}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>

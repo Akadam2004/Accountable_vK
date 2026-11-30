@@ -43,7 +43,10 @@ export function useContacts() {
 }
 
 export function useContact(id: number) {
-  return useQuery({ queryKey: ["contacts", id], queryFn: () => get<ContactDetail>(`/contacts/${id}`) });
+  return useQuery({
+    queryKey: ["contacts", id],
+    queryFn: () => get<ContactDetail>(`/contacts/${id}`),
+  });
 }
 
 export function useSaveContact() {

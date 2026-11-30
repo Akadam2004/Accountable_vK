@@ -1,8 +1,12 @@
 def test_create_read_update_and_delete(client, make_org, make_contact):
     org = make_org()
     created = make_contact(
-        name="Grace Liu", email="grace@northwind.com", phone="(415) 555-0107",
-        job_title="Head of Operations", organization_id=org["id"], status="customer",
+        name="Grace Liu",
+        email="grace@northwind.com",
+        phone="(415) 555-0107",
+        job_title="Head of Operations",
+        organization_id=org["id"],
+        status="customer",
     )
     assert created["email"] == "grace@northwind.com"
     assert created["organization_name"] == "Northwind Ltd"
@@ -10,7 +14,9 @@ def test_create_read_update_and_delete(client, make_org, make_contact):
     fetched = client.get(f"/api/contacts/{created['id']}").json()
     assert fetched["organization"] == {"id": org["id"], "name": "Northwind Ltd"}
 
-    updated = client.patch(f"/api/contacts/{created['id']}", json={"status": "qualified", "phone": ""}).json()
+    updated = client.patch(
+        f"/api/contacts/{created['id']}", json={"status": "qualified", "phone": ""}
+    ).json()
     assert updated["status"] == "qualified"
     assert updated["phone"] is None
     assert updated["job_title"] == "Head of Operations"
@@ -26,7 +32,9 @@ def test_status_defaults_to_lead(make_contact):
 def test_an_unknown_status_gives_422(client, make_contact):
     response = client.post("/api/contacts", json={"name": "A", "status": "vip"})
     assert response.status_code == 422
-    assert response.json()["errors"] == [{"field": "status", "message": "Choose a status from the list."}]
+    assert response.json()["errors"] == [
+        {"field": "status", "message": "Choose a status from the list."}
+    ]
 
     contact = make_contact()
     assert client.patch(f"/api/contacts/{contact['id']}", json={"status": None}).status_code == 422
@@ -45,7 +53,9 @@ def test_a_bad_email_gives_422_and_an_empty_one_is_allowed(client):
 def test_a_missing_organization_gives_422(client):
     response = client.post("/api/contacts", json={"name": "A", "organization_id": 999})
     assert response.status_code == 422
-    assert response.json()["errors"] == [{"field": "organization_id", "message": "That organization doesn't exist."}]
+    assert response.json()["errors"] == [
+        {"field": "organization_id", "message": "That organization doesn't exist."}
+    ]
 
 
 def test_the_list_includes_the_organization_name(client, make_org, make_contact):
@@ -57,7 +67,9 @@ def test_the_list_includes_the_organization_name(client, make_org, make_contact)
     assert listed["Elena Vasquez"]["organization_name"] is None
 
 
-def test_the_detail_includes_the_deals_it_is_the_main_contact_for(client, make_org, make_contact, make_deal):
+def test_the_detail_includes_the_deals_it_is_the_main_contact_for(
+    client, make_org, make_contact, make_deal
+):
     org = make_org()
     contact = make_contact()
     make_deal(name="Rollout", contact_id=contact["id"], organization_id=org["id"])
@@ -75,27 +87,37 @@ class TestDeleting:
         both = make_activity(contact_id=contact["id"], deal_id=deal["id"], description="Both")
         return contact, deal, only_contact, both
 
-    def test_removes_activities_linked_only_to_the_contact(self, client, make_contact, make_deal, make_activity):
-        contact, _deal, only_contact, _both = self.setup_records(make_contact, make_deal, make_activity)
+    def test_removes_activities_linked_only_to_the_contact(
+        self, client, make_contact, make_deal, make_activity
+    ):
+        contact, _deal, only_contact, _both = self.setup_records(
+            make_contact, make_deal, make_activity
+        )
         assert client.delete(f"/api/contacts/{contact['id']}").status_code == 204
         assert client.get(f"/api/activities/{only_contact['id']}").status_code == 404
 
-    def test_keeps_activities_also_linked_to_a_deal(self, client, make_contact, make_deal, make_activity):
+    def test_keeps_activities_also_linked_to_a_deal(
+        self, client, make_contact, make_deal, make_activity
+    ):
         contact, deal, _only, both = self.setup_records(make_contact, make_deal, make_activity)
         client.delete(f"/api/contacts/{contact['id']}")
         kept = client.get(f"/api/activities/{both['id']}").json()
         assert kept["contact_id"] is None
         assert kept["deal_id"] == deal["id"]
 
-    def test_keeps_its_deals_with_no_main_contact(self, client, make_contact, make_deal, make_activity):
+    def test_keeps_its_deals_with_no_main_contact(
+        self, client, make_contact, make_deal, make_activity
+    ):
         contact, deal, _only, _both = self.setup_records(make_contact, make_deal, make_activity)
         client.delete(f"/api/contacts/{contact['id']}")
         kept = client.get(f"/api/deals/{deal['id']}").json()
         assert kept["contact_id"] is None
         assert kept["contact"] is None
 
-    def test_the_delete_impact_matches_what_the_delete_does(self, client, make_contact, make_deal, make_activity):
-        contact, deal, _only, _both = self.setup_records(make_contact, make_deal, make_activity)
+    def test_the_delete_impact_matches_what_the_delete_does(
+        self, client, make_contact, make_deal, make_activity
+    ):
+        contact, _deal, _only, _both = self.setup_records(make_contact, make_deal, make_activity)
         make_activity(contact_id=contact["id"], description="Another only")
         make_deal(name="Second", contact_id=contact["id"])
         impact = client.get(f"/api/contacts/{contact['id']}/delete-impact").json()

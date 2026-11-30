@@ -14,7 +14,12 @@ import { OrganizationFormPanel } from "./OrganizationForm";
 const COLUMNS: ColumnDef<Organization, unknown>[] = [
   { accessorKey: "name", header: "Name", meta: { kind: "name", searchable: true } },
   { accessorKey: "industry", header: "Industry", meta: { searchable: true } },
-  { accessorKey: "website", header: "Website", meta: { searchable: true }, cell: (c) => c.getValue() ?? "" },
+  {
+    accessorKey: "website",
+    header: "Website",
+    meta: { searchable: true },
+    cell: (c) => c.getValue() ?? "",
+  },
   { accessorKey: "contact_count", header: "Contacts", meta: { kind: "number" } },
   { accessorKey: "deal_count", header: "Deals", meta: { kind: "number" } },
   {
@@ -34,7 +39,9 @@ export function OrganizationsPage() {
   const organizations = useOrganizations();
   const table = useTableUrlState();
   const [form, setForm] = useState<{ open: boolean; organization?: Organization }>({ open: false });
-  const [deleting, setDeleting] = useState<{ open: boolean; organization: Organization } | null>(null);
+  const [deleting, setDeleting] = useState<{ open: boolean; organization: Organization } | null>(
+    null,
+  );
   const industries = useMemo(() => industriesOf(organizations.data ?? []), [organizations.data]);
   const add = () => setForm({ open: true });
 

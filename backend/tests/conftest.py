@@ -74,7 +74,11 @@ def make_contact(client):
 @pytest.fixture
 def make_deal(client):
     def make(**fields):
-        return _post(client, "/api/deals", {"name": "Warehouse rollout", "stage": "new", "value": 10000, **fields})
+        return _post(
+            client,
+            "/api/deals",
+            {"name": "Warehouse rollout", "stage": "new", "value": 10000, **fields},
+        )
 
     return make
 
@@ -82,7 +86,12 @@ def make_deal(client):
 @pytest.fixture
 def make_activity(client):
     def make(**fields):
-        body = {"type": "note", "description": "Spoke to Grace.", "occurred_at": "2026-11-20T10:00:00", **fields}
+        body = {
+            "type": "note",
+            "description": "Spoke to Grace.",
+            "occurred_at": "2026-11-20T10:00:00",
+            **fields,
+        }
         return _post(client, "/api/activities", body)
 
     return make

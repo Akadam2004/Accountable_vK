@@ -3,7 +3,7 @@
 from datetime import date, datetime
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import MISSING, BaseModel
 from sqlalchemy import case, delete, func, insert, select, update
 from sqlalchemy.engine import Connection
 
@@ -24,7 +24,7 @@ class OrganizationIn(BaseModel):
 
 
 class OrganizationPatch(BaseModel):
-    name: Name = None  # type: ignore[assignment]  # absent means unchanged; null is refused
+    name: Name | MISSING = MISSING  # absent means unchanged; null is refused
     website: Website = None
     industry: Text = None
     notes: Text = None
@@ -83,7 +83,9 @@ def _counts():
         select(
             db.deals.c.organization_id,
             func.count().label("deal_count"),
-            func.sum(case((db.deals.c.stage.in_(OPEN_STAGES), db.deals.c.value), else_=0)).label("open_value"),
+            func.sum(case((db.deals.c.stage.in_(OPEN_STAGES), db.deals.c.value), else_=0)).label(
+                "open_value"
+            ),
         )
         .group_by(db.deals.c.organization_id)
         .subquery()
@@ -129,8 +131,14 @@ def get_organization(conn: Connection, organization_id: int) -> dict | None:
         dict(r._mapping)
         for r in conn.execute(
             select(
-                d.c.id, d.c.name, d.c.stage, d.c.value, d.c.probability, d.c.close_date,
-                d.c.contact_id, c.c.name.label("contact_name"),
+                d.c.id,
+                d.c.name,
+                d.c.stage,
+                d.c.value,
+                d.c.probability,
+                d.c.close_date,
+                d.c.contact_id,
+                c.c.name.label("contact_name"),
             )
             .outerjoin(c, c.c.id == d.c.contact_id)
             .where(d.c.organization_id == organization_id)
@@ -143,25 +151,31 @@ def get_organization(conn: Connection, organization_id: int) -> dict | None:
 def create_organization(conn: Connection, data: dict) -> dict:
     now = clock.now()
     new_id = conn.execute(
-        insert(orgs).values(**data, created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
-    return get_organization(conn, new_id)  # type: ignore[return-value]
+        insert(orgs).values(**data, created_at=now, updated_at=now).returning(orgs.c.id)
+    ).scalar_one()
+    return _found(get_organization(conn, new_id))
 
 
 def update_organization(conn: Connection, organization_id: int, data: dict) -> dict | None:
     if not exists(conn, organization_id):
         return None
-    conn.execute(update(orgs).where(orgs.c.id == organization_id).values(**data, updated_at=clock.now()))
+    conn.execute(
+        update(orgs).where(orgs.c.id == organization_id).values(**data, updated_at=clock.now())
+    )
     return get_organization(conn, organization_id)
 
 
 def delete_impact(conn: Connection, organization_id: int) -> dict:
     """Its contacts and deals are kept, with no organization (spec 2.3b)."""
     contacts = conn.execute(
-        select(func.count()).select_from(db.contacts).where(db.contacts.c.organization_id == organization_id)
+        select(func.count())
+        .select_from(db.contacts)
+        .where(db.contacts.c.organization_id == organization_id)
     ).scalar_one()
     deals = conn.execute(
-        select(func.count()).select_from(db.deals).where(db.deals.c.organization_id == organization_id)
+        select(func.count())
+        .select_from(db.deals)
+        .where(db.deals.c.organization_id == organization_id)
     ).scalar_one()
     return {"contacts": contacts, "deals": deals}
 

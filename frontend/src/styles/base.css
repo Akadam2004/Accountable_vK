@@ -1,19 +1,52 @@
 /* Base element styles, the type scale and the focus ring (docs/spec.md 4.3 to 4.5). */
-* { box-sizing: border-box; }
-html, body { margin: 0; }
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+}
 body {
   background: var(--page);
   color: var(--ink);
   font: 400 14px/1.45 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, h3, p { margin: 0; }
-h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
-h2 { font-size: 18px; font-weight: 600; line-height: 1.3; }
-h3 { font-size: 14px; font-weight: 600; }
-a { color: inherit; text-decoration: none; }
-button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; }
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
 
 :focus-visible {
   outline: 2px solid var(--cerulean-text);
@@ -21,17 +54,44 @@ button { cursor: pointer; }
   border-radius: 4px;
 }
 
-.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.muted { color: var(--ink-muted); }
-.label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
-.late-text { color: var(--raspberry-text); font-weight: 600; }
-.link { color: var(--cerulean-text); font-weight: 600; }
-.link:hover { text-decoration: underline; }
+.num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--ink-muted);
+}
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.late-text {
+  color: var(--raspberry-text);
+  font-weight: 600;
+}
+.link {
+  color: var(--cerulean-text);
+  font-weight: 600;
+}
+.link:hover {
+  text-decoration: underline;
+}
 .visually-hidden {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; animation: none !important; }
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

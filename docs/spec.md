@@ -165,7 +165,8 @@ Whenever a deal's stage changes, whether by drag or in the edit form:
 - **N5 Speed:** with the sample data, each API call answers in under 100ms locally and each screen is ready in under 500ms.
 - **N6 Keyboard:** every action works by keyboard. Focus is always visible. Dialogs trap focus, close with Escape and return focus to where it was. Pipeline cards can be moved with the keyboard (Space to pick up, arrows to move, Space to drop, Escape to cancel), and a screen reader hears where the card is picked up, moved and dropped. Every field has a visible label, and errors are linked to their field.
 - **N7 Errors:** the browser console has no errors or warnings in normal use.
-- **N8 Tests:** `npm test` runs the backend tests (pytest), the frontend type check and unit tests (Vitest), then the end-to-end tests in Google Chrome (Playwright), stopping at the first suite that fails. The tests use a database of their own and start their own API and web app on ports 8001 and 5174, so they work while `npm run dev` is running. A stray `test.only` or `it.only` fails the run.
+- **N8 Tests:** `npm test` runs the backend tests (pytest) and the frontend unit tests (Vitest), each failing below 80% coverage, then the end-to-end tests in Google Chrome (Playwright), stopping at the first suite that fails. The tests use a database of their own and start their own API and web app on ports 8001 and 5174, so they work while `npm run dev` is running. A stray `test.only` or `it.only` fails the run.
+- **N9 Checks:** `npm run check` runs Prettier, ESLint (the recommended TypeScript, React Hooks and accessibility rules), ruff format, ruff check, tsc, ty and gitleaks, then everything `npm test` runs. It runs them all even after one fails, ends with a summary, and fails if any of them failed. No function has a cyclomatic complexity over 15. gitleaks scans every commit on every branch and the files on disk, allowing only the git-ignored `.env`. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting.
 
 ### 2.6 Sample data
 
@@ -221,7 +222,7 @@ The code is grouped by business area, not by technical layer, so each area can g
 - **Frontend** (`frontend/src/`): `app/` is the shell and routes, `ui/` the brand components used across screens, `lib/` the shared code that isn't visual, `styles/` the tokens, fonts and base styles, and `features/<area>/` everything for one area: its pages, forms, components, API hooks and logic. A feature can use another feature's exports (the pipeline opens the deal form). Code moves into `ui/` or `lib/` once a second feature needs it.
 - **API paths stay flat** (`/api/deals`, and later `/api/invoices`). They don't mirror the folders.
 - **Server data:** after any change, every query refreshes, except the record that was just deleted.
-- **The one command** is `scripts/dev.mjs`, written with Node's built-ins only, because it runs before `npm install`. The commands are npm scripts in the root `package.json`, so they work the same on Mac, Linux and Windows.
+- **The one command** is `scripts/dev.mjs`, written with Node's built-ins only, because it runs before `npm install`. `scripts/check.mjs` runs the checks in N9. The commands are npm scripts in the root `package.json`, so they work the same on Mac, Linux and Windows.
 
 ## 4. Design
 
@@ -293,6 +294,7 @@ Money shows with its currency as `$48,500` in full in tables, forms and the dash
 - **Forms:** open in a side panel 480px wide from the right, so the table stays in view. Labels sit above fields; required fields are marked "Required" next to the label rather than with an asterisk. Save is the primary button; Cancel and Escape close it. Errors appear under the field in `--raspberry-text`.
 - **Delete dialog:** centred, title "Delete Northwind Ltd?", the plain-English consequences from 2.3, and the buttons "Cancel" and "Delete organization". Focus starts on Cancel.
 - **Toasts:** bottom right, for "Deal saved", "Contact deleted" and for failures ("Couldn't save the move. The deal is back where it was."). A toast can carry one action, such as the Undo after Mark done (D9).
+- **Tooltips:** open on hover and on keyboard focus. A short amount, a date or a pipeline strip part that has one is a button, so it can be reached with Tab, styled to look like the text it holds.
 - **Focus:** a 2px `--cerulean-text` ring with 2px offset on every focusable element.
 - **Empty states:** one plain line and the add action, for example "No contacts match 'zeta'." or "No activity yet. Log a call, email or note."
 

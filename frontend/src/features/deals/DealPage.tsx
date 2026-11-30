@@ -23,14 +23,23 @@ export function DealPage() {
   if (deal.isError) {
     const missing = deal.error instanceof ApiError && deal.error.status === 404;
     return (
-      <RecordProblem message={missing ? "That deal doesn't exist." : deal.error.message} back="/deals" backLabel="Back to deals" />
+      <RecordProblem
+        message={missing ? "That deal doesn't exist." : deal.error.message}
+        back="/deals"
+        backLabel="Back to deals"
+      />
     );
   }
 
   const d = deal.data;
   return (
     <>
-      <RecordHeader back="/deals" backLabel="Deals" title={d.name} badges={<StageBadge stage={d.stage} />} />
+      <RecordHeader
+        back="/deals"
+        backLabel="Deals"
+        title={d.name}
+        badges={<StageBadge stage={d.stage} />}
+      />
       <div className="record">
         <div className="record__side">
           <Panel
@@ -38,10 +47,16 @@ export function DealPage() {
             titleId="details-title"
             actions={
               <>
-                <Button icon={<Pencil size={14} aria-hidden="true" />} onClick={() => setEditing(true)}>
+                <Button
+                  icon={<Pencil size={14} aria-hidden="true" />}
+                  onClick={() => setEditing(true)}
+                >
                   Edit
                 </Button>
-                <Button icon={<Trash2 size={14} aria-hidden="true" />} onClick={() => setDeleting(true)}>
+                <Button
+                  icon={<Trash2 size={14} aria-hidden="true" />}
+                  onClick={() => setDeleting(true)}
+                >
                   Delete
                 </Button>
               </>
@@ -100,11 +115,21 @@ export function DealPage() {
           </Panel>
         </div>
         <div className="record__main">
-          <TimelinePanel context="deal" id={d.id} defaults={{ deal_id: d.id, contact_id: d.contact_id }} />
+          <TimelinePanel
+            context="deal"
+            id={d.id}
+            defaults={{ deal_id: d.id, contact_id: d.contact_id }}
+          />
         </div>
       </div>
       <DealFormPanel open={editing} onOpenChange={setEditing} deal={d} />
-      <DeleteRecordDialog kind="deal" id={d.id} name={d.name} open={deleting} onOpenChange={setDeleting} />
+      <DeleteRecordDialog
+        kind="deal"
+        id={d.id}
+        name={d.name}
+        open={deleting}
+        onOpenChange={setDeleting}
+      />
     </>
   );
 }

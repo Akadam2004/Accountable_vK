@@ -14,7 +14,15 @@ type Props = {
 };
 
 /** A centred question with Cancel and a destructive button. Focus starts on Cancel (spec 4.5). */
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel, onConfirm, busy }: Props) {
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  busy,
+}: Props) {
   const onCloseAutoFocus = useReturnFocus(open);
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
@@ -22,7 +30,9 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
         <AlertDialog.Overlay className="overlay overlay--centre" />
         <AlertDialog.Content className="confirm" onCloseAutoFocus={onCloseAutoFocus}>
           <AlertDialog.Title className="confirm__title">{title}</AlertDialog.Title>
-          <AlertDialog.Description className="confirm__description">{description}</AlertDialog.Description>
+          <AlertDialog.Description className="confirm__description">
+            {description}
+          </AlertDialog.Description>
           <div className="confirm__actions">
             <AlertDialog.Cancel asChild>
               <Button>Cancel</Button>

@@ -62,12 +62,20 @@ export function OrganizationForm({ organization, industries, onSubmit, onCancel 
         </p>
       )}
       <Field id="organization-name" label="Name" required error={errors.name?.message}>
-        {(control) => <input className="input" autoComplete="off" {...control} {...register("name")} />}
+        {(control) => (
+          <input className="input" autoComplete="off" {...control} {...register("name")} />
+        )}
       </Field>
       <Field id="organization-industry" label="Industry" error={errors.industry?.message}>
         {(control) => (
           <>
-            <input className="input" list="organization-industries" autoComplete="off" {...control} {...register("industry")} />
+            <input
+              className="input"
+              list="organization-industries"
+              autoComplete="off"
+              {...control}
+              {...register("industry")}
+            />
             <datalist id="organization-industries">
               {industries.map((industry) => (
                 <option key={industry} value={industry} />
@@ -78,7 +86,13 @@ export function OrganizationForm({ organization, industries, onSubmit, onCancel 
       </Field>
       <Field id="organization-website" label="Website" error={errors.website?.message}>
         {(control) => (
-          <input className="input" inputMode="url" placeholder="company.com" {...control} {...register("website")} />
+          <input
+            className="input"
+            inputMode="url"
+            placeholder="company.com"
+            {...control}
+            {...register("website")}
+          />
         )}
       </Field>
       <Field id="organization-notes" label="Notes" error={errors.notes?.message}>
@@ -102,11 +116,20 @@ type PanelProps = {
 };
 
 /** The organization form in its side panel, saving and toasting. */
-export function OrganizationFormPanel({ open, onOpenChange, organization, industries }: PanelProps) {
+export function OrganizationFormPanel({
+  open,
+  onOpenChange,
+  organization,
+  industries,
+}: PanelProps) {
   const save = useSaveOrganization();
   const toast = useToast();
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title={organization ? "Edit organization" : "Add organization"}>
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title={organization ? "Edit organization" : "Add organization"}
+    >
       <OrganizationForm
         organization={organization}
         industries={industries}

@@ -64,6 +64,8 @@ def _message(error: dict, field: str) -> str:
         return f"{label} must be a date and time, like 2026-03-12T09:30."
     if kind.startswith("bool"):
         return f"{label} must be true or false."
+    if kind == "string_type":
+        return f"{label} must be text."
     if kind == "string_too_long":
         return f"{label} is too long."
     if kind == "json_invalid":
@@ -90,4 +92,4 @@ def field_error(field: str, message: str) -> RequestValidationError:
 
 
 def register(app: FastAPI) -> None:
-    app.add_exception_handler(RequestValidationError, validation_error_handler)
+    app.exception_handler(RequestValidationError)(validation_error_handler)

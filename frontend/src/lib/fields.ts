@@ -33,10 +33,16 @@ export const optionalText = z
   .transform((value) => (value === "" ? null : value));
 
 /** Checked only when filled in (spec 2.1c). */
-export const email = optionalText.refine((value) => value === null || EMAIL.test(value), MESSAGES.email);
+export const email = optionalText.refine(
+  (value) => value === null || EMAIL.test(value),
+  MESSAGES.email,
+);
 
 /** Checked only when filled in (spec 2.1c). */
-export const website = optionalText.refine((value) => value === null || WEBSITE.test(value), MESSAGES.website);
+export const website = optionalText.refine(
+  (value) => value === null || WEBSITE.test(value),
+  MESSAGES.website,
+);
 
 /** A whole number of dollars, 0 or more. "$48,500" is read as 48500. */
 export const dollars = z
@@ -49,11 +55,17 @@ export const dollars = z
 export const percent = z
   .string()
   .transform((value) => value.replace(/[\s%]/g, ""))
-  .refine((value) => value === "" || (/^\d+$/.test(value) && Number(value) <= 100), MESSAGES.percent)
+  .refine(
+    (value) => value === "" || (/^\d+$/.test(value) && Number(value) <= 100),
+    MESSAGES.percent,
+  )
   .transform((value) => (value === "" ? null : Number(value)));
 
 /** A link to another record, from a <select>: "" is none. */
 export const optionalId = z.string().transform((value) => (value === "" ? null : Number(value)));
+
+/** A link to another record, for a <select>: none is "". */
+export const idValue = (id: number | null | undefined) => String(id ?? "");
 
 /** A date from a date input, or nothing. */
 export const optionalDate = z.string().transform((value) => (value === "" ? null : value));

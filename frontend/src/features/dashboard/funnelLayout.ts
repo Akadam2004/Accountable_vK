@@ -30,7 +30,12 @@ export function carriedOn(value: number, next: number): number | null {
  */
 export function layoutFunnel(
   stages: FunnelInput[],
-  { width, top, plotHeight, barWidth }: { width: number; top: number; plotHeight: number; barWidth: number },
+  {
+    width,
+    top,
+    plotHeight,
+    barWidth,
+  }: { width: number; top: number; plotHeight: number; barWidth: number },
 ): FunnelLayout {
   const max = Math.max(0, ...stages.map((s) => s.value));
   const middle = top + plotHeight / 2;

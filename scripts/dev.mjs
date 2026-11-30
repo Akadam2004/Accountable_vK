@@ -64,8 +64,7 @@ function portIsFree(port) {
   });
 }
 
-const findCommand = (port) =>
-  isWindows ? `netstat -ano | findstr :${port}` : `lsof -i :${port}`;
+const findCommand = (port) => (isWindows ? `netstat -ano | findstr :${port}` : `lsof -i :${port}`);
 
 for (const [port, what] of [
   [API_PORT, "the API"],
@@ -131,7 +130,9 @@ while (Date.now() - started < 120_000) {
     (await answers(`http://127.0.0.1:${API_PORT}/api/health`)) &&
     (await answers(`http://127.0.0.1:${WEB_PORT}/`))
   ) {
-    console.log(`\nAccountable is running at ${ADDRESS}\nOpen it in your browser. Press Ctrl+C here to stop it.\n`);
+    console.log(
+      `\nAccountable is running at ${ADDRESS}\nOpen it in your browser. Press Ctrl+C here to stop it.\n`,
+    );
     break;
   }
   await new Promise((resolve) => setTimeout(resolve, 300));

@@ -3,14 +3,15 @@ import subprocess
 import sys
 from collections import Counter
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 
 import pytest
 from sqlalchemy import func, insert, select
 
 from backend import db
 from backend.config import REPO_ROOT
-from backend.crm.stages import STAGE_RANK, STAGES, is_late
 from backend.crm.dashboard import window_start
+from backend.crm.stages import STAGE_RANK, STAGES, is_late
 from backend.seed import seed
 from backend.seed_data import RECENT_ACTIVITIES, RECENT_STAGE_CHANGES
 
@@ -71,7 +72,12 @@ class TestTheSampleData:
         deals = rows(engine, db.deals)
         assert len(deals) == 60
         assert Counter(d["stage"] for d in deals) == {
-            "new": 6, "qualified": 5, "proposal": 4, "negotiation": 3, "won": 24, "lost": 18,
+            "new": 6,
+            "qualified": 5,
+            "proposal": 4,
+            "negotiation": 3,
+            "won": 24,
+            "lost": 18,
         }
         assert all(2000 <= d["value"] <= 150000 for d in deals)
 
@@ -126,7 +132,9 @@ class TestTheSampleData:
         waiting = [a for a in rows(engine, db.activities) if a["follow_up_date"] and not a["done"]]
         overdue = [a for a in waiting if a["follow_up_date"] < seed_day]
         due_today = [a for a in waiting if a["follow_up_date"] == seed_day]
-        next_week = [a for a in waiting if seed_day < a["follow_up_date"] <= seed_day + timedelta(days=7)]
+        next_week = [
+            a for a in waiting if seed_day < a["follow_up_date"] <= seed_day + timedelta(days=7)
+        ]
         assert (len(overdue), len(due_today), len(next_week)) == (4, 1, 4)
 
     def test_stage_changes_agree_with_each_deal(self, engine, seed_day):
@@ -146,10 +154,13 @@ class TestTheSampleData:
             # A chain from New to the deal's stage, each entry starting where the last ended.
             assert entries[0]["from_stage"] == "new"
             assert entries[-1]["to_stage"] == deal["stage"]
-            for before, after in zip(entries, entries[1:]):
+            for before, after in pairwise(entries):
                 assert before["to_stage"] == after["from_stage"]
-            reached = max((a["to_stage"] for a in entries if a["to_stage"] != "lost"), key=STAGE_RANK.get,
-                          default="new")
+            reached = max(
+                (a["to_stage"] for a in entries if a["to_stage"] != "lost"),
+                key=lambda stage: STAGE_RANK[stage],
+                default="new",
+            )
             assert deal["furthest_stage"] == reached
             # Dated between the deal's creation and today; a closed deal's last on its close date.
             assert all(deal["created_at"] < a["occurred_at"] for a in entries)
@@ -161,7 +172,9 @@ class TestTheSampleData:
 def test_the_recent_activity_matches_the_mockup(engine):
     """On the mockup's day the ten newest activities are the mockup's ten."""
     seeded(engine, date(2026, 11, 30))
-    newest = sorted(rows(engine, db.activities), key=lambda a: (a["occurred_at"], a["id"]), reverse=True)[:10]
+    newest = sorted(
+        rows(engine, db.activities), key=lambda a: (a["occurred_at"], a["id"]), reverse=True
+    )[:10]
     expected = {a[1] for a in RECENT_ACTIVITIES} | {
         f"Moved from {f.title()} to {t.title()}" for _d, f, t, _days, _hhmm in RECENT_STAGE_CHANGES
     }
@@ -198,7 +211,9 @@ def test_the_same_today_gives_the_same_data(tmp_path):
 def test_reseeding_replaces_everything(engine):
     seeded(engine, date(2026, 11, 30))
     with engine.begin() as conn:
-        conn.execute(insert(db.organizations).values(name="Extra Ltd", created_at=NOON, updated_at=NOON))
+        conn.execute(
+            insert(db.organizations).values(name="Extra Ltd", created_at=NOON, updated_at=NOON)
+        )
     assert count(engine, db.organizations) == 21
 
     with engine.begin() as conn:
@@ -221,6 +236,7 @@ def test_the_seed_command_restores_the_data(tmp_path):
         capture_output=True,
         text=True,
         timeout=60,
+        check=False,  # so a failure shows the command's own error
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == (

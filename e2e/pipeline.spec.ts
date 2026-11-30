@@ -2,7 +2,20 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { dragTo, hoverSlowly, isoDate, rows } from "./helpers";
 
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 /** "30 Nov", as a card shows today's date. */
 function shortToday(): string {
@@ -30,7 +43,9 @@ test.beforeEach(async ({ page }) => {
   await expect(column(page, "proposal").getByTestId("deal-card")).toHaveCount(4);
 });
 
-test("drag a Proposal card to Negotiation: the totals change before the save finishes", async ({ page }) => {
+test("drag a Proposal card to Negotiation: the totals change before the save finishes", async ({
+  page,
+}) => {
   await expect(page.getByTestId("summary-expected")).toHaveText("$314,650");
   await expect(columnValue(page, "proposal")).toHaveText("$165K");
 
@@ -66,19 +81,33 @@ test("drag a Proposal card to Negotiation: the totals change before the save fin
   await expect(rows(page).first()).toContainText("75%");
 
   await page.getByRole("link", { name: "Claims dashboard" }).click();
-  await expect(page.getByRole("list", { name: "Timeline" }).getByTestId("timeline-entry").first()).toContainText(
-    "Moved from Proposal to Negotiation",
-  );
+  await expect(
+    page.getByRole("list", { name: "Timeline" }).getByTestId("timeline-entry").first(),
+  ).toContainText("Moved from Proposal to Negotiation");
 });
 
-test("drag a card higher in its own column, and it stays there after a reload", async ({ page }) => {
+test("drag a card higher in its own column, and it stays there after a reload", async ({
+  page,
+}) => {
   expect(await namesIn(page, "new")).toEqual([
-    "Fleet tracking pilot", "Practice suite", "Brand audit", "Supplier portal", "Staff licences", "Data review",
+    "Fleet tracking pilot",
+    "Practice suite",
+    "Brand audit",
+    "Supplier portal",
+    "Staff licences",
+    "Data review",
   ]);
   // Aimed at the third card: near the column's top edge the list scrolls itself while dragging.
-  await dragTo(page, card(page, "new", "Data review"), card(page, "new", "Brand audit"), { offsetY: 8 });
+  await dragTo(page, card(page, "new", "Data review"), card(page, "new", "Brand audit"), {
+    offsetY: 8,
+  });
   const expected = [
-    "Fleet tracking pilot", "Practice suite", "Data review", "Brand audit", "Supplier portal", "Staff licences",
+    "Fleet tracking pilot",
+    "Practice suite",
+    "Data review",
+    "Brand audit",
+    "Supplier portal",
+    "Staff licences",
   ];
   await expect.poll(() => namesIn(page, "new")).toEqual(expected);
   await page.waitForLoadState("networkidle");
@@ -87,9 +116,13 @@ test("drag a card higher in its own column, and it stays there after a reload", 
   await expect.poll(() => namesIn(page, "new")).toEqual(expected);
 });
 
-test("drag a card into Won: it lands where dropped, leaves the open totals, and closes today", async ({ page }) => {
+test("drag a card into Won: it lands where dropped, leaves the open totals, and closes today", async ({
+  page,
+}) => {
   await expect(page.getByTestId("summary-late")).toHaveText("$147,000");
-  await dragTo(page, card(page, "negotiation", "Route planning"), card(page, "won", "Driver app"), { offsetY: 6 });
+  await dragTo(page, card(page, "negotiation", "Route planning"), card(page, "won", "Driver app"), {
+    offsetY: 6,
+  });
 
   await expect.poll(async () => (await namesIn(page, "won"))[0]).toBe("Route planning");
   const row = card(page, "won", "Route planning");
@@ -107,18 +140,27 @@ test("drag a card into Won: it lands where dropped, leaves the open totals, and 
   expect(moved).toMatchObject({ stage: "won", probability: 100, close_date: isoDate() });
 });
 
-test("when the save fails, the card and the totals go back and a message says so", async ({ page, allowConsole }) => {
+test("when the save fails, the card and the totals go back and a message says so", async ({
+  page,
+  allowConsole,
+}) => {
   allowConsole(/status of 500/);
   await page.route("**/api/deals/*/move", (route) =>
-    route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: "Internal error" }) }),
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "Internal error" }),
+    }),
   );
 
   await dropAtBottom(page, "Annual contract", "proposal", "won");
-  await expect(page.getByText("Couldn't save the move. The deal is back where it was.", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Couldn't save the move. The deal is back where it was.", { exact: true }),
+  ).toBeVisible();
   await expect(card(page, "proposal", "Annual contract")).toBeVisible();
-  await expect.poll(() => namesIn(page, "proposal")).toEqual([
-    "Annual contract", "Project tracking", "Claims dashboard", "POS upgrade",
-  ]);
+  await expect
+    .poll(() => namesIn(page, "proposal"))
+    .toEqual(["Annual contract", "Project tracking", "Claims dashboard", "POS upgrade"]);
   await expect(page.getByTestId("summary-value")).toHaveText("$632,000");
   await expect(page.getByTestId("summary-expected")).toHaveText("$314,650");
   await expect(columnValue(page, "proposal")).toHaveText("$165K");
@@ -178,7 +220,9 @@ test("clicking a card opens its deal page, and so does Enter", async ({ page }) 
   await expect(page.getByRole("heading", { level: 1, name: "Case portal" })).toBeVisible();
 });
 
-test("+ on Qualified opens the form at Qualified, and the new card goes at the bottom", async ({ page }) => {
+test("+ on Qualified opens the form at Qualified, and the new card goes at the bottom", async ({
+  page,
+}) => {
   await page.getByRole("button", { name: "Add deal in Qualified" }).click();
   const panel = page.getByRole("dialog", { name: "Add deal" });
   await expect(panel.getByLabel(/^Stage/)).toHaveValue("qualified");
@@ -191,10 +235,18 @@ test("+ on Qualified opens the form at Qualified, and the new card goes at the b
   await expect(page.locator(".column--qualified .column__count")).toContainText("6");
 });
 
-test("the 3 late cards carry the Late badge, and the summary says 3 late and their value", async ({ page }) => {
-  const late = page.getByTestId("deal-card").filter({ has: page.getByText("Late", { exact: true }) });
+test("the 3 late cards carry the Late badge, and the summary says 3 late and their value", async ({
+  page,
+}) => {
+  const late = page
+    .getByTestId("deal-card")
+    .filter({ has: page.getByText("Late", { exact: true }) });
   await expect(late).toHaveCount(3);
-  await expect(late.locator(".deal-card__name")).toHaveText(["Booking integration", "Annual contract", "Route planning"]);
+  await expect(late.locator(".deal-card__name")).toHaveText([
+    "Booking integration",
+    "Annual contract",
+    "Route planning",
+  ]);
   await expect(page.getByText("Late, 3 deals")).toBeVisible();
   await expect(page.getByTestId("summary-late")).toHaveText("$147,000");
 });
@@ -218,7 +270,9 @@ test("at 1280px wide all six columns are visible with no sideways scroll", async
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(1280);
   }
-  const sideways = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  const sideways = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
   expect(sideways).toBe(false);
   // Won and Lost are a little narrower than the open columns.
   const open = (await page.locator(".column--new").boundingBox())!.width;

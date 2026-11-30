@@ -16,14 +16,25 @@ A change updates `docs/spec.md` on its branch, so that once it's merged the spec
 
 Update `docs/STATUS.md` when you finish a piece of work
 
-## Testing
+## Checks and tests
 
-`npm test` runs every test and fails if any test fails. Run it before you call a piece of work done, and fix what fails rather than skipping or weakening a test.
+Run `npm run check` before you call a piece of work done, and fix what fails until it passes. Fix the code, not the rules: don't add disable comments, ignores or exclusions, loosen a setting, or skip or weaken a test. If a rule doesn't suit this project, ask first.
 
-It runs three suites in turn, stopping at the first that fails:
+`npm run check` runs every check, even after one fails, then prints a summary and fails if any of them failed:
 
-1. `npm run test:backend`: pytest, in `backend/tests/`
-2. `npm run test:frontend`: the TypeScript type check, then Vitest (`frontend/src/**/*.test.ts(x)`)
+- Prettier, and ESLint with the recommended TypeScript, React Hooks and accessibility rules, for the frontend, `e2e/` and `scripts/`
+- ruff format and ruff check for the backend
+- a maximum cyclomatic complexity of 15 per function (ESLint's `complexity` and ruff's C901)
+- tsc for the frontend and ty for the backend
+- gitleaks, over every commit on every branch and the files on disk, where only the git-ignored `.env` is allowed. It needs gitleaks installed.
+- everything `npm test` runs. Unit test coverage under 80%, in the backend or the frontend, fails it.
+
+`npm run check:quick` runs the same checks without the end-to-end tests, for checking as you go. `npm run format` fixes the formatting.
+
+`npm test` runs the three test suites in turn, stopping at the first that fails:
+
+1. `npm run test:backend`: pytest, in `backend/tests/`, with coverage
+2. `npm run test:frontend`: Vitest (`frontend/src/**/*.test.ts(x)`), with coverage
 3. `npm run test:e2e`: Playwright, in `e2e/`, in the installed Google Chrome. It starts its own API and web app on ports 8001 and 5174, so it needs nothing else running and works while `npm run dev` is running.
 
 The tests use a database of their own and never touch `data/accountable.db`. A stray `test.only` or `it.only` fails the run, so it can't quietly skip the other tests.

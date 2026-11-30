@@ -21,21 +21,46 @@ const base: Omit<Activity, "id" | "type" | "description" | "occurred_at"> = {
 const ACTIVITIES: Activity[] = [
   { ...base, id: 1, type: "note", description: "Oldest note", occurred_at: "2026-11-01T09:00:00" },
   {
-    ...base, id: 2, type: "stage_change", description: "Moved from New to Qualified", occurred_at: "2026-11-20T10:00:00",
-    contact_id: null, contact_name: null, from_stage: "new", to_stage: "qualified",
+    ...base,
+    id: 2,
+    type: "stage_change",
+    description: "Moved from New to Qualified",
+    occurred_at: "2026-11-20T10:00:00",
+    contact_id: null,
+    contact_name: null,
+    from_stage: "new",
+    to_stage: "qualified",
   },
   {
-    ...base, id: 3, type: "call", description: "Newest call", occurred_at: "2026-11-29T16:00:00",
+    ...base,
+    id: 3,
+    type: "call",
+    description: "Newest call",
+    occurred_at: "2026-11-29T16:00:00",
     follow_up_date: "2026-11-27",
   },
-  { ...base, id: 4, type: "email", description: "Upcoming email", occurred_at: "2026-11-10T09:00:00", follow_up_date: "2026-12-02" },
+  {
+    ...base,
+    id: 4,
+    type: "email",
+    description: "Upcoming email",
+    occurred_at: "2026-11-10T09:00:00",
+    follow_up_date: "2026-12-02",
+  },
 ];
 
 const noop = () => {};
 
 function setup(context: "contact" | "deal" = "contact") {
   renderWithProviders(
-    <Timeline activities={ACTIVITIES} context={context} today="2026-11-30" onEdit={noop} onDelete={noop} onToggleDone={noop} />,
+    <Timeline
+      activities={ACTIVITIES}
+      context={context}
+      today="2026-11-30"
+      onEdit={noop}
+      onDelete={noop}
+      onToggleDone={noop}
+    />,
   );
   return screen.getAllByTestId("timeline-entry");
 }
@@ -76,12 +101,18 @@ describe("Timeline", () => {
 
   it("links to the deal on a contact's timeline", () => {
     const entries = setup("contact");
-    expect(within(entries[0]).getByRole("link", { name: "Warehouse rollout" })).toHaveAttribute("href", "/deals/3");
+    expect(within(entries[0]).getByRole("link", { name: "Warehouse rollout" })).toHaveAttribute(
+      "href",
+      "/deals/3",
+    );
   });
 
   it("links to the contact on a deal's timeline", () => {
     const entries = setup("deal");
-    expect(within(entries[0]).getByRole("link", { name: "Grace Liu" })).toHaveAttribute("href", "/contacts/7");
+    expect(within(entries[0]).getByRole("link", { name: "Grace Liu" })).toHaveAttribute(
+      "href",
+      "/contacts/7",
+    );
     expect(within(entries[1]).queryByRole("link")).toBeNull();
   });
 });

@@ -1,4 +1,12 @@
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { formatMoney, formatMoneyShort } from "../../lib/money";
 import { monthLabels, type MonthFigures } from "./api";
 import { ChartTooltip } from "./ChartTooltip";
@@ -10,7 +18,17 @@ const INK_MUTED = "#4F6E79";
 type Point = MonthFigures & { label: string; long: string; showYear: boolean; year: number };
 
 /** A month on the axis, with the year under the first month and under January. */
-export function MonthTick({ x = 0, y = 0, payload, points }: { x?: number; y?: number; payload?: { value: string }; points: Point[] }) {
+export function MonthTick({
+  x = 0,
+  y = 0,
+  payload,
+  points,
+}: {
+  x?: number;
+  y?: number;
+  payload?: { value: string };
+  points: Point[];
+}) {
   const point = points.find((p) => p.month === payload?.value);
   if (!point) return null;
   return (
@@ -40,7 +58,13 @@ function niceMax(value: number): number {
 export function RunningTotalChart({ months }: { months: MonthFigures[] }) {
   const points: Point[] = months.map((m, i) => {
     const labels = monthLabels(m.month);
-    return { ...m, label: labels.short, long: labels.long, year: labels.year, showYear: i === 0 || labels.month === 1 };
+    return {
+      ...m,
+      label: labels.short,
+      long: labels.long,
+      year: labels.year,
+      showYear: i === 0 || labels.month === 1,
+    };
   });
   const last = points[points.length - 1];
   const max = niceMax(Math.max(...points.map((p) => p.running_total)));
@@ -73,12 +97,15 @@ export function RunningTotalChart({ months }: { months: MonthFigures[] }) {
             cursor={{ stroke: INK_MUTED, strokeDasharray: "2 3" }}
             isAnimationActive={false}
             content={({ active, payload }) => {
-              const point = active && payload?.[0]?.payload as Point | undefined;
+              const point = active && (payload?.[0]?.payload as Point | undefined);
               if (!point) return null;
               return (
                 <ChartTooltip
                   title={point.long}
-                  lines={[`${formatMoney(point.won_value)} won this month`, `${formatMoney(point.running_total)} so far`]}
+                  lines={[
+                    `${formatMoney(point.won_value)} won this month`,
+                    `${formatMoney(point.running_total)} so far`,
+                  ]}
                 />
               );
             }}
@@ -99,7 +126,14 @@ export function RunningTotalChart({ months }: { months: MonthFigures[] }) {
               const isLast = index === points.length - 1;
               return (
                 <g key={`dot-${index}`}>
-                  <circle cx={cx} cy={cy} r={isLast ? 5 : 4} fill={SEA_GREEN_TEXT} stroke="#FFFFFF" strokeWidth={2} />
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={isLast ? 5 : 4}
+                    fill={SEA_GREEN_TEXT}
+                    stroke="#FFFFFF"
+                    strokeWidth={2}
+                  />
                   {isLast && (
                     <text x={cx - 10} y={cy - 12} textAnchor="end" className="chart-end-label">
                       {formatMoneyShort(last.running_total)}

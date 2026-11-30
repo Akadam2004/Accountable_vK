@@ -4,7 +4,8 @@ import { expect, test } from "./fixtures";
 // Spec N5: each screen is ready, and each action shows its result, in under 500ms.
 const LIMIT_MS = 500;
 
-const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+const median = (values: number[]) =>
+  [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 async function timed(action: () => Promise<void>, done: () => Promise<void>): Promise<number> {
   const start = Date.now();
@@ -40,7 +41,9 @@ test("each screen is ready in under 500ms after navigating from the sidebar", as
     }
   }
 
-  const medians = Object.fromEntries(Object.entries(timings).map(([name, ms]) => [name, median(ms)]));
+  const medians = Object.fromEntries(
+    Object.entries(timings).map(([name, ms]) => [name, median(ms)]),
+  );
   console.log("Median milliseconds to ready:", medians);
   for (const [name, ms] of Object.entries(medians)) expect(ms, name).toBeLessThan(LIMIT_MS);
 });
@@ -78,7 +81,9 @@ test("dropping a card shows its result in under 500ms", async ({ page }) => {
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 6, y + 6, { steps: 4 });
-    await page.mouse.move(target.x + target.width / 2, target.y + target.height - 30, { steps: 20 });
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height - 30, {
+      steps: 20,
+    });
     const ms = await timed(
       () => page.mouse.up(),
       () => expect(card(to)).toBeVisible(),

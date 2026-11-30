@@ -4,7 +4,8 @@ import { STAGE_NAMES, type Stage } from "../../lib/stages";
 
 export type Where = { name: string; stage: Stage; position: number; count: number };
 
-const at = ({ stage, position, count }: Where) => `in ${STAGE_NAMES[stage]}, position ${position} of ${count}`;
+const at = ({ stage, position, count }: Where) =>
+  `in ${STAGE_NAMES[stage]}, position ${position} of ${count}`;
 
 export const announce = {
   pickedUp: (w: Where) => `Picked up ${w.name}, ${at(w)}.`,

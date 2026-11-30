@@ -27,7 +27,14 @@ def deal(stage="proposal", furthest_stage=None, probability=None, close_date=dat
 
 @pytest.mark.parametrize(
     "stage, probability",
-    [("new", 10), ("qualified", 25), ("proposal", 50), ("negotiation", 75), ("won", 100), ("lost", 0)],
+    [
+        ("new", 10),
+        ("qualified", 25),
+        ("proposal", 50),
+        ("negotiation", 75),
+        ("won", 100),
+        ("lost", 0),
+    ],
 )
 def test_default_probability_for_each_stage(stage, probability):
     assert DEFAULT_PROBABILITY[stage] == probability
@@ -66,7 +73,9 @@ class TestStageChange:
     def test_furthest_stage_never_goes_down(self):
         fields, _ = stage_change(deal("won", furthest_stage="won"), "negotiation", TODAY, set())
         assert fields["furthest_stage"] == "won"
-        fields, _ = stage_change(deal("proposal", furthest_stage="negotiation"), "qualified", TODAY, set())
+        fields, _ = stage_change(
+            deal("proposal", furthest_stage="negotiation"), "qualified", TODAY, set()
+        )
         assert fields["furthest_stage"] == "negotiation"
 
     def test_furthest_stage_goes_up(self):
@@ -163,12 +172,19 @@ class TestExpectedRevenue:
     def test_the_columns_add_up_to_the_board_total(self):
         # Values that each round differently, so rounding per deal or per column would drift.
         deals = [
-            ("new", 333), ("new", 1001), ("qualified", 1111), ("qualified", 2223),
-            ("proposal", 999), ("negotiation", 4321), ("negotiation", 17),
+            ("new", 333),
+            ("new", 1001),
+            ("qualified", 1111),
+            ("qualified", 2223),
+            ("proposal", 999),
+            ("negotiation", 4321),
+            ("negotiation", 17),
         ]
         columns: dict[str, int] = {}
         for stage, value in deals:
-            columns[stage] = columns.get(stage, 0) + expected_units(value, DEFAULT_PROBABILITY[stage])
+            columns[stage] = columns.get(stage, 0) + expected_units(
+                value, DEFAULT_PROBABILITY[stage]
+            )
         board = sum(expected_units(value, DEFAULT_PROBABILITY[stage]) for stage, value in deals)
         assert sum(columns.values()) == board
         # Rounding once, at the end, for display.

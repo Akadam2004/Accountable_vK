@@ -15,13 +15,15 @@ test("the status filter combines with the search and stays after a reload", asyn
   await expect.poll(() => names(page)).toEqual(["Priya Nair"]);
 
   await page.reload();
-  await expect(page.getByRole("radiogroup", { name: "Status" }).getByRole("radio", { name: "Customer" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
+  await expect(
+    page.getByRole("radiogroup", { name: "Status" }).getByRole("radio", { name: "Customer" }),
+  ).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => names(page)).toEqual(["Priya Nair"]);
 
-  await page.getByRole("radiogroup", { name: "Status" }).getByRole("radio", { name: "All" }).click();
+  await page
+    .getByRole("radiogroup", { name: "Status" })
+    .getByRole("radio", { name: "All" })
+    .click();
   await expect.poll(() => names(page)).toEqual(["Priya Nair", "Victoria Hale"]);
 });
 
@@ -97,7 +99,9 @@ test("the contact page shows its organization, its deals and its timeline", asyn
   await expect(page.getByRole("heading", { level: 1, name: "Northwind Ltd" })).toBeVisible();
 });
 
-test("delete a contact: the dialog's counts, and its deals keep going with no main contact", async ({ page }) => {
+test("delete a contact: the dialog's counts, and its deals keep going with no main contact", async ({
+  page,
+}) => {
   await page.goto("/contacts");
   await page.getByRole("link", { name: "Ben Carter" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();

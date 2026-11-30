@@ -14,7 +14,14 @@ function contrast(a: string, b: string): number {
 
 describe("stages", () => {
   it("are in pipeline order", () => {
-    expect(STAGES.map((s) => STAGE_NAMES[s])).toEqual(["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]);
+    expect(STAGES.map((s) => STAGE_NAMES[s])).toEqual([
+      "New",
+      "Qualified",
+      "Proposal",
+      "Negotiation",
+      "Won",
+      "Lost",
+    ]);
   });
 
   it("have the usual probabilities", () => {

@@ -36,8 +36,16 @@ export function RevenueHero({ data }: { data: Dashboard }) {
               <Money amount={revenue.this_month} />
             </dd>
             {change !== null && (
-              <dd className={change >= 0 ? "hero__change hero__change--up" : "hero__change hero__change--down"}>
-                {change >= 0 ? <ArrowUp size={14} aria-hidden="true" /> : <ArrowDown size={14} aria-hidden="true" />}
+              <dd
+                className={
+                  change >= 0 ? "hero__change hero__change--up" : "hero__change hero__change--down"
+                }
+              >
+                {change >= 0 ? (
+                  <ArrowUp size={14} aria-hidden="true" />
+                ) : (
+                  <ArrowDown size={14} aria-hidden="true" />
+                )}
                 <span className="visually-hidden">{change >= 0 ? "Up" : "Down"} </span>
                 {Math.abs(change)}% on {lastMonth}
               </dd>

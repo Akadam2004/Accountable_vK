@@ -27,7 +27,12 @@ function useWidth<T extends HTMLElement>() {
 /** The value of deals that reached each stage, joined by bands with the share that carried on (spec D4). */
 export function Funnel({ funnel }: { funnel: FunnelStage[] }) {
   const [ref, width] = useWidth<HTMLDivElement>();
-  const layout = layoutFunnel(funnel, { width, top: TOP, plotHeight: HEIGHT - TOP - BOTTOM, barWidth: BAR_WIDTH });
+  const layout = layoutFunnel(funnel, {
+    width,
+    top: TOP,
+    plotHeight: HEIGHT - TOP - BOTTOM,
+    barWidth: BAR_WIDTH,
+  });
   const last = layout.bars.length - 1;
   const anchor = (i: number) => (i === 0 ? "start" : i === last ? "end" : "middle");
   const textX = (i: number) => {
@@ -43,7 +48,12 @@ export function Funnel({ funnel }: { funnel: FunnelStage[] }) {
       </div>
       <div ref={ref} className="funnel__plot" data-testid="funnel">
         {width > 0 && (
-          <svg width={width} height={HEIGHT} role="group" aria-label="Value of the deals that reached each stage">
+          <svg
+            width={width}
+            height={HEIGHT}
+            role="group"
+            aria-label="Value of the deals that reached each stage"
+          >
             {layout.bands.map((band) => (
               <Tooltip
                 key={`${band.from}-${band.to}`}
@@ -53,10 +63,23 @@ export function Funnel({ funnel }: { funnel: FunnelStage[] }) {
                     : `${Math.round(band.share)}% of the value in ${STAGE_NAMES[band.from as Stage]} reached ${STAGE_NAMES[band.to as Stage]}`
                 }
               >
-                <g className="funnel__band" tabIndex={0} role="img" aria-label={`${band.share === null ? 0 : Math.round(band.share)}% carried on from ${STAGE_NAMES[band.from as Stage]} to ${STAGE_NAMES[band.to as Stage]}`}>
-                  <polygon points={band.points.map((p) => p.join(",")).join(" ")} fill={STAGE_COLOURS[band.from as Stage].tint} />
+                <g
+                  className="funnel__band"
+                  tabIndex={0}
+                  role="img"
+                  aria-label={`${band.share === null ? 0 : Math.round(band.share)}% carried on from ${STAGE_NAMES[band.from as Stage]} to ${STAGE_NAMES[band.to as Stage]}`}
+                >
+                  <polygon
+                    points={band.points.map((p) => p.join(",")).join(" ")}
+                    fill={STAGE_COLOURS[band.from as Stage].tint}
+                  />
                   {band.share !== null && (
-                    <text x={band.labelX} y={band.labelY + 4} textAnchor="middle" className="funnel__share">
+                    <text
+                      x={band.labelX}
+                      y={band.labelY + 4}
+                      textAnchor="middle"
+                      className="funnel__share"
+                    >
                       {Math.round(band.share)}%
                     </text>
                   )}

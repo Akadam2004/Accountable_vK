@@ -22,19 +22,28 @@ test("log a call with a follow-up on a contact", async ({ page }) => {
   await expect(entries.first()).toContainText("Agreed the scanner trial for January.");
 
   // It shows under Coming up on the dashboard, and Mark done there ticks it on the timeline.
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" }).click();
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Dashboard" })
+    .click();
   const comingUp = page.getByRole("region", { name: "Coming up" });
   await expect(comingUp).toContainText("Agreed the scanner trial for January.");
-  await comingUp.getByRole("checkbox", { name: "Mark done: Agreed the scanner trial for January." }).click();
+  await comingUp
+    .getByRole("checkbox", { name: "Mark done: Agreed the scanner trial for January." })
+    .click();
   const followUps = page.getByRole("complementary", { name: "Follow-ups" });
   await expect(followUps.getByText("Agreed the scanner trial for January.")).toHaveCount(0);
 
   await page.goBack();
   await expect(page.getByRole("heading", { level: 1, name: "Peter Lang" })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: "Mark done: Agreed the scanner trial for January." })).toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "Mark done: Agreed the scanner trial for January." }),
+  ).toBeChecked();
 });
 
-test("an activity logged from a deal is linked to the deal and its main contact", async ({ page }) => {
+test("an activity logged from a deal is linked to the deal and its main contact", async ({
+  page,
+}) => {
   await page.goto("/deals");
   await page.getByRole("link", { name: "Field service app" }).click();
   await page.getByRole("button", { name: "Log activity" }).click();
@@ -45,9 +54,9 @@ test("an activity logged from a deal is linked to the deal and its main contact"
   await form.getByLabel(/^Description/).fill("Single sign-on is now in scope.");
   await form.getByRole("button", { name: "Log activity" }).click();
   await expect(form).toBeHidden();
-  await expect(page.getByRole("list", { name: "Timeline" }).getByTestId("timeline-entry").first()).toContainText(
-    "Single sign-on is now in scope.",
-  );
+  await expect(
+    page.getByRole("list", { name: "Timeline" }).getByTestId("timeline-entry").first(),
+  ).toContainText("Single sign-on is now in scope.");
 
   await page.getByRole("link", { name: "Arjun Mehta" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Arjun Mehta" })).toBeVisible();
@@ -73,15 +82,27 @@ test("edit and delete an activity", async ({ page }) => {
   const entries = page.getByRole("list", { name: "Timeline" }).getByTestId("timeline-entry");
   await expect(entries).toHaveCount(1);
 
-  await entries.first().getByRole("button", { name: /^Edit email/ }).click();
+  await entries
+    .first()
+    .getByRole("button", { name: /^Edit email/ })
+    .click();
   const form = page.getByRole("form", { name: "Edit activity" });
-  await expect(form.getByLabel(/^Description/)).toHaveValue("Laura asked about patient reminder features.");
-  await form.getByLabel(/^Description/).fill("Laura asked about patient reminders and online booking.");
+  await expect(form.getByLabel(/^Description/)).toHaveValue(
+    "Laura asked about patient reminder features.",
+  );
+  await form
+    .getByLabel(/^Description/)
+    .fill("Laura asked about patient reminders and online booking.");
   await form.getByRole("button", { name: "Save activity" }).click();
   await expect(form).toBeHidden();
-  await expect(entries.first()).toContainText("Laura asked about patient reminders and online booking.");
+  await expect(entries.first()).toContainText(
+    "Laura asked about patient reminders and online booking.",
+  );
 
-  await entries.first().getByRole("button", { name: /^Delete email/ }).click();
+  await entries
+    .first()
+    .getByRole("button", { name: /^Delete email/ })
+    .click();
   const dialog = page.getByRole("alertdialog", { name: "Delete this email?" });
   await expect(dialog).toContainText("This can't be undone.");
   await dialog.getByRole("button", { name: "Delete activity" }).click();
@@ -110,5 +131,7 @@ test("done checkboxes work", async ({ page }) => {
   await box.click();
   await expect(box).toBeChecked();
   await page.reload();
-  await expect(page.getByRole("checkbox", { name: "Mark done: Book the onsite visit" })).toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "Mark done: Book the onsite visit" }),
+  ).toBeChecked();
 });

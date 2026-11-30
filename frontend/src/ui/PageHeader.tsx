@@ -1,7 +1,15 @@
 import type { ReactNode } from "react";
 
 /** The title on the left and the primary action on the right (spec 4.4). */
-export function PageHeader({ title, children, accent }: { title: ReactNode; children?: ReactNode; accent?: ReactNode }) {
+export function PageHeader({
+  title,
+  children,
+  accent,
+}: {
+  title: ReactNode;
+  children?: ReactNode;
+  accent?: ReactNode;
+}) {
   return (
     <header className="page-header">
       <div>

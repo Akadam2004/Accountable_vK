@@ -23,7 +23,14 @@ type TimelineProps = {
 };
 
 /** Entries newest first on a vertical line (spec R4). */
-export function Timeline({ activities, context, today = todayISO(), onEdit, onDelete, onToggleDone }: TimelineProps) {
+export function Timeline({
+  activities,
+  context,
+  today = todayISO(),
+  onEdit,
+  onDelete,
+  onToggleDone,
+}: TimelineProps) {
   const newestFirst = [...activities].sort(
     (a, b) => b.occurred_at.localeCompare(a.occurred_at) || b.id - a.id,
   );
@@ -69,7 +76,11 @@ export function TimelinePanel({ context, id, defaults }: PanelProps) {
       className="timeline-panel"
       actions={
         !form && (
-          <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={() => setForm({})}>
+          <Button
+            variant="primary"
+            icon={<Plus size={16} aria-hidden="true" />}
+            onClick={() => setForm({})}
+          >
             Log activity
           </Button>
         )
@@ -78,7 +89,9 @@ export function TimelinePanel({ context, id, defaults }: PanelProps) {
       {form && (
         <div className="timeline-panel__form">
           <h3 className="timeline-panel__form-title">
-            {form.activity ? `Edit ${TYPE_NAMES[form.activity.type].toLowerCase()}` : "Log activity"}
+            {form.activity
+              ? `Edit ${TYPE_NAMES[form.activity.type].toLowerCase()}`
+              : "Log activity"}
           </h3>
           <ActivityForm
             key={form.activity?.id ?? "new"}

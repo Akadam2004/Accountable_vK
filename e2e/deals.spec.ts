@@ -19,7 +19,9 @@ test("add a deal with only name, stage and value", async ({ page }) => {
   await expect(row).toContainText("50%");
 });
 
-test("a late deal shows the Late badge and its date in Raspberry, in the table and on its page", async ({ page }) => {
+test("a late deal shows the Late badge and its date in Raspberry, in the table and on its page", async ({
+  page,
+}) => {
   await page.goto("/deals");
   const lateRows = rows(page).filter({ has: page.getByText("Late", { exact: true }) });
   await expect(lateRows).toHaveCount(3);
@@ -34,7 +36,9 @@ test("a late deal shows the Late badge and its date in Raspberry, in the table a
   await expect(details.getByText("Expected close")).toBeVisible();
 });
 
-test("the edit form fills the probability, keeps what's typed over it, and relabels the date for Won", async ({ page }) => {
+test("the edit form fills the probability, keeps what's typed over it, and relabels the date for Won", async ({
+  page,
+}) => {
   await page.goto("/deals");
   await page.getByRole("button", { name: "Edit Claims dashboard" }).click();
   let panel = page.getByRole("dialog", { name: "Edit deal" });
@@ -80,14 +84,21 @@ test("the contact picker lists the deal's organization first", async ({ page }) 
   await page.goto("/deals");
   await page.getByRole("button", { name: "Edit Warehouse rollout" }).click();
   const picker = page.getByRole("dialog", { name: "Edit deal" }).getByLabel("Main contact");
-  const groups = await picker.locator("optgroup").evaluateAll((g) => g.map((x) => x.getAttribute("label")));
+  const groups = await picker
+    .locator("optgroup")
+    .evaluateAll((g) => g.map((x) => x.getAttribute("label")));
   expect(groups).toEqual(["Northwind Ltd", "Everyone else"]);
-  await expect(picker.locator("optgroup").first().locator("option")).toHaveText(["Grace Liu", "Peter Lang"]);
+  await expect(picker.locator("optgroup").first().locator("option")).toHaveText([
+    "Grace Liu",
+    "Peter Lang",
+  ]);
   await expect(picker).toHaveValue(/\d+/);
   await expect(picker.locator("option:checked")).toHaveText("Grace Liu");
 });
 
-test("the deal page shows expected revenue and the timeline with its stage changes", async ({ page }) => {
+test("the deal page shows expected revenue and the timeline with its stage changes", async ({
+  page,
+}) => {
   await page.goto("/deals");
   await page.getByRole("link", { name: "Compliance module" }).click();
   const details = page.getByRole("region", { name: "Details" });
@@ -95,7 +106,9 @@ test("the deal page shows expected revenue and the timeline with its stage chang
   await expect(details).toContainText("75%");
   await expect(details).toContainText("$58,500");
   const timeline = page.getByRole("list", { name: "Timeline" });
-  await expect(timeline.getByTestId("timeline-entry").first()).toContainText("Moved from Proposal to Negotiation");
+  await expect(timeline.getByTestId("timeline-entry").first()).toContainText(
+    "Moved from Proposal to Negotiation",
+  );
   await expect(timeline).toContainText("Moved from New to Qualified");
 });
 
@@ -103,7 +116,9 @@ test("delete a deal", async ({ page }) => {
   await page.goto("/deals");
   await page.getByRole("button", { name: "Delete Brand audit" }).click();
   const dialog = page.getByRole("alertdialog", { name: "Delete Brand audit?" });
-  await expect(dialog).toContainText("activity also linked to a contact will be kept, with the contact.");
+  await expect(dialog).toContainText(
+    "activity also linked to a contact will be kept, with the contact.",
+  );
   await dialog.getByRole("button", { name: "Delete deal" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByText("Deal deleted", { exact: true })).toBeVisible();

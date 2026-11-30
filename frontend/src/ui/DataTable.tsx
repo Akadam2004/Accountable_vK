@@ -55,8 +55,7 @@ export type DataTableProps<T> = {
   /** The table's accessible name, such as "Contacts". */
   label: string;
   data: T[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  columns: ColumnDef<T, any>[];
+  columns: ColumnDef<T, unknown>[];
   getRowId: (row: T) => string;
   /** The record's name, for the row actions' labels: "Edit Northwind Ltd". */
   getName: (row: T) => string;
@@ -98,7 +97,11 @@ export function DataTable<T>({
   const sorting = useMemo(() => (sort ? [{ id: sort, desc: dir === "desc" }] : []), [sort, dir]);
   const descending = useRef(dir === "desc");
   descending.current = dir === "desc";
-  const defaultColumn = useMemo(() => ({ sortingFn: smartSort(() => descending.current) as SortingFn<T> }), []);
+  const defaultColumn = useMemo(
+    () => ({ sortingFn: smartSort(() => descending.current) as SortingFn<T> }),
+    [],
+  );
+  // eslint-disable-next-line react-hooks/incompatible-library -- TanStack Table is in the tech stack, and nothing here relies on React Compiler.
   const table = useReactTable<T>({
     data,
     columns,
@@ -140,11 +143,21 @@ export function DataTable<T>({
                       scope="col"
                       className={right ? "right" : undefined}
                       aria-sort={
-                        onSort ? (sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none") : undefined
+                        onSort
+                          ? sorted === "asc"
+                            ? "ascending"
+                            : sorted === "desc"
+                              ? "descending"
+                              : "none"
+                          : undefined
                       }
                     >
                       {onSort ? (
-                        <button type="button" className="th-button" onClick={() => onSort(header.column.id)}>
+                        <button
+                          type="button"
+                          className="th-button"
+                          onClick={() => onSort(header.column.id)}
+                        >
                           {heading}
                           {sorted === "asc" && <ArrowUp size={13} aria-hidden="true" />}
                           {sorted === "desc" && <ArrowDown size={13} aria-hidden="true" />}
@@ -187,7 +200,10 @@ export function DataTable<T>({
                 {hasActions && (
                   <td className="row-actions">
                     {onEdit && (
-                      <IconButton label={`Edit ${getName(row.original)}`} onClick={() => onEdit(row.original)}>
+                      <IconButton
+                        label={`Edit ${getName(row.original)}`}
+                        onClick={() => onEdit(row.original)}
+                      >
                         <Pencil size={15} aria-hidden="true" />
                       </IconButton>
                     )}

@@ -59,7 +59,12 @@ export function ContactsPage() {
       </PageHeader>
       <div className="toolbar">
         <SearchBox label="Search contacts" value={table.q} onChange={table.setQuery} />
-        <SegmentedControl label="Status" value={table.status} options={FILTERS} onChange={table.setStatus} />
+        <SegmentedControl
+          label="Status"
+          value={table.status}
+          options={FILTERS}
+          onChange={table.setStatus}
+        />
       </div>
       {contacts.isPending ? (
         <p className="muted loading">Loading contacts.</p>

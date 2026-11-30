@@ -57,7 +57,8 @@ export function useSaveActivity() {
  */
 export function useSetDone({ skipRefresh }: { skipRefresh?: QueryKey[] } = {}) {
   return useMutation({
-    mutationFn: ({ id, done }: { id: number; done: boolean }) => patch<Activity>(`/activities/${id}`, { done }),
+    mutationFn: ({ id, done }: { id: number; done: boolean }) =>
+      patch<Activity>(`/activities/${id}`, { done }),
     meta: skipRefresh ? { skipRefresh } : undefined,
   });
 }

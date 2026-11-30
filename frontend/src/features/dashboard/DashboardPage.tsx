@@ -20,7 +20,13 @@ export function greeting(hour: number): string {
   return "Good evening";
 }
 
-function LogActivityPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+function LogActivityPanel({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   const contacts = useContacts();
   const deals = useDeals();
   const save = useSaveActivity();
@@ -51,7 +57,9 @@ export function DashboardPage() {
       <header className="dashboard__head">
         <div>
           <h1>Dashboard</h1>
-          <p className="dashboard__accent">{greeting(new Date().getHours())}. Here's where sales stand.</p>
+          <p className="dashboard__accent">
+            {greeting(new Date().getHours())}. Here's where sales stand.
+          </p>
         </div>
         <p className="dashboard__usd">All amounts in US dollars</p>
       </header>
@@ -62,7 +70,11 @@ export function DashboardPage() {
       ) : (
         <div className="dashboard">
           <RevenueHero data={dashboard.data} />
-          <FollowUps followUps={dashboard.data.follow_ups} today={dashboard.data.today} onLog={() => setLogging(true)} />
+          <FollowUps
+            followUps={dashboard.data.follow_ups}
+            today={dashboard.data.today}
+            onLog={() => setLogging(true)}
+          />
           <PipelineStrip pipeline={dashboard.data.pipeline} />
           <Funnel funnel={dashboard.data.funnel} />
           <ClosedDealsChart months={dashboard.data.months} />

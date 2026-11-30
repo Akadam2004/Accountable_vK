@@ -1,39 +1,39 @@
 /* Colour, type and spacing tokens (docs/spec.md 4.2 and 4.3), copied from docs/mockups/shared/tokens.css. */
 :root {
-  --page: #F0F4F5;
-  --panel: #FFFFFF;
-  --strip: #E6ECEE;
-  --ink: #073B4C;
-  --ink-muted: #4F6E79;
-  --line: #E1E8EA;
-  --sea-green: #06D6A0;
-  --sea-green-text: #037A5C;
-  --marigold: #FFC145;
-  --marigold-text: #8A5D00;
-  --coral: #F78C6B;
-  --coral-text: #B04A2C;
-  --cerulean: #118AB2;
-  --cerulean-text: #0E7396;
-  --raspberry: #EF476F;
-  --raspberry-text: #C42A50;
-  --lost: #9DB0B6;
-  --lost-text: #4F6E79;
-  --sea-mist: #CDD8DB;
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --strip: #e6ecee;
+  --ink: #073b4c;
+  --ink-muted: #4f6e79;
+  --line: #e1e8ea;
+  --sea-green: #06d6a0;
+  --sea-green-text: #037a5c;
+  --marigold: #ffc145;
+  --marigold-text: #8a5d00;
+  --coral: #f78c6b;
+  --coral-text: #b04a2c;
+  --cerulean: #118ab2;
+  --cerulean-text: #0e7396;
+  --raspberry: #ef476f;
+  --raspberry-text: #c42a50;
+  --lost: #9db0b6;
+  --lost-text: #4f6e79;
+  --sea-mist: #cdd8db;
 
-  --tint-new: #CDF7EC;
-  --tint-qualified: #FFEFCC;
-  --tint-proposal: #FDE2D9;
-  --tint-negotiation: #CFE8F0;
+  --tint-new: #cdf7ec;
+  --tint-qualified: #ffefcc;
+  --tint-proposal: #fde2d9;
+  --tint-negotiation: #cfe8f0;
 
   --radius: 12px;
   --radius-sm: 8px;
-  --shadow: 0 1px 2px rgba(7, 59, 76, .06);
-  --shadow-pop: 0 6px 20px rgba(7, 59, 76, .16);
-  --shadow-lift: 0 12px 28px rgba(7, 59, 76, .18);
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.06);
+  --shadow-pop: 0 6px 20px rgba(7, 59, 76, 0.16);
+  --shadow-lift: 0 12px 28px rgba(7, 59, 76, 0.18);
 
-  --sans: 'Instrument Sans', system-ui, sans-serif;
-  --serif: 'Instrument Serif', Georgia, serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --serif: "Instrument Serif", Georgia, serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
 
   --sidebar: 232px;
   --rail: 72px;

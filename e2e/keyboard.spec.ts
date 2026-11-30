@@ -23,7 +23,9 @@ async function expectVisibleFocus(target: Locator) {
   expect(ring).toEqual({ style: "solid", width: "2px", color: "rgb(14, 115, 150)" });
 }
 
-test("on the Deals page, with only the keyboard: search, sort, add, and open and cancel a delete", async ({ page }) => {
+test("on the Deals page, with only the keyboard: search, sort, add, and open and cancel a delete", async ({
+  page,
+}) => {
   await page.goto("/deals");
   await expect(rows(page)).toHaveCount(60);
 
@@ -31,7 +33,9 @@ test("on the Deals page, with only the keyboard: search, sort, add, and open and
   const search = page.getByRole("searchbox", { name: "Search deals" });
   await tabTo(page, search);
   await page.keyboard.type("negot");
-  await expect.poll(() => names(page)).toEqual(["Enterprise licence", "Route planning", "Compliance module"]);
+  await expect
+    .poll(() => names(page))
+    .toEqual(["Enterprise licence", "Route planning", "Compliance module"]);
   for (let i = 0; i < 5; i++) await page.keyboard.press("Backspace");
   await expect(rows(page)).toHaveCount(60);
 
@@ -75,7 +79,9 @@ test("on the Deals page, with only the keyboard: search, sort, add, and open and
   await expect(rows(page)).toHaveCount(61);
 });
 
-test("dialogs trap focus, close with Escape, and give focus back to what opened them", async ({ page }) => {
+test("dialogs trap focus, close with Escape, and give focus back to what opened them", async ({
+  page,
+}) => {
   await page.goto("/organizations");
   const edit = page.getByRole("button", { name: "Edit Northwind Ltd" });
   await tabTo(page, edit);

@@ -4,10 +4,33 @@
 
 import { isOpen, type Stage } from "./stages";
 
-export const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 export const MONTHS_LONG = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -94,7 +117,10 @@ export function formatWhen(value: string, today: string = todayISO()): string {
 }
 
 /** A deal still open after its close date (spec T5). */
-export function isLate(deal: { stage: Stage; close_date: string | null }, today: string = todayISO()): boolean {
+export function isLate(
+  deal: { stage: Stage; close_date: string | null },
+  today: string = todayISO(),
+): boolean {
   return isOpen(deal.stage) && deal.close_date !== null && deal.close_date.slice(0, 10) < today;
 }
 

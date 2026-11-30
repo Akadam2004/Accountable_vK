@@ -1,0 +1,10 @@
+# For scanning the files on disk: gitleaks' own rules, allowing the git-ignored .env,
+# where your own keys belong. The scan of git history doesn't use this file,
+# so a .env that is ever committed is still caught.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env"
+paths = ['''^\.env$''']

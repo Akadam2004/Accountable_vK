@@ -21,7 +21,12 @@ export function DealCard({ deal, overlay, placeholder, className, ref, ...rest }
   const today = todayISO();
   const late = isLate(deal, today);
   const colours = STAGE_COLOURS[deal.stage];
-  const classes = ["deal-card", overlay && "deal-card--overlay", placeholder && "deal-card--placeholder", className]
+  const classes = [
+    "deal-card",
+    overlay && "deal-card--overlay",
+    placeholder && "deal-card--placeholder",
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
   return (
@@ -58,7 +63,12 @@ export function DealCard({ deal, overlay, placeholder, className, ref, ...rest }
 
 /** A won or lost deal's compact row (spec P5). */
 export function ClosedRow({ deal, overlay, placeholder, className, ref, ...rest }: Props) {
-  const classes = ["closed-row", overlay && "closed-row--overlay", placeholder && "closed-row--placeholder", className]
+  const classes = [
+    "closed-row",
+    overlay && "closed-row--overlay",
+    placeholder && "closed-row--placeholder",
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
   return (

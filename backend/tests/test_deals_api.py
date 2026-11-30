@@ -4,15 +4,23 @@ import pytest
 
 
 def stage_changes(client, deal_id):
-    return [a for a in client.get(f"/api/activities?deal_id={deal_id}").json() if a["type"] == "stage_change"]
+    return [
+        a
+        for a in client.get(f"/api/activities?deal_id={deal_id}").json()
+        if a["type"] == "stage_change"
+    ]
 
 
 def test_create_read_update_and_delete(client, make_org, make_contact, make_deal):
     org = make_org()
     contact = make_contact(organization_id=org["id"])
     created = make_deal(
-        name="Warehouse rollout", stage="qualified", value=42000, close_date="2026-12-18",
-        organization_id=org["id"], contact_id=contact["id"],
+        name="Warehouse rollout",
+        stage="qualified",
+        value=42000,
+        close_date="2026-12-18",
+        organization_id=org["id"],
+        contact_id=contact["id"],
     )
     assert created["value"] == 42000
     assert created["close_date"] == "2026-12-18"
@@ -42,11 +50,17 @@ def test_name_stage_and_value_are_required(client):
 def test_a_negative_value_and_a_probability_of_101_give_422(client):
     negative = client.post("/api/deals", json={"name": "A", "stage": "new", "value": -1})
     assert negative.status_code == 422
-    assert negative.json()["errors"] == [{"field": "value", "message": "Enter a whole number of dollars, 0 or more."}]
+    assert negative.json()["errors"] == [
+        {"field": "value", "message": "Enter a whole number of dollars, 0 or more."}
+    ]
 
-    too_likely = client.post("/api/deals", json={"name": "A", "stage": "new", "value": 1, "probability": 101})
+    too_likely = client.post(
+        "/api/deals", json={"name": "A", "stage": "new", "value": 1, "probability": 101}
+    )
     assert too_likely.status_code == 422
-    assert too_likely.json()["errors"] == [{"field": "probability", "message": "Enter a whole number from 0 to 100."}]
+    assert too_likely.json()["errors"] == [
+        {"field": "probability", "message": "Enter a whole number from 0 to 100."}
+    ]
 
     fraction = client.post("/api/deals", json={"name": "A", "stage": "new", "value": 10.5})
     assert fraction.status_code == 422
@@ -54,7 +68,9 @@ def test_a_negative_value_and_a_probability_of_101_give_422(client):
 
 def test_an_unknown_stage_gives_422(client):
     response = client.post("/api/deals", json={"name": "A", "stage": "maybe", "value": 1})
-    assert response.json()["errors"] == [{"field": "stage", "message": "Choose a stage from the list."}]
+    assert response.json()["errors"] == [
+        {"field": "stage", "message": "Choose a stage from the list."}
+    ]
 
 
 def test_a_new_deal_takes_its_stages_probability_and_goes_to_the_bottom(make_deal):
@@ -80,7 +96,8 @@ class TestAClosedDealsDate:
     def test_creating_one_closed_after_today_is_refused(self, client, fixed_today):
         for stage in ("won", "lost"):
             response = client.post(
-                "/api/deals", json={"name": "Pilot", "stage": stage, "value": 1000, "close_date": "2026-12-01"}
+                "/api/deals",
+                json={"name": "Pilot", "stage": stage, "value": 1000, "close_date": "2026-12-01"},
             )
             assert response.status_code == 422
             assert response.json()["errors"] == [
@@ -94,9 +111,13 @@ class TestAClosedDealsDate:
     def test_an_open_deal_can_still_expect_to_close_later(self, make_deal, fixed_today):
         assert make_deal(stage="negotiation", close_date="2027-02-01")["close_date"] == "2027-02-01"
 
-    def test_winning_one_with_a_later_date_is_refused_and_changes_nothing(self, client, make_deal, fixed_today):
+    def test_winning_one_with_a_later_date_is_refused_and_changes_nothing(
+        self, client, make_deal, fixed_today
+    ):
         deal = make_deal(stage="proposal", close_date="2026-12-20")
-        response = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-12-20"})
+        response = client.patch(
+            f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-12-20"}
+        )
         assert response.status_code == 422
         assert response.json()["detail"] == "A won or lost deal can't close after today."
         after = client.get(f"/api/deals/{deal['id']}").json()
@@ -117,9 +138,13 @@ class TestAClosedDealsDate:
                 {"field": "close_date", "message": "A won or lost deal needs the day it closed."}
             ]
 
-    def test_winning_one_with_the_date_cleared_is_refused_and_changes_nothing(self, client, make_deal, fixed_today):
+    def test_winning_one_with_the_date_cleared_is_refused_and_changes_nothing(
+        self, client, make_deal, fixed_today
+    ):
         deal = make_deal(stage="negotiation")
-        response = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": None})
+        response = client.patch(
+            f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": None}
+        )
         assert response.status_code == 422
         assert client.get(f"/api/deals/{deal['id']}").json()["stage"] == "negotiation"
         assert stage_changes(client, deal["id"]) == []
@@ -130,7 +155,10 @@ class TestAClosedDealsDate:
 
     def test_an_open_deal_can_have_no_date(self, client, make_deal, fixed_today):
         deal = make_deal(stage="proposal", close_date="2026-12-20")
-        assert client.patch(f"/api/deals/{deal['id']}", json={"close_date": None}).json()["close_date"] is None
+        assert (
+            client.patch(f"/api/deals/{deal['id']}", json={"close_date": None}).json()["close_date"]
+            is None
+        )
 
     def test_reopening_keeps_a_later_expected_date_allowed(self, client, make_deal, fixed_today):
         deal = make_deal(stage="won")
@@ -159,7 +187,9 @@ class TestPatchingTheStage:
 
     def test_with_a_probability_keeps_it(self, client, make_deal):
         deal = make_deal(stage="proposal")
-        updated = client.patch(f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 60}).json()
+        updated = client.patch(
+            f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 60}
+        ).json()
         assert updated["probability"] == 60
 
     def test_to_lost_sets_todays_date(self, client, make_deal, fixed_today):
@@ -170,7 +200,9 @@ class TestPatchingTheStage:
 
     def test_to_lost_with_a_date_keeps_that_date(self, client, make_deal, fixed_today):
         deal = make_deal(stage="proposal")
-        updated = client.patch(f"/api/deals/{deal['id']}", json={"stage": "lost", "close_date": "2026-11-20"}).json()
+        updated = client.patch(
+            f"/api/deals/{deal['id']}", json={"stage": "lost", "close_date": "2026-11-20"}
+        ).json()
         assert updated["close_date"] == "2026-11-20"
 
     def test_adds_one_entry(self, client, make_deal, fixed_today):
@@ -194,16 +226,31 @@ class TestPatchingTheStage:
         stays = make_deal(name="Stays", stage="proposal")
         updated = client.patch(f"/api/deals/{first['id']}", json={"stage": "negotiation"}).json()
         assert updated["position"] == 1
-        assert client.get(f"/api/deals/{stays['id']}").json()["position"] == 0, "the old column is renumbered"
+        assert client.get(f"/api/deals/{stays['id']}").json()["position"] == 0, (
+            "the old column is renumbered"
+        )
 
     def test_furthest_stage_is_updated(self, client, make_deal):
         deal = make_deal(stage="new")
-        assert client.patch(f"/api/deals/{deal['id']}", json={"stage": "won"}).json()["furthest_stage"] == "won"
-        assert client.patch(f"/api/deals/{deal['id']}", json={"stage": "lost"}).json()["furthest_stage"] == "won"
+        assert (
+            client.patch(f"/api/deals/{deal['id']}", json={"stage": "won"}).json()["furthest_stage"]
+            == "won"
+        )
+        assert (
+            client.patch(f"/api/deals/{deal['id']}", json={"stage": "lost"}).json()[
+                "furthest_stage"
+            ]
+            == "won"
+        )
 
     def test_a_blank_probability_takes_the_stages(self, client, make_deal):
         deal = make_deal(stage="proposal", probability=65)
-        assert client.patch(f"/api/deals/{deal['id']}", json={"probability": None}).json()["probability"] == 50
+        assert (
+            client.patch(f"/api/deals/{deal['id']}", json={"probability": None}).json()[
+                "probability"
+            ]
+            == 50
+        )
 
 
 def test_deleting_removes_stage_changes_and_activities_linked_only_to_it(
@@ -216,7 +263,9 @@ def test_deleting_removes_stage_changes_and_activities_linked_only_to_it(
     both = make_activity(deal_id=deal["id"], contact_id=contact["id"], description="Both")
 
     assert client.get(f"/api/deals/{deal['id']}/delete-impact").json() == {
-        "activities_deleted": 1, "stage_changes": 1, "activities_kept": 1,
+        "activities_deleted": 1,
+        "stage_changes": 1,
+        "activities_kept": 1,
     }
     assert client.delete(f"/api/deals/{deal['id']}").status_code == 204
 
@@ -236,11 +285,15 @@ def test_deleting_renumbers_its_column(client, make_deal):
     assert positions == {"B": 0, "C": 1}
 
 
-def test_the_list_is_in_stage_then_position_order_with_names(client, make_org, make_contact, make_deal):
+def test_the_list_is_in_stage_then_position_order_with_names(
+    client, make_org, make_contact, make_deal
+):
     org = make_org(name="Elmstead Bank")
     contact = make_contact(name="James Whitaker", organization_id=org["id"])
     make_deal(name="Won one", stage="won")
-    make_deal(name="Proposal one", stage="proposal", organization_id=org["id"], contact_id=contact["id"])
+    make_deal(
+        name="Proposal one", stage="proposal", organization_id=org["id"], contact_id=contact["id"]
+    )
     make_deal(name="New two", stage="new")
     make_deal(name="Proposal two", stage="proposal")
     make_deal(name="Lost one", stage="lost")
@@ -248,15 +301,25 @@ def test_the_list_is_in_stage_then_position_order_with_names(client, make_org, m
 
     listed = client.get("/api/deals").json()
     assert [d["name"] for d in listed] == [
-        "New two", "New three", "Proposal one", "Proposal two", "Won one", "Lost one",
+        "New two",
+        "New three",
+        "Proposal one",
+        "Proposal two",
+        "Won one",
+        "Lost one",
     ]
     proposal = listed[2]
-    assert (proposal["organization_name"], proposal["contact_name"]) == ("Elmstead Bank", "James Whitaker")
+    assert (proposal["organization_name"], proposal["contact_name"]) == (
+        "Elmstead Bank",
+        "James Whitaker",
+    )
 
 
 @pytest.mark.parametrize("field, value", [("organization_id", 999), ("contact_id", 999)])
 def test_a_missing_link_gives_422(client, field, value):
-    response = client.post("/api/deals", json={"name": "A", "stage": "new", "value": 1, field: value})
+    response = client.post(
+        "/api/deals", json={"name": "A", "stage": "new", "value": 1, field: value}
+    )
     assert response.status_code == 422
     assert response.json()["errors"][0]["field"] == field
 

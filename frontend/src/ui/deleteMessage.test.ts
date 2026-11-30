@@ -12,7 +12,9 @@ describe("deleteSentence", () => {
     expect(deleteSentence("organization", { contacts: 0, deals: 1 })).toBe(
       "Its 1 deal will be kept, with no organization.",
     );
-    expect(deleteSentence("organization", { contacts: 0, deals: 0 })).toBe("It has no contacts or deals.");
+    expect(deleteSentence("organization", { contacts: 0, deals: 0 })).toBe(
+      "It has no contacts or deals.",
+    );
   });
 
   it("for a contact", () => {
@@ -32,15 +34,17 @@ describe("deleteSentence", () => {
   });
 
   it("for a deal", () => {
-    expect(deleteSentence("deal", { activities_deleted: 2, stage_changes: 3, activities_kept: 1 })).toBe(
+    expect(
+      deleteSentence("deal", { activities_deleted: 2, stage_changes: 3, activities_kept: 1 }),
+    ).toBe(
       "Its 2 activities and 3 stage changes will be deleted. 1 activity also linked to a contact will be kept, with the contact.",
     );
-    expect(deleteSentence("deal", { activities_deleted: 0, stage_changes: 1, activities_kept: 0 })).toBe(
-      "Its 1 stage change will be deleted.",
-    );
-    expect(deleteSentence("deal", { activities_deleted: 0, stage_changes: 0, activities_kept: 0 })).toBe(
-      "Nothing else is linked to this deal.",
-    );
+    expect(
+      deleteSentence("deal", { activities_deleted: 0, stage_changes: 1, activities_kept: 0 }),
+    ).toBe("Its 1 stage change will be deleted.");
+    expect(
+      deleteSentence("deal", { activities_deleted: 0, stage_changes: 0, activities_kept: 0 }),
+    ).toBe("Nothing else is linked to this deal.");
   });
 
   it("for an activity", () => {

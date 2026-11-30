@@ -22,7 +22,9 @@ export function SidePanel({ open, onOpenChange, title, description, children }: 
           <div className="side-panel__head">
             <Dialog.Title className="side-panel__title">{title}</Dialog.Title>
           </div>
-          <Dialog.Description className={description ? "side-panel__description muted" : "visually-hidden"}>
+          <Dialog.Description
+            className={description ? "side-panel__description muted" : "visually-hidden"}
+          >
             {description ?? title}
           </Dialog.Description>
           <div className="side-panel__body">{children}</div>

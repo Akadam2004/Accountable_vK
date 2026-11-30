@@ -28,7 +28,9 @@ test("each section shows sample records", async ({ page }) => {
   await expect(page.getByTestId("column-new").getByTestId("deal-card")).toHaveCount(6);
 });
 
-test("the sidebar reaches every section, marks the current one and shows today's date", async ({ page }) => {
+test("the sidebar reaches every section, marks the current one and shows today's date", async ({
+  page,
+}) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByText(longDate())).toBeVisible();
@@ -37,7 +39,10 @@ test("the sidebar reaches every section, marks the current one and shows today's
     await nav.getByRole("link", { name: section.name }).click();
     await expect(page).toHaveURL(section.path);
     await expect(page.getByRole("heading", { level: 1, name: section.name })).toBeVisible();
-    await expect(nav.getByRole("link", { name: section.name })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: section.name })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   }
 });
 
@@ -71,17 +76,25 @@ test("every request goes to 127.0.0.1 and the three fonts load from the app", as
     ]);
   });
   for (const section of SECTIONS) {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: section.name }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: section.name })
+      .click();
     await expect(page.getByRole("heading", { level: 1, name: section.name })).toBeVisible();
   }
   await page.waitForLoadState("networkidle");
 
-  const outside = requests.filter((url) => !/^(https?:\/\/127\.0\.0\.1:5174\/|data:|blob:)/.test(url));
+  const outside = requests.filter(
+    (url) => !/^(https?:\/\/127\.0\.0\.1:5174\/|data:|blob:)/.test(url),
+  );
   expect(outside, "requests that leave the computer").toEqual([]);
 
   const fonts = requests.filter((url) => /\.woff2?(\?|$)/.test(url));
   for (const family of ["instrument-sans", "instrument-serif", "jetbrains-mono"]) {
-    expect(fonts.some((url) => url.includes(family)), `${family} is served by the app`).toBeTruthy();
+    expect(
+      fonts.some((url) => url.includes(family)),
+      `${family} is served by the app`,
+    ).toBeTruthy();
   }
   const loaded = await page.evaluate(() =>
     ["Instrument Sans", "Instrument Serif", "JetBrains Mono"].map((family) =>

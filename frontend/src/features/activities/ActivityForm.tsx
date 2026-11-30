@@ -28,7 +28,14 @@ const schema = z
   });
 
 type Values = z.input<typeof schema>;
-const FIELDS = ["type", "description", "occurred_at", "follow_up_date", "contact_id", "deal_id"] as const;
+const FIELDS = [
+  "type",
+  "description",
+  "occurred_at",
+  "follow_up_date",
+  "contact_id",
+  "deal_id",
+] as const;
 
 const TYPES: { value: ActivityType; label: string }[] = [
   { value: "call", label: "Call" },
@@ -46,7 +53,28 @@ type Props = {
   onCancel: () => void;
 };
 
-const idValue = (id: number | null | undefined) => (id === null || id === undefined ? "" : String(id));
+/** An existing activity starts with what it has; a new one is a call, now, with its links. */
+function startingValues(activity: Props["activity"], defaults: Props["defaults"] = {}): Values {
+  if (activity) {
+    return {
+      // Stage changes can't be edited, so this only narrows the type.
+      type: activity.type === "stage_change" ? "call" : activity.type,
+      description: activity.description,
+      occurred_at: activity.occurred_at.slice(0, 16),
+      follow_up_date: activity.follow_up_date ?? "",
+      contact_id: fields.idValue(activity.contact_id),
+      deal_id: fields.idValue(activity.deal_id),
+    };
+  }
+  return {
+    type: "call",
+    description: "",
+    occurred_at: toISODateTime(new Date()),
+    follow_up_date: "",
+    contact_id: fields.idValue(defaults.contact_id),
+    deal_id: fields.idValue(defaults.deal_id),
+  };
+}
 
 export function ActivityForm({ activity, defaults, contacts, deals, onSubmit, onCancel }: Props) {
   const typeLabelId = useId();
@@ -59,14 +87,7 @@ export function ActivityForm({ activity, defaults, contacts, deals, onSubmit, on
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, ActivityInput>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      type: activity && activity.type !== "stage_change" ? activity.type : "call",
-      description: activity?.description ?? "",
-      occurred_at: activity ? activity.occurred_at.slice(0, 16) : toISODateTime(new Date()),
-      follow_up_date: activity?.follow_up_date ?? "",
-      contact_id: idValue(activity ? activity.contact_id : defaults?.contact_id),
-      deal_id: idValue(activity ? activity.deal_id : defaults?.deal_id),
-    },
+    defaultValues: startingValues(activity, defaults),
   });
 
   const submit = handleSubmit(async (input) => {
@@ -79,7 +100,12 @@ export function ActivityForm({ activity, defaults, contacts, deals, onSubmit, on
   });
 
   return (
-    <form className="form activity-form" onSubmit={submit} noValidate aria-label={activity ? "Edit activity" : "Log activity"}>
+    <form
+      className="form activity-form"
+      onSubmit={submit}
+      noValidate
+      aria-label={activity ? "Edit activity" : "Log activity"}
+    >
       {formError && (
         <p className="form-error" role="alert">
           {formError}
@@ -93,19 +119,42 @@ export function ActivityForm({ activity, defaults, contacts, deals, onSubmit, on
           control={control}
           name="type"
           render={({ field }) => (
-            <SegmentedControl labelledBy={typeLabelId} value={field.value} options={TYPES} onChange={field.onChange} />
+            <SegmentedControl
+              labelledBy={typeLabelId}
+              value={field.value}
+              options={TYPES}
+              onChange={field.onChange}
+            />
           )}
         />
       </div>
-      <Field id="activity-description" label="Description" required error={errors.description?.message}>
+      <Field
+        id="activity-description"
+        label="Description"
+        required
+        error={errors.description?.message}
+      >
         {(props) => <textarea className="input" rows={3} {...props} {...register("description")} />}
       </Field>
       <div className="form__row">
         <Field id="activity-date" label="Date" required error={errors.occurred_at?.message}>
-          {(props) => <input className="input" type="datetime-local" {...props} {...register("occurred_at")} />}
+          {(props) => (
+            <input
+              className="input"
+              type="datetime-local"
+              {...props}
+              {...register("occurred_at")}
+            />
+          )}
         </Field>
-        <Field id="activity-follow-up" label="Follow-up date" error={errors.follow_up_date?.message}>
-          {(props) => <input className="input" type="date" {...props} {...register("follow_up_date")} />}
+        <Field
+          id="activity-follow-up"
+          label="Follow-up date"
+          error={errors.follow_up_date?.message}
+        >
+          {(props) => (
+            <input className="input" type="date" {...props} {...register("follow_up_date")} />
+          )}
         </Field>
       </div>
       <div className="form__row">

@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import MISSING, BaseModel
 from sqlalchemy import and_, case, delete, func, insert, select, update
 from sqlalchemy.engine import Connection
 
@@ -30,12 +30,12 @@ class ContactIn(BaseModel):
 
 
 class ContactPatch(BaseModel):
-    name: Name = None  # type: ignore[assignment]  # absent means unchanged; null is refused
+    name: Name | MISSING = MISSING  # absent means unchanged; null is refused
     email: Email = None
     phone: Text = None
     job_title: Text = None
     organization_id: int | None = None
-    status: Status = None  # type: ignore[assignment]
+    status: Status | MISSING = MISSING
 
 
 class ContactOut(BaseModel):
@@ -90,7 +90,9 @@ def list_contacts(conn: Connection) -> list[dict]:
 
 
 def exists(conn: Connection, contact_id: int) -> bool:
-    return conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first() is not None
+    return (
+        conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id)).first() is not None
+    )
 
 
 def get_contact(conn: Connection, contact_id: int) -> dict | None:
@@ -108,8 +110,14 @@ def get_contact(conn: Connection, contact_id: int) -> dict | None:
         dict(r._mapping)
         for r in conn.execute(
             select(
-                d.c.id, d.c.name, d.c.stage, d.c.value, d.c.probability, d.c.close_date,
-                d.c.organization_id, orgs.c.name.label("organization_name"),
+                d.c.id,
+                d.c.name,
+                d.c.stage,
+                d.c.value,
+                d.c.probability,
+                d.c.close_date,
+                d.c.organization_id,
+                orgs.c.name.label("organization_name"),
             )
             .outerjoin(orgs, orgs.c.id == d.c.organization_id)
             .where(d.c.contact_id == contact_id)
@@ -128,15 +136,19 @@ def _check_links(conn: Connection, data: dict) -> None:
 def create_contact(conn: Connection, data: dict) -> dict:
     _check_links(conn, data)
     now = clock.now()
-    new_id = conn.execute(insert(contacts).values(**data, created_at=now, updated_at=now)).inserted_primary_key[0]
-    return get_contact(conn, new_id)  # type: ignore[return-value]
+    new_id = conn.execute(
+        insert(contacts).values(**data, created_at=now, updated_at=now).returning(contacts.c.id)
+    ).scalar_one()
+    return _found(get_contact(conn, new_id))
 
 
 def update_contact(conn: Connection, contact_id: int, data: dict) -> dict | None:
     if not exists(conn, contact_id):
         return None
     _check_links(conn, data)
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**data, updated_at=clock.now()))
+    conn.execute(
+        update(contacts).where(contacts.c.id == contact_id).values(**data, updated_at=clock.now())
+    )
     return get_contact(conn, contact_id)
 
 

@@ -13,7 +13,13 @@ const DEALS = [{ id: 3, name: "Warehouse rollout" }];
 function setup(defaults: { contact_id?: number | null; deal_id?: number | null }) {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   renderWithProviders(
-    <ActivityForm defaults={defaults} contacts={CONTACTS} deals={DEALS} onSubmit={onSubmit} onCancel={vi.fn()} />,
+    <ActivityForm
+      defaults={defaults}
+      contacts={CONTACTS}
+      deals={DEALS}
+      onSubmit={onSubmit}
+      onCancel={vi.fn()}
+    />,
   );
   return { onSubmit, user: userEvent.setup() };
 }
@@ -46,7 +52,9 @@ describe("ActivityForm", () => {
     const { onSubmit, user } = setup({ contact_id: 7 });
     await user.selectOptions(screen.getByLabelText("Contact"), "No contact");
     await user.click(screen.getByRole("button", { name: "Log activity" }));
-    expect(screen.getByLabelText(/^Description/)).toHaveAccessibleDescription("Description is required.");
+    expect(screen.getByLabelText(/^Description/)).toHaveAccessibleDescription(
+      "Description is required.",
+    );
     expect(screen.getByLabelText("Contact")).toHaveAccessibleDescription(NEEDS_A_LINK);
     expect(onSubmit).not.toHaveBeenCalled();
   });

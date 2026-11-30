@@ -55,7 +55,12 @@ export function DeleteRecordDialog({ kind, id, name, open, onOpenChange }: Props
     mutationFn: () => remove(recordPath),
     // Neither the deleted record's page nor this dialog may fetch it again on the refresh
     // after this change: it's gone, and the 404 would only be noise.
-    meta: { skipRefresh: [[QUERY_KEYS[kind], id], ["delete-impact", kind, id]] },
+    meta: {
+      skipRefresh: [
+        [QUERY_KEYS[kind], id],
+        ["delete-impact", kind, id],
+      ],
+    },
     onSuccess: () => {
       onOpenChange(false);
       toast(deletedMessage(kind));

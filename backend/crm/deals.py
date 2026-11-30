@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import MISSING, BaseModel
 from sqlalchemy import and_, case, delete, func, insert, select, update
 from sqlalchemy.engine import Connection
 
@@ -32,9 +32,9 @@ class DealIn(BaseModel):
 
 
 class DealPatch(BaseModel):
-    name: Name = None  # type: ignore[assignment]  # absent means unchanged; null is refused
-    stage: Stage = None  # type: ignore[assignment]
-    value: Dollars = None  # type: ignore[assignment]
+    name: Name | MISSING = MISSING  # absent means unchanged; null is refused
+    stage: Stage | MISSING = MISSING
+    value: Dollars | MISSING = MISSING
     probability: Percent = None
     close_date: date | None = None
     organization_id: int | None = None
@@ -114,7 +114,9 @@ def get_deal(conn: Connection, deal_id: int) -> dict | None:
         return None
     result = dict(row._mapping)
     result["organization"] = (
-        {"id": result["organization_id"], "name": result["organization_name"]} if result["organization_id"] else None
+        {"id": result["organization_id"], "name": result["organization_name"]}
+        if result["organization_id"]
+        else None
     )
     result["contact"] = None
     if result["contact_id"]:
@@ -135,7 +137,9 @@ def _number(conn: Connection, column_ids: list[int]) -> None:
     """Positions 0, 1, 2 and so on, in the order given."""
     for position, deal_id in enumerate(column_ids):
         conn.execute(
-            update(deals).where(and_(deals.c.id == deal_id, deals.c.position != position)).values(position=position)
+            update(deals)
+            .where(and_(deals.c.id == deal_id, deals.c.position != position))
+            .values(position=position)
         )
 
 
@@ -173,15 +177,17 @@ def create_deal(conn: Connection, data: dict) -> dict:
     _check_close_date(stage, data["close_date"])
     now = clock.now()
     new_id = conn.execute(
-        insert(deals).values(
+        insert(deals)
+        .values(
             **data,
             position=len(_column(conn, stage)),
             furthest_stage=stages.initial_furthest(stage),
             created_at=now,
             updated_at=now,
         )
-    ).inserted_primary_key[0]
-    return get_deal(conn, new_id)  # type: ignore[return-value]
+        .returning(deals.c.id)
+    ).scalar_one()
+    return _found(get_deal(conn, new_id))
 
 
 def update_deal(conn: Connection, deal_id: int, data: dict) -> dict | None:

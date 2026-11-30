@@ -9,9 +9,20 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 /** Primary is Sea Green, secondary white, destructive only in delete dialogs (spec 4.5). */
-export function Button({ variant = "secondary", icon, children, className, type = "button", ...rest }: Props) {
+export function Button({
+  variant = "secondary",
+  icon,
+  children,
+  className,
+  type = "button",
+  ...rest
+}: Props) {
   return (
-    <button type={type} className={`btn btn--${variant}${className ? ` ${className}` : ""}`} {...rest}>
+    <button
+      type={type}
+      className={`btn btn--${variant}${className ? ` ${className}` : ""}`}
+      {...rest}
+    >
       {icon}
       {children}
     </button>
@@ -24,9 +35,20 @@ type IconButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 /** A quiet square button with its name for screen readers. */
-export function IconButton({ label, children, className, type = "button", ...rest }: IconButtonProps) {
+export function IconButton({
+  label,
+  children,
+  className,
+  type = "button",
+  ...rest
+}: IconButtonProps) {
   return (
-    <button type={type} aria-label={label} className={`icon-btn${className ? ` ${className}` : ""}`} {...rest}>
+    <button
+      type={type}
+      aria-label={label}
+      className={`icon-btn${className ? ` ${className}` : ""}`}
+      {...rest}
+    >
       {children}
     </button>
   );

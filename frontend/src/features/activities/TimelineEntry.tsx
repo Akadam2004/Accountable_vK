@@ -11,7 +11,8 @@ const ICONS = { note: StickyNote, call: Phone, email: Mail, stage_change: ArrowR
 /** The round icon: the type's, or an arrow in the new stage's colour for a stage change. */
 export function ActivityIcon({ activity, size = 32 }: { activity: Activity; size?: number }) {
   const Icon = ICONS[activity.type];
-  const stage = activity.type === "stage_change" && activity.to_stage ? STAGE_COLOURS[activity.to_stage] : null;
+  const stage =
+    activity.type === "stage_change" && activity.to_stage ? STAGE_COLOURS[activity.to_stage] : null;
   return (
     <span
       className="activity-icon"
@@ -45,13 +46,23 @@ type Props = {
   onToggleDone?: (activity: Activity, done: boolean) => void;
 };
 
-export function TimelineEntry({ activity, context, today = todayISO(), onEdit, onDelete, onToggleDone }: Props) {
+export function TimelineEntry({
+  activity,
+  context,
+  today = todayISO(),
+  onEdit,
+  onDelete,
+  onToggleDone,
+}: Props) {
   const isStageChange = activity.type === "stage_change";
   const overdue = isOverdue(activity, today);
   const other =
     context === "contact"
       ? activity.deal_id && { href: `/deals/${activity.deal_id}`, name: activity.deal_name }
-      : activity.contact_id && { href: `/contacts/${activity.contact_id}`, name: activity.contact_name };
+      : activity.contact_id && {
+          href: `/contacts/${activity.contact_id}`,
+          name: activity.contact_name,
+        };
 
   return (
     <li className="timeline__entry" data-testid="timeline-entry">
@@ -62,7 +73,10 @@ export function TimelineEntry({ activity, context, today = todayISO(), onEdit, o
           {!isStageChange && (onEdit || onDelete) && (
             <div className="timeline__actions">
               {onEdit && (
-                <IconButton label={`Edit ${TYPE_NAMES[activity.type].toLowerCase()}: ${activity.description}`} onClick={() => onEdit(activity)}>
+                <IconButton
+                  label={`Edit ${TYPE_NAMES[activity.type].toLowerCase()}: ${activity.description}`}
+                  onClick={() => onEdit(activity)}
+                >
                   <Pencil size={14} aria-hidden="true" />
                 </IconButton>
               )}
@@ -104,13 +118,19 @@ export function TimelineEntry({ activity, context, today = todayISO(), onEdit, o
               <span aria-hidden="true">Done</span>
             </label>
             <Tooltip content={formatDate(activity.follow_up_date)}>
-              <span
-                tabIndex={0}
-                className={overdue ? "timeline__due late-text" : activity.done ? "timeline__due muted" : "timeline__due"}
+              <button
+                type="button"
+                className={
+                  overdue
+                    ? "tooltip-trigger timeline__due late-text"
+                    : activity.done
+                      ? "tooltip-trigger timeline__due muted"
+                      : "tooltip-trigger timeline__due"
+                }
                 data-overdue={overdue || undefined}
               >
                 {followUpText(activity.follow_up_date, activity.done, overdue, today)}
-              </span>
+              </button>
             </Tooltip>
           </div>
         )}

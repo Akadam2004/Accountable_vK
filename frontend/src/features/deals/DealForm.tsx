@@ -36,7 +36,15 @@ const schema = z
   });
 
 type Values = z.input<typeof schema>;
-const FIELDS = ["name", "stage", "value", "probability", "close_date", "organization_id", "contact_id"] as const;
+const FIELDS = [
+  "name",
+  "stage",
+  "value",
+  "probability",
+  "close_date",
+  "organization_id",
+  "contact_id",
+] as const;
 
 /** "Expected close" while a deal is open, "Closed on" once it's won or lost (C7). */
 export function closeDateLabel(stage: Stage): string {
@@ -46,7 +54,10 @@ export function closeDateLabel(stage: Stage): string {
 type PickerContact = { id: number; name: string; organization_id: number | null };
 
 type Props = {
-  deal?: Pick<Deal, "name" | "stage" | "value" | "probability" | "close_date" | "organization_id" | "contact_id">;
+  deal?: Pick<
+    Deal,
+    "name" | "stage" | "value" | "probability" | "close_date" | "organization_id" | "contact_id"
+  >;
   /** For a new deal: the stage from a pipeline column, the organization from its page. */
   defaults?: { stage?: Stage; organization_id?: number | null; contact_id?: number | null };
   organizations: { id: number; name: string }[];
@@ -56,11 +67,37 @@ type Props = {
 };
 
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
-const idValue = (id: number | null | undefined) => (id === null || id === undefined ? "" : String(id));
+
+/** Won or Lost starts on today, as the day it closed; an open deal starts with no date. */
+const startingCloseDate = (stage: Stage) => (isClosed(stage) ? todayISO() : "");
+
+/** An existing deal starts with what it has; a new one at its stage's usual probability. */
+function startingValues(deal: Props["deal"], defaults: Props["defaults"] = {}): Values {
+  if (deal) {
+    return {
+      name: deal.name,
+      stage: deal.stage,
+      value: String(deal.value),
+      probability: String(deal.probability),
+      close_date: deal.close_date ?? startingCloseDate(deal.stage),
+      organization_id: fields.idValue(deal.organization_id),
+      contact_id: fields.idValue(deal.contact_id),
+    };
+  }
+  const stage = defaults.stage ?? "new";
+  return {
+    name: "",
+    stage,
+    value: "",
+    probability: String(DEFAULT_PROBABILITY[stage]),
+    close_date: startingCloseDate(stage),
+    organization_id: fields.idValue(defaults.organization_id),
+    contact_id: fields.idValue(defaults.contact_id),
+  };
+}
 
 export function DealForm({ deal, defaults, organizations, contacts, onSubmit, onCancel }: Props) {
   const [formError, setFormError] = useState<string | null>(null);
-  const startStage = deal?.stage ?? defaults?.stage ?? "new";
   const {
     register,
     handleSubmit,
@@ -70,21 +107,15 @@ export function DealForm({ deal, defaults, organizations, contacts, onSubmit, on
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, DealInput>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: deal?.name ?? "",
-      stage: startStage,
-      value: deal ? String(deal.value) : "",
-      probability: String(deal?.probability ?? DEFAULT_PROBABILITY[startStage]),
-      close_date: deal?.close_date ?? (isClosed(startStage) ? todayISO() : ""),
-      organization_id: idValue(deal ? deal.organization_id : defaults?.organization_id),
-      contact_id: idValue(deal ? deal.contact_id : defaults?.contact_id),
-    },
+    defaultValues: startingValues(deal, defaults),
   });
 
   const stage = watch("stage") as Stage;
   const organizationId = watch("organization_id");
   const organizationName = organizations.find((o) => String(o.id) === organizationId)?.name;
-  const theirs = organizationId ? contacts.filter((c) => String(c.organization_id) === organizationId).sort(byName) : [];
+  const theirs = organizationId
+    ? contacts.filter((c) => String(c.organization_id) === organizationId).sort(byName)
+    : [];
   const everyoneElse = contacts.filter((c) => !theirs.includes(c)).sort(byName);
 
   const submit = handleSubmit(async (input) => {
@@ -110,7 +141,9 @@ export function DealForm({ deal, defaults, organizations, contacts, onSubmit, on
         </p>
       )}
       <Field id="deal-name" label="Name" required error={errors.name?.message}>
-        {(control) => <input className="input" autoComplete="off" {...control} {...register("name")} />}
+        {(control) => (
+          <input className="input" autoComplete="off" {...control} {...register("name")} />
+        )}
       </Field>
       <div className="form__row">
         <Field id="deal-stage" label="Stage" required error={errors.stage?.message}>
@@ -123,8 +156,11 @@ export function DealForm({ deal, defaults, organizations, contacts, onSubmit, on
                 // Both can be typed over before saving (C6, 2.2.2).
                 onChange: (event) => {
                   const picked = event.target.value as Stage;
-                  setValue("probability", String(DEFAULT_PROBABILITY[picked]), { shouldValidate: true });
-                  if (isClosed(picked)) setValue("close_date", todayISO(), { shouldValidate: true });
+                  setValue("probability", String(DEFAULT_PROBABILITY[picked]), {
+                    shouldValidate: true,
+                  });
+                  if (isClosed(picked))
+                    setValue("close_date", todayISO(), { shouldValidate: true });
                 },
               })}
             >
@@ -142,7 +178,13 @@ export function DealForm({ deal, defaults, organizations, contacts, onSubmit, on
               <span className="input-affix__text input-affix__text--start" aria-hidden="true">
                 $
               </span>
-              <input className="input" inputMode="numeric" autoComplete="off" {...control} {...register("value")} />
+              <input
+                className="input"
+                inputMode="numeric"
+                autoComplete="off"
+                {...control}
+                {...register("value")}
+              />
             </div>
           )}
         </Field>
@@ -151,15 +193,27 @@ export function DealForm({ deal, defaults, organizations, contacts, onSubmit, on
         <Field id="deal-probability" label="Probability" error={errors.probability?.message}>
           {(control) => (
             <div className="input-affix input-affix--end">
-              <input className="input" inputMode="numeric" autoComplete="off" {...control} {...register("probability")} />
+              <input
+                className="input"
+                inputMode="numeric"
+                autoComplete="off"
+                {...control}
+                {...register("probability")}
+              />
               <span className="input-affix__text input-affix__text--end" aria-hidden="true">
                 %
               </span>
             </div>
           )}
         </Field>
-        <Field id="deal-close-date" label={closeDateLabel(stage)} error={errors.close_date?.message}>
-          {(control) => <input className="input" type="date" {...control} {...register("close_date")} />}
+        <Field
+          id="deal-close-date"
+          label={closeDateLabel(stage)}
+          error={errors.close_date?.message}
+        >
+          {(control) => (
+            <input className="input" type="date" {...control} {...register("close_date")} />
+          )}
         </Field>
       </div>
       <Field id="deal-organization" label="Organization" error={errors.organization_id?.message}>

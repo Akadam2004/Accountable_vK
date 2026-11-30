@@ -1,4 +1,11 @@
-import { Building2, CircleDollarSign, Kanban, LayoutDashboard, Users, type LucideIcon } from "lucide-react";
+import {
+  Building2,
+  CircleDollarSign,
+  Kanban,
+  LayoutDashboard,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { NavLink } from "react-router";
 import { formatLongDate } from "../lib/dates";
 import { Logo } from "../ui/Logo";
@@ -23,7 +30,12 @@ export function Sidebar({ rail }: { rail: boolean }) {
       <ul className="sidebar__list">
         {SECTIONS.map(({ to, label, icon: Icon, end }) => {
           const link = (
-            <NavLink to={to} end={end} className="sidebar__link" aria-label={rail ? label : undefined}>
+            <NavLink
+              to={to}
+              end={end}
+              className="sidebar__link"
+              aria-label={rail ? label : undefined}
+            >
               <Icon size={18} aria-hidden="true" />
               {!rail && <span>{label}</span>}
             </NavLink>
@@ -41,7 +53,11 @@ export function Sidebar({ rail }: { rail: boolean }) {
           );
         })}
       </ul>
-      {!rail && <p className="sidebar__today" data-testid="today">{formatLongDate(new Date())}</p>}
+      {!rail && (
+        <p className="sidebar__today" data-testid="today">
+          {formatLongDate(new Date())}
+        </p>
+      )}
     </nav>
   );
 }

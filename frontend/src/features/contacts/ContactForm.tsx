@@ -33,9 +33,30 @@ type Props = {
   onCancel: () => void;
 };
 
+/** An existing contact starts with what it has; a new one is a lead, unless defaults say. */
+function startingValues(contact: Props["contact"], defaults: Props["defaults"] = {}): Values {
+  if (contact) {
+    return {
+      name: contact.name,
+      job_title: contact.job_title ?? "",
+      organization_id: fields.idValue(contact.organization_id),
+      email: contact.email ?? "",
+      phone: contact.phone ?? "",
+      status: contact.status,
+    };
+  }
+  return {
+    name: "",
+    job_title: "",
+    organization_id: fields.idValue(defaults.organization_id),
+    email: "",
+    phone: "",
+    status: defaults.status ?? "lead",
+  };
+}
+
 export function ContactForm({ contact, defaults, organizations, onSubmit, onCancel }: Props) {
   const [formError, setFormError] = useState<string | null>(null);
-  const organizationId = contact ? contact.organization_id : (defaults?.organization_id ?? null);
   const {
     register,
     handleSubmit,
@@ -43,14 +64,7 @@ export function ContactForm({ contact, defaults, organizations, onSubmit, onCanc
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, ContactInput>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: contact?.name ?? "",
-      job_title: contact?.job_title ?? "",
-      organization_id: organizationId === null ? "" : String(organizationId),
-      email: contact?.email ?? "",
-      phone: contact?.phone ?? "",
-      status: contact?.status ?? defaults?.status ?? "lead",
-    },
+    defaultValues: startingValues(contact, defaults),
   });
 
   const submit = handleSubmit(async (input) => {
@@ -70,10 +84,14 @@ export function ContactForm({ contact, defaults, organizations, onSubmit, onCanc
         </p>
       )}
       <Field id="contact-name" label="Name" required error={errors.name?.message}>
-        {(control) => <input className="input" autoComplete="off" {...control} {...register("name")} />}
+        {(control) => (
+          <input className="input" autoComplete="off" {...control} {...register("name")} />
+        )}
       </Field>
       <Field id="contact-job-title" label="Job title" error={errors.job_title?.message}>
-        {(control) => <input className="input" autoComplete="off" {...control} {...register("job_title")} />}
+        {(control) => (
+          <input className="input" autoComplete="off" {...control} {...register("job_title")} />
+        )}
       </Field>
       <Field id="contact-organization" label="Organization" error={errors.organization_id?.message}>
         {(control) => (
@@ -90,11 +108,25 @@ export function ContactForm({ contact, defaults, organizations, onSubmit, onCanc
       <div className="form__row">
         <Field id="contact-email" label="Email" error={errors.email?.message}>
           {(control) => (
-            <input className="input" type="email" autoComplete="off" {...control} {...register("email")} />
+            <input
+              className="input"
+              type="email"
+              autoComplete="off"
+              {...control}
+              {...register("email")}
+            />
           )}
         </Field>
         <Field id="contact-phone" label="Phone" error={errors.phone?.message}>
-          {(control) => <input className="input" type="tel" autoComplete="off" {...control} {...register("phone")} />}
+          {(control) => (
+            <input
+              className="input"
+              type="tel"
+              autoComplete="off"
+              {...control}
+              {...register("phone")}
+            />
+          )}
         </Field>
       </div>
       <Field id="contact-status" label="Status" error={errors.status?.message}>
@@ -130,7 +162,11 @@ export function ContactFormPanel({ open, onOpenChange, contact, defaults }: Pane
   const toast = useToast();
   const organizations = useOrganizations();
   return (
-    <SidePanel open={open} onOpenChange={onOpenChange} title={contact ? "Edit contact" : "Add contact"}>
+    <SidePanel
+      open={open}
+      onOpenChange={onOpenChange}
+      title={contact ? "Edit contact" : "Add contact"}
+    >
       <ContactForm
         contact={contact}
         defaults={defaults}

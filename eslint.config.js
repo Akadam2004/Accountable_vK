@@ -1,0 +1,33 @@
+import { fileURLToPath } from "node:url";
+import { includeIgnoreFile } from "@eslint/compat";
+import js from "@eslint/js";
+import { defineConfig, globalIgnores } from "eslint/config";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+
+export default defineConfig(
+  includeIgnoreFile(fileURLToPath(new URL(".gitignore", import.meta.url))),
+  // The mockups are a design record, not the app's code.
+  globalIgnores(["docs/mockups/"]),
+  js.configs.recommended,
+  tseslint.configs.recommended,
+  {
+    rules: { complexity: ["error", 15] },
+  },
+  {
+    files: ["frontend/src/**/*.{ts,tsx}"],
+    extends: [reactHooks.configs.flat.recommended, jsxA11y.flatConfigs.recommended],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ["e2e/**", "scripts/**", "*.{js,ts}", "frontend/*.ts"],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ["e2e/**"],
+    // Playwright declares a fixture that needs no other fixtures as `async ({}, use) => …`.
+    rules: { "no-empty-pattern": ["error", { allowObjectPatternsAsParameters: true }] },
+  },
+);

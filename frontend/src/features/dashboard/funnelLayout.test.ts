@@ -47,7 +47,13 @@ describe("layoutFunnel", () => {
   });
 
   it("draws nothing tall with no deals at all", () => {
-    const { bars } = layoutFunnel([{ stage: "new", value: 0, count: 0 }, { stage: "won", value: 0, count: 0 }], BOX);
+    const { bars } = layoutFunnel(
+      [
+        { stage: "new", value: 0, count: 0 },
+        { stage: "won", value: 0, count: 0 },
+      ],
+      BOX,
+    );
     expect(bars.every((b) => b.height === 0)).toBe(true);
   });
 

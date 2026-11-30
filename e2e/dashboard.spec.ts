@@ -1,6 +1,15 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { api, hoverSlowly, isoDate, money, moneyShort, windowStart, type ApiActivity, type ApiDeal } from "./helpers";
+import {
+  api,
+  hoverSlowly,
+  isoDate,
+  money,
+  moneyShort,
+  windowStart,
+  type ApiActivity,
+  type ApiDeal,
+} from "./helpers";
 
 const RANK: Record<string, number> = { new: 0, qualified: 1, proposal: 2, negotiation: 3, won: 4 };
 const OPEN = ["new", "qualified", "proposal", "negotiation"];
@@ -11,24 +20,32 @@ async function expectedFigures(page: Page) {
   const activities = await api(page).get<ApiActivity[]>("/activities");
   const today = isoDate();
   const start = windowStart(today);
-  const closed = deals.filter((d) => (d.stage === "won" || d.stage === "lost") && d.close_date! >= start && d.close_date! <= today);
+  const closed = deals.filter(
+    (d) =>
+      (d.stage === "won" || d.stage === "lost") && d.close_date! >= start && d.close_date! <= today,
+  );
   const won = closed.filter((d) => d.stage === "won");
   const total = won.reduce((s, d) => s + d.value, 0);
   const open = deals.filter((d) => OPEN.includes(d.stage));
-  const created = deals.filter((d) => d.created_at.slice(0, 10) >= start && d.created_at.slice(0, 10) <= today);
+  const created = deals.filter(
+    (d) => d.created_at.slice(0, 10) >= start && d.created_at.slice(0, 10) <= today,
+  );
   return {
     total,
     won: won.length,
     closed: closed.length,
     winRate: Math.round((100 * won.length) / closed.length),
-    thisMonth: won.filter((d) => d.close_date!.slice(0, 7) === today.slice(0, 7)).reduce((s, d) => s + d.value, 0),
+    thisMonth: won
+      .filter((d) => d.close_date!.slice(0, 7) === today.slice(0, 7))
+      .reduce((s, d) => s + d.value, 0),
     average: total / 12,
     openValue: open.reduce((s, d) => s + d.value, 0),
     openExpected: Math.round(open.reduce((s, d) => s + d.value * d.probability, 0) / 100),
     funnel: ["new", "qualified", "proposal", "negotiation", "won"].map((stage) =>
       created.filter((d) => RANK[d.furthest_stage] >= RANK[stage]).reduce((s, d) => s + d.value, 0),
     ),
-    overdue: activities.filter((a) => a.follow_up_date && !a.done && a.follow_up_date < today).length,
+    overdue: activities.filter((a) => a.follow_up_date && !a.done && a.follow_up_date < today)
+      .length,
   };
 }
 
@@ -53,7 +70,9 @@ test("the figures match the data from the API", async ({ page }) => {
   await expect(page.getByTestId("pipeline-value")).toHaveText(money(expected.openValue));
   await expect(page.getByTestId("pipeline-expected")).toHaveText(money(expected.openExpected));
 
-  const funnel = await page.locator(".funnel__bar").evaluateAll((bars) => bars.map((b) => Number(b.getAttribute("data-value"))));
+  const funnel = await page
+    .locator(".funnel__bar")
+    .evaluateAll((bars) => bars.map((b) => Number(b.getAttribute("data-value"))));
   expect(funnel).toEqual(expected.funnel);
   await expect(page.getByTestId("overdue-badge")).toHaveText(`${expected.overdue} overdue`);
 
@@ -68,7 +87,9 @@ test("hovering a headline figure shows the full amount", async ({ page }) => {
   await expect(page.getByRole("tooltip", { name: "$55,333" })).toBeVisible();
 });
 
-test("each chart shows 12 months, and hovering a point or bar shows its full amounts", async ({ page }) => {
+test("each chart shows 12 months, and hovering a point or bar shows its full amounts", async ({
+  page,
+}) => {
   await page.goto("/");
   const line = page.getByTestId("running-total-chart");
   await expect(line.locator(".recharts-xAxis .recharts-cartesian-axis-tick")).toHaveCount(12);
@@ -109,7 +130,9 @@ test("moving a deal to Won raises revenue won and this month", async ({ page }) 
   await expect(page.getByTestId("revenue-total")).toHaveText(money(before.total + 120000));
   await expectFullAmount(page, "revenue-this-month", money(before.thisMonth + 120000));
   await expect(page.getByTestId("pipeline-value")).toHaveText(money(before.openValue - 120000));
-  await expect(page.getByTestId("recent-item").first()).toContainText("Moved from Negotiation to Won");
+  await expect(page.getByTestId("recent-item").first()).toContainText(
+    "Moved from Negotiation to Won",
+  );
   await expect(page.getByTestId("recent-item").first()).toContainText("Enterprise licence");
 });
 
@@ -119,24 +142,35 @@ test("a new overdue follow-up raises the overdue badge", async ({ page }) => {
   const contacts = await api(page).get<{ id: number; name: string }[]>("/contacts");
   const response = await page.request.post("http://127.0.0.1:8001/api/activities", {
     data: {
-      type: "call", description: "Chase the signed order form", occurred_at: `${isoDate(-5)}T10:00`,
-      follow_up_date: isoDate(-1), contact_id: contacts[0].id,
+      type: "call",
+      description: "Chase the signed order form",
+      occurred_at: `${isoDate(-5)}T10:00`,
+      follow_up_date: isoDate(-1),
+      contact_id: contacts[0].id,
     },
   });
   expect(response.ok()).toBeTruthy();
   await page.reload();
   await expect(page.getByTestId("overdue-badge")).toHaveText("5 overdue");
-  await expect(page.getByRole("region", { name: "Overdue" })).toContainText("Chase the signed order form");
+  await expect(page.getByRole("region", { name: "Overdue" })).toContainText(
+    "Chase the signed order form",
+  );
 });
 
-test("follow-ups are dated by how late they are, then Today, Tomorrow and In 2 days", async ({ page }) => {
+test("follow-ups are dated by how late they are, then Today, Tomorrow and In 2 days", async ({
+  page,
+}) => {
   await page.goto("/");
   const rail = page.getByRole("complementary", { name: "Follow-ups" });
-  await expect(rail.getByRole("region", { name: "Overdue" }).locator(".follow-up__when").first()).toHaveText(/^\d+ \w{3}, \d+ days? late$/);
-  await expect(rail.getByRole("region", { name: "Today" }).locator(".follow-up__when")).toHaveText("Today");
-  await expect(rail.getByRole("region", { name: "Coming up" }).locator(".follow-up__when")).toHaveText([
-    "Tomorrow", "In 2 days", "In 3 days", "In 4 days",
-  ]);
+  await expect(
+    rail.getByRole("region", { name: "Overdue" }).locator(".follow-up__when").first(),
+  ).toHaveText(/^\d+ \w{3}, \d+ days? late$/);
+  await expect(rail.getByRole("region", { name: "Today" }).locator(".follow-up__when")).toHaveText(
+    "Today",
+  );
+  await expect(
+    rail.getByRole("region", { name: "Coming up" }).locator(".follow-up__when"),
+  ).toHaveText(["Tomorrow", "In 2 days", "In 3 days", "In 4 days"]);
 });
 
 test("Mark done shows the tick, says so with Undo, then the follow-up leaves", async ({ page }) => {
@@ -149,7 +183,9 @@ test("Mark done shows the tick, says so with Undo, then the follow-up leaves", a
   await box.click();
   // Saved: ticked and struck through in the list for a moment, with a toast.
   await expect(box).toBeChecked();
-  await expect(rail.getByTestId("follow-up").filter({ hasText: text })).toHaveClass(/follow-up--done/);
+  await expect(rail.getByTestId("follow-up").filter({ hasText: text })).toHaveClass(
+    /follow-up--done/,
+  );
   const toast = page.getByRole("status").filter({ hasText: `Marked done: ${text}` });
   await expect(toast).toBeVisible();
   // Then it has gone, and the badge has caught up.
@@ -168,7 +204,9 @@ test("Mark done shows the tick, says so with Undo, then the follow-up leaves", a
 test("with the keyboard, Mark done moves focus to the next follow-up", async ({ page }) => {
   await page.goto("/");
   const rail = page.getByRole("complementary", { name: "Follow-ups" });
-  const first = rail.getByRole("checkbox", { name: "Mark done: Call Dana about the revised quote" });
+  const first = rail.getByRole("checkbox", {
+    name: "Mark done: Call Dana about the revised quote",
+  });
   const second = rail.getByRole("checkbox", { name: "Mark done: Send the security questionnaire" });
   await first.focus();
   await page.keyboard.press("Space");
@@ -181,11 +219,18 @@ test("with the keyboard, Mark done moves focus to the next follow-up", async ({ 
   await expect(second).toBeChecked();
 });
 
-test("when Mark done can't be saved, the follow-up stays unticked and a message says why", async ({ page, allowConsole }) => {
+test("when Mark done can't be saved, the follow-up stays unticked and a message says why", async ({
+  page,
+  allowConsole,
+}) => {
   allowConsole(/500 \(Internal Server Error\)/);
   await page.route("**/api/activities/*", (route) =>
     route.request().method() === "PATCH"
-      ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: "Couldn't save the follow-up." }) })
+      ? route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: "Couldn't save the follow-up." }),
+        })
       : route.fallback(),
   );
   await page.goto("/");

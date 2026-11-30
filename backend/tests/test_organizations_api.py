@@ -4,7 +4,12 @@ from backend import clock
 
 
 def test_create_read_update_and_delete(client, make_org):
-    created = make_org(name="  Northwind Ltd  ", website="northwind.com", industry="Wholesale", notes="Two warehouses.")
+    created = make_org(
+        name="  Northwind Ltd  ",
+        website="northwind.com",
+        industry="Wholesale",
+        notes="Two warehouses.",
+    )
     assert created["name"] == "Northwind Ltd"
     assert created["website"] == "northwind.com"
     assert created["industry"] == "Wholesale"
@@ -13,7 +18,9 @@ def test_create_read_update_and_delete(client, make_org):
     assert fetched["name"] == "Northwind Ltd"
     assert fetched["contacts"] == [] and fetched["deals"] == []
 
-    updated = client.patch(f"/api/organizations/{created['id']}", json={"industry": "Logistics"}).json()
+    updated = client.patch(
+        f"/api/organizations/{created['id']}", json={"industry": "Logistics"}
+    ).json()
     assert updated["industry"] == "Logistics"
     assert updated["name"] == "Northwind Ltd", "fields that weren't sent stay as they were"
 
@@ -53,13 +60,25 @@ def test_patch_refuses_a_null_name(client, make_org):
 def test_a_bad_website_gives_422_and_an_empty_one_is_allowed(client):
     bad = client.post("/api/organizations", json={"name": "A", "website": "not a website"})
     assert bad.status_code == 422
-    assert bad.json()["errors"] == [{"field": "website", "message": "Enter a website like company.com."}]
+    assert bad.json()["errors"] == [
+        {"field": "website", "message": "Enter a website like company.com."}
+    ]
 
     empty = client.post("/api/organizations", json={"name": "A", "website": "  "})
     assert empty.status_code == 201
     assert empty.json()["website"] is None
 
-    full = client.post("/api/organizations", json={"name": "B", "website": "https://www.b.co.uk/about"})
+
+def test_a_number_where_text_belongs_gives_422(client):
+    for field in ("industry", "website"):
+        response = client.post("/api/organizations", json={"name": "A", field: 5})
+        assert response.status_code == 422
+        label = field.capitalize()
+        assert response.json()["errors"] == [{"field": field, "message": f"{label} must be text."}]
+
+    full = client.post(
+        "/api/organizations", json={"name": "B", "website": "https://www.b.co.uk/about"}
+    )
     assert full.status_code == 201
 
 
@@ -78,13 +97,20 @@ def test_the_list_counts_contacts_deals_and_open_value(client, make_org, make_co
     assert listed["Northwind Ltd"]["deal_count"] == 4
     assert listed["Northwind Ltd"]["open_value"] == 42000
     alder = listed["Alder & Finch"]
-    assert (alder["id"], alder["contact_count"], alder["deal_count"], alder["open_value"]) == (empty["id"], 0, 0, 0)
+    assert (alder["id"], alder["contact_count"], alder["deal_count"], alder["open_value"]) == (
+        empty["id"],
+        0,
+        0,
+        0,
+    )
 
 
 def test_the_detail_includes_contacts_and_deals(client, make_org, make_contact, make_deal):
     org = make_org()
     contact = make_contact(name="Grace Liu", organization_id=org["id"], status="customer")
-    make_deal(name="Pilot", stage="won", value=29000, organization_id=org["id"], contact_id=contact["id"])
+    make_deal(
+        name="Pilot", stage="won", value=29000, organization_id=org["id"], contact_id=contact["id"]
+    )
     make_deal(name="Rollout", stage="qualified", value=42000, organization_id=org["id"])
 
     detail = client.get(f"/api/organizations/{org['id']}").json()
@@ -100,10 +126,15 @@ def test_delete_impact_counts(client, make_org, make_contact, make_deal):
         make_contact(name=name, organization_id=org["id"])
     make_deal(organization_id=org["id"])
     make_deal(organization_id=org["id"])
-    assert client.get(f"/api/organizations/{org['id']}/delete-impact").json() == {"contacts": 4, "deals": 2}
+    assert client.get(f"/api/organizations/{org['id']}/delete-impact").json() == {
+        "contacts": 4,
+        "deals": 2,
+    }
 
 
-def test_deleting_keeps_contacts_and_deals_with_no_organization(client, make_org, make_contact, make_deal):
+def test_deleting_keeps_contacts_and_deals_with_no_organization(
+    client, make_org, make_contact, make_deal
+):
     org = make_org()
     contact = make_contact(organization_id=org["id"])
     deal = make_deal(organization_id=org["id"], contact_id=contact["id"])

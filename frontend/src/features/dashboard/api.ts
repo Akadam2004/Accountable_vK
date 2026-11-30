@@ -12,7 +12,12 @@ export type MonthFigures = {
   running_total: number;
 };
 
-export type FunnelStage = { stage: Stage; count: number; value: number; carried_on_pct: number | null };
+export type FunnelStage = {
+  stage: Stage;
+  count: number;
+  value: number;
+  carried_on_pct: number | null;
+};
 
 export type Dashboard = {
   today: string;
@@ -31,7 +36,13 @@ export type Dashboard = {
     count: number;
     value: number;
     expected: number;
-    stages: { stage: OpenStage; count: number; value: number; expected: number; probability: number }[];
+    stages: {
+      stage: OpenStage;
+      count: number;
+      value: number;
+      expected: number;
+      probability: number;
+    }[];
   };
   funnel: FunnelStage[];
   follow_ups: { overdue: Activity[]; today: Activity[]; upcoming: Activity[] };
@@ -43,8 +54,18 @@ export function useDashboard() {
 }
 
 const MONTHS_LONG = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 /** "2026-11" as "Nov", "November 2026" and its year. */

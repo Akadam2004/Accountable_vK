@@ -43,7 +43,10 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const id = Number(/\/activities\/(\d+)/.exec(url)?.[1]);
     if (init?.method === "PATCH" && id) {
-      if (failSaves) return new Response(JSON.stringify({ detail: "Couldn't save the follow-up." }), { status: 500 });
+      if (failSaves)
+        return new Response(JSON.stringify({ detail: "Couldn't save the follow-up." }), {
+          status: 500,
+        });
       const { done } = JSON.parse(String(init.body)) as { done: boolean };
       store = store.map((a) => (a.id === id ? { ...a, done } : a));
       return Response.json(store.find((a) => a.id === id));
@@ -66,10 +69,13 @@ function followUps(): Dashboard["follow_ups"] {
 /** The follow-ups as the dashboard shows them, refreshed like the dashboard query. */
 function Harness() {
   const dashboard = useQuery({ queryKey: ["dashboard"], queryFn: async () => followUps() });
-  return dashboard.data ? <FollowUps followUps={dashboard.data} today={TODAY} onLog={() => {}} /> : null;
+  return dashboard.data ? (
+    <FollowUps followUps={dashboard.data} today={TODAY} onLog={() => {}} />
+  ) : null;
 }
 
-const box = (description: string) => screen.queryByRole("checkbox", { name: `Mark done: ${description}` });
+const box = (description: string) =>
+  screen.queryByRole("checkbox", { name: `Mark done: ${description}` });
 
 async function setup() {
   const user = userEvent.setup();
@@ -83,7 +89,13 @@ describe("FollowUps", () => {
     await setup();
     const rail = screen.getByRole("complementary", { name: "Follow-ups" });
     const dates = [...rail.querySelectorAll(".follow-up__when")].map((el) => el.textContent);
-    expect(dates).toEqual(["24 Nov, 6 days late", "26 Nov, 4 days late", "Today", "Tomorrow", "In 2 days"]);
+    expect(dates).toEqual([
+      "24 Nov, 6 days late",
+      "26 Nov, 4 days late",
+      "Today",
+      "Tomorrow",
+      "In 2 days",
+    ]);
   });
 
   it("shows the tick once it's saved, says so with Undo, then the follow-up leaves and focus moves to the next", async () => {

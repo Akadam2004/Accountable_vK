@@ -7,7 +7,7 @@ import re
 from datetime import datetime
 from typing import Annotated, Any
 
-from pydantic import BeforeValidator
+from pydantic import AfterValidator, BeforeValidator
 
 NAME_REQUIRED = "Name is required."
 EMAIL_INVALID = "Enter an email address like name@company.com."
@@ -18,7 +18,10 @@ PERCENT_INVALID = "Enter a whole number from 0 to 100."
 DESCRIPTION_REQUIRED = "Description is required."
 
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-WEBSITE = re.compile(r"^(https?://)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d+)?(/\S*)?$", re.I)
+WEBSITE = re.compile(
+    r"^(https?://)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d+)?(/\S*)?$",
+    re.IGNORECASE,
+)
 
 
 def _required_text(message: str):
@@ -30,23 +33,21 @@ def _required_text(message: str):
     return check
 
 
-def _text(value: Any) -> str | None:
+def _text(value: str | None) -> str | None:
     """Trimmed, with an empty string stored as nothing."""
     if value is None:
         return None
-    if not isinstance(value, str):
-        raise ValueError("Enter text.")
     return value.strip() or None
 
 
-def _email(value: Any) -> str | None:
+def _email(value: str | None) -> str | None:
     text = _text(value)
     if text is not None and not EMAIL.match(text):
         raise ValueError(EMAIL_INVALID)
     return text
 
 
-def _website(value: Any) -> str | None:
+def _website(value: str | None) -> str | None:
     text = _text(value)
     if text is not None and not WEBSITE.match(text):
         raise ValueError(WEBSITE_INVALID)
@@ -93,8 +94,9 @@ def local_datetime(value: datetime) -> datetime:
 
 Name = Annotated[str, BeforeValidator(_required_text(NAME_REQUIRED))]
 Description = Annotated[str, BeforeValidator(_required_text(DESCRIPTION_REQUIRED))]
-Text = Annotated[str | None, BeforeValidator(_text)]
-Email = Annotated[str | None, BeforeValidator(_email)]
-Website = Annotated[str | None, BeforeValidator(_website)]
+# Pydantic checks these are text first, then they're trimmed and checked.
+Text = Annotated[str | None, AfterValidator(_text)]
+Email = Annotated[str | None, AfterValidator(_email)]
+Website = Annotated[str | None, AfterValidator(_website)]
 Dollars = Annotated[int, BeforeValidator(_dollars)]
 Percent = Annotated[int | None, BeforeValidator(_percent)]

@@ -26,14 +26,31 @@ const CONTACT_COLUMNS: ColumnDef<OrgContact, unknown>[] = [
   { accessorKey: "name", header: "Name", meta: { kind: "name" } },
   { accessorKey: "job_title", header: "Job title" },
   { accessorKey: "email", header: "Email" },
-  { accessorKey: "status", header: "Status", cell: (c) => <StatusBadge status={c.getValue() as Status} /> },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: (c) => <StatusBadge status={c.getValue() as Status} />,
+  },
 ];
 
 const DEAL_COLUMNS: ColumnDef<OrgDeal, unknown>[] = [
   { accessorKey: "name", header: "Name", meta: { kind: "name" } },
-  { accessorKey: "stage", header: "Stage", cell: (c) => <StageBadge stage={c.getValue() as Stage} /> },
-  { accessorKey: "value", header: "Value", meta: { kind: "number" }, cell: (c) => formatMoney(c.getValue() as number) },
-  { accessorKey: "close_date", header: "Close date", cell: (c) => <CloseDate deal={c.row.original} /> },
+  {
+    accessorKey: "stage",
+    header: "Stage",
+    cell: (c) => <StageBadge stage={c.getValue() as Stage} />,
+  },
+  {
+    accessorKey: "value",
+    header: "Value",
+    meta: { kind: "number" },
+    cell: (c) => formatMoney(c.getValue() as number),
+  },
+  {
+    accessorKey: "close_date",
+    header: "Close date",
+    cell: (c) => <CloseDate deal={c.row.original} />,
+  },
 ];
 
 function websiteHref(website: string) {
@@ -78,10 +95,16 @@ export function OrganizationPage() {
             titleId="details-title"
             actions={
               <>
-                <Button icon={<Pencil size={14} aria-hidden="true" />} onClick={() => setEditing(true)}>
+                <Button
+                  icon={<Pencil size={14} aria-hidden="true" />}
+                  onClick={() => setEditing(true)}
+                >
                   Edit
                 </Button>
-                <Button icon={<Trash2 size={14} aria-hidden="true" />} onClick={() => setDeleting(true)}>
+                <Button
+                  icon={<Trash2 size={14} aria-hidden="true" />}
+                  onClick={() => setDeleting(true)}
+                >
                   Delete
                 </Button>
               </>
@@ -96,7 +119,12 @@ export function OrganizationPage() {
                 <dt>Website</dt>
                 <dd>
                   {org.website ? (
-                    <a className="link" href={websiteHref(org.website)} target="_blank" rel="noreferrer">
+                    <a
+                      className="link"
+                      href={websiteHref(org.website)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       {org.website}
                     </a>
                   ) : (
@@ -161,14 +189,33 @@ export function OrganizationPage() {
         </div>
       </div>
 
-      <OrganizationFormPanel open={editing} onOpenChange={setEditing} organization={org} industries={industries} />
+      <OrganizationFormPanel
+        open={editing}
+        onOpenChange={setEditing}
+        organization={org}
+        industries={industries}
+      />
       {adding === "contact" && (
-        <ContactFormPanel open={addingOpen} onOpenChange={setAddingOpen} defaults={{ organization_id: org.id }} />
+        <ContactFormPanel
+          open={addingOpen}
+          onOpenChange={setAddingOpen}
+          defaults={{ organization_id: org.id }}
+        />
       )}
       {adding === "deal" && (
-        <DealFormPanel open={addingOpen} onOpenChange={setAddingOpen} defaults={{ organization_id: org.id }} />
+        <DealFormPanel
+          open={addingOpen}
+          onOpenChange={setAddingOpen}
+          defaults={{ organization_id: org.id }}
+        />
       )}
-      <DeleteRecordDialog kind="organization" id={org.id} name={org.name} open={deleting} onOpenChange={setDeleting} />
+      <DeleteRecordDialog
+        kind="organization"
+        id={org.id}
+        name={org.name}
+        open={deleting}
+        onOpenChange={setDeleting}
+      />
     </>
   );
 }

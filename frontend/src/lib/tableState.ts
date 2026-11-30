@@ -55,7 +55,10 @@ export function useTableUrlState() {
     },
     [sort, dir, update],
   );
-  const setStatus = useCallback((value: string) => update({ status: value === "all" ? null : value }), [update]);
+  const setStatus = useCallback(
+    (value: string) => update({ status: value === "all" ? null : value }),
+    [update],
+  );
 
   return { q, sort, dir, status, setQuery, toggleSort, setStatus };
 }
