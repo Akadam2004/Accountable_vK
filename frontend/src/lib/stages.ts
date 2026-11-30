@@ -27,47 +27,38 @@ export const DEFAULT_PROBABILITY: Record<Stage, number> = {
   lost: 0,
 };
 
-const MIDNIGHT = "#073B4C";
-const WHITE = "#FFFFFF";
+// Colours are the tokens in styles/tokens.css, so they follow the light or dark mode (spec 3.5).
+const MIDNIGHT = "var(--midnight)";
 
 export type StageColours = {
   /** Fills: bars, areas, card accents. */
   fill: string;
-  /** Text, thin lines and icons, dark enough for WCAG AA on white. */
-  text: string;
-  /** The funnel's bands. */
-  tint: string;
   /** The pill: its background and its text, which pass AA at badge size. */
   pill: string;
   pillText: string;
 };
 
 export const STAGE_COLOURS: Record<Stage, StageColours> = {
-  new: { fill: "#06D6A0", text: "#037A5C", tint: "#CDF7EC", pill: "#06D6A0", pillText: MIDNIGHT },
-  qualified: {
-    fill: "#FFC145",
-    text: "#8A5D00",
-    tint: "#FFEFCC",
-    pill: "#FFC145",
-    pillText: MIDNIGHT,
-  },
-  proposal: {
-    fill: "#F78C6B",
-    text: "#B04A2C",
-    tint: "#FDE2D9",
-    pill: "#F78C6B",
-    pillText: MIDNIGHT,
-  },
+  new: { fill: "var(--sea-green)", pill: "var(--sea-green)", pillText: MIDNIGHT },
+  qualified: { fill: "var(--marigold)", pill: "var(--marigold)", pillText: MIDNIGHT },
+  proposal: { fill: "var(--coral)", pill: "var(--coral)", pillText: MIDNIGHT },
   // White on brand Cerulean is 3.96:1, too faint for small text, so the pill uses the darker shade.
   negotiation: {
-    fill: "#118AB2",
-    text: "#0E7396",
-    tint: "#CFE8F0",
-    pill: "#0E7396",
-    pillText: WHITE,
+    fill: "var(--cerulean)",
+    pill: "var(--cerulean-strong)",
+    pillText: "var(--on-strong)",
   },
-  won: { fill: MIDNIGHT, text: MIDNIGHT, tint: "#CDD8DB", pill: MIDNIGHT, pillText: WHITE },
-  lost: { fill: "#9DB0B6", text: "#4F6E79", tint: "#E6ECEE", pill: "#9DB0B6", pillText: MIDNIGHT },
+  // Midnight with white text, or Sea Mist with Midnight text in dark mode (C14).
+  won: { fill: "var(--won)", pill: "var(--won)", pillText: "var(--on-won)" },
+  lost: { fill: "var(--lost)", pill: "var(--lost)", pillText: MIDNIGHT },
+};
+
+/** The funnel's band after each open stage is in that stage's tint (spec 4.6). */
+export const STAGE_TINTS: Record<OpenStage, string> = {
+  new: "var(--tint-new)",
+  qualified: "var(--tint-qualified)",
+  proposal: "var(--tint-proposal)",
+  negotiation: "var(--tint-negotiation)",
 };
 
 export const STATUS_NAMES: Record<Status, string> = {
@@ -80,9 +71,9 @@ export const STATUSES: Status[] = ["lead", "qualified", "customer"];
 
 /** Lead in Cerulean, Qualified in Marigold, Customer in Sea Green (spec 4.5). */
 export const STATUS_COLOURS: Record<Status, { background: string; color: string }> = {
-  lead: { background: "#0E7396", color: WHITE },
-  qualified: { background: "#FFC145", color: MIDNIGHT },
-  customer: { background: "#06D6A0", color: MIDNIGHT },
+  lead: { background: "var(--cerulean-strong)", color: "var(--on-strong)" },
+  qualified: { background: "var(--marigold)", color: MIDNIGHT },
+  customer: { background: "var(--sea-green)", color: MIDNIGHT },
 };
 
 export function isOpen(stage: Stage): stage is OpenStage {

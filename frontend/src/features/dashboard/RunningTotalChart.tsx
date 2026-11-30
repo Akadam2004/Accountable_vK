@@ -11,10 +11,6 @@ import { formatMoney, formatMoneyShort } from "../../lib/money";
 import { monthLabels, type MonthFigures } from "./api";
 import { ChartTooltip } from "./ChartTooltip";
 
-const SEA_GREEN = "#06D6A0";
-const SEA_GREEN_TEXT = "#037A5C";
-const INK_MUTED = "#4F6E79";
-
 type Point = MonthFigures & { label: string; long: string; showYear: boolean; year: number };
 
 /** A month on the axis, with the year under the first month and under January. */
@@ -75,7 +71,7 @@ export function RunningTotalChart({ months }: { months: MonthFigures[] }) {
       <ResponsiveContainer width="100%" height={280}>
         {/* The plot runs from 20px to 240px down, as in option B, with the months under it. */}
         <AreaChart data={points} margin={{ top: 20, right: 28, bottom: 0, left: 4 }}>
-          <CartesianGrid vertical={false} stroke="#E1E8EA" />
+          <CartesianGrid vertical={false} stroke="var(--line)" />
           <XAxis
             dataKey="month"
             tickLine={false}
@@ -91,10 +87,10 @@ export function RunningTotalChart({ months }: { months: MonthFigures[] }) {
             axisLine={false}
             width={56}
             tickFormatter={(value: number) => formatMoneyShort(value)}
-            tick={{ className: "axis-text axis-text--num", fill: INK_MUTED }}
+            tick={{ className: "axis-text axis-text--num", fill: "var(--ink-muted)" }}
           />
           <Tooltip
-            cursor={{ stroke: INK_MUTED, strokeDasharray: "2 3" }}
+            cursor={{ className: "chart-cursor", strokeDasharray: "2 3" }}
             isAnimationActive={false}
             content={({ active, payload }) => {
               const point = active && (payload?.[0]?.payload as Point | undefined);
@@ -114,13 +110,12 @@ export function RunningTotalChart({ months }: { months: MonthFigures[] }) {
             type="linear"
             dataKey="running_total"
             name="Revenue won, running total"
-            stroke={SEA_GREEN_TEXT}
+            className="running-total__area"
             strokeWidth={2}
             strokeLinejoin="round"
-            fill={SEA_GREEN}
             fillOpacity={0.15}
             isAnimationActive={false}
-            activeDot={{ r: 6, fill: SEA_GREEN_TEXT, stroke: "#FFFFFF", strokeWidth: 2 }}
+            activeDot={{ r: 6, className: "running-total__dot", strokeWidth: 2 }}
             dot={(props: { cx?: number; cy?: number; index?: number }) => {
               const { cx = 0, cy = 0, index = 0 } = props;
               const isLast = index === points.length - 1;
@@ -130,8 +125,7 @@ export function RunningTotalChart({ months }: { months: MonthFigures[] }) {
                     cx={cx}
                     cy={cy}
                     r={isLast ? 5 : 4}
-                    fill={SEA_GREEN_TEXT}
-                    stroke="#FFFFFF"
+                    className="running-total__dot"
                     strokeWidth={2}
                   />
                   {isLast && (

@@ -6,11 +6,14 @@ import {
   dashboard,
   fleet,
   grace,
+  graceDetail,
   harbor,
   northwind,
+  northwindDetail,
   pinToday,
   renewal,
   rollout,
+  rolloutDetail,
   sam,
 } from "../test/records";
 import { giveElementsSize } from "../test/size";
@@ -30,6 +33,11 @@ beforeEach(() => {
     "GET /organizations": [northwind, harbor],
     "GET /contacts": [grace, sam],
     "GET /deals": [rollout, fleet, renewal],
+    "GET /organizations/1": northwindDetail,
+    "GET /contacts/7": graceDetail,
+    "GET /deals/3": rolloutDetail,
+    "GET /activities?contact_id=7": [],
+    "GET /activities?deal_id=3": [],
   });
 });
 
@@ -64,6 +72,25 @@ describe("App", () => {
     expect(within(sidebar).getByRole("link", { name: "Deals" })).toHaveAttribute("href", "/deals");
     expect(within(sidebar).queryByText("Accountable")).toBeNull();
     expect(within(sidebar).queryByTestId("today")).toBeNull();
+  });
+
+  it.each([
+    ["/", "Dashboard"],
+    ["/organizations", "Organizations"],
+    ["/contacts", "Contacts"],
+    ["/deals", "Deals"],
+    ["/pipeline", "Pipeline"],
+    ["/organizations/1", "Northwind Ltd"],
+    ["/contacts/7", "Grace Liu"],
+    ["/deals/3", "Warehouse rollout"],
+    ["/deals/99", "That deal doesn't exist."],
+    ["/reports", "Page not found"],
+  ])("puts the mode toggle in the header at %s (spec 4.4)", async (path, title) => {
+    openAt(path);
+    const heading = await screen.findByRole("heading", { level: 1, name: title });
+    const toggles = screen.getAllByRole("button", { name: "Switch to dark mode" });
+    expect(toggles).toHaveLength(1);
+    expect(toggles[0].closest("header")).toContainElement(heading);
   });
 
   it("says when there's nothing at an address, with the way back", async () => {

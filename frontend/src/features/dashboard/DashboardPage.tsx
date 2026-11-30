@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ModeToggle } from "../../ui/ModeToggle";
 import { useToast } from "../../ui/Toaster";
 import { SidePanel } from "../../ui/SidePanel";
 import { ActivityForm } from "../activities/ActivityForm";
@@ -61,7 +62,10 @@ export function DashboardPage() {
             {greeting(new Date().getHours())}. Here's where sales stand.
           </p>
         </div>
-        <p className="dashboard__usd">All amounts in US dollars</p>
+        <div className="header-actions">
+          <p className="dashboard__usd">All amounts in US dollars</p>
+          <ModeToggle />
+        </div>
       </header>
       {dashboard.isPending ? (
         <p className="muted loading">Loading the dashboard.</p>

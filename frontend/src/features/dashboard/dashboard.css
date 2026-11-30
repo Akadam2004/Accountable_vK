@@ -51,7 +51,8 @@
   margin-bottom: 5px;
 }
 
-/* Charts: gridlines in --line, axis labels in --ink-muted, text never in a series colour. */
+/* Charts: gridlines in --line, axis labels in --ink-muted, text never in a series colour.
+   The series colours are set here, by class, so the charts follow the mode with no redraw. */
 .axis-text {
   font-size: 12px;
   fill: var(--ink-muted);
@@ -70,6 +71,33 @@
 .chart-tooltip {
   display: grid;
   gap: 1px;
+}
+.chart-cursor {
+  stroke: var(--ink-muted);
+}
+/* Recharts outlines the band in a fixed light grey of its own, which would glare in dark mode. */
+.chart-band {
+  fill: color-mix(in srgb, var(--ink) 5%, transparent);
+  stroke: var(--field-line);
+}
+.running-total__area .recharts-area-curve {
+  stroke: var(--sea-green-text);
+}
+.running-total__area .recharts-area-area {
+  fill: var(--sea-green);
+}
+.running-total__dot {
+  fill: var(--sea-green-text);
+  stroke: var(--panel);
+}
+.closed-chart__won .recharts-rectangle {
+  fill: var(--sea-green);
+}
+.closed-chart__lost .recharts-rectangle {
+  fill: var(--lost);
+}
+.closed-chart__zero line {
+  stroke: var(--ink-muted);
 }
 .recharts-wrapper:focus,
 .recharts-surface:focus {
@@ -284,6 +312,12 @@
   height: 12px;
   border-radius: 3px;
   display: inline-block;
+}
+.swatch--won {
+  background: var(--sea-green);
+}
+.swatch--lost {
+  background: var(--lost);
 }
 
 /* Follow-ups */

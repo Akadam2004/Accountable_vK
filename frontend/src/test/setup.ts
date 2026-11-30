@@ -6,6 +6,9 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  // The colour mode lives on the page and in storage, so it would carry into the next test.
+  document.documentElement.removeAttribute("data-theme");
+  localStorage.clear();
 });
 
 class ResizeObserverStub {

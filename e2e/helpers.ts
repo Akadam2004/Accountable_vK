@@ -148,3 +148,8 @@ export async function hoverSlowly(page: Page, target: Locator) {
   if (!box) throw new Error("Can't hover: the element isn't visible.");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
 }
+
+/** Opens every page in dark mode, as if the toggle had been used before (spec 3.5). */
+export async function useDarkMode(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("accountable-theme", "dark"));
+}

@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { Stage } from "../../lib/stages";
 import { Button } from "../../ui/Button";
+import { ModeToggle } from "../../ui/ModeToggle";
 import { useDeals } from "../deals/api";
 import { DealFormPanel } from "../deals/DealForm";
 import { Board } from "./Board";
@@ -18,13 +19,16 @@ export function PipelinePage() {
       <header className="pipeline__head">
         <h1>Pipeline</h1>
         <BoardSummary deals={deals.data ?? []} />
-        <Button
-          variant="primary"
-          icon={<Plus size={16} aria-hidden="true" />}
-          onClick={() => setAdding({ open: true })}
-        >
-          Add deal
-        </Button>
+        <div className="header-actions">
+          <Button
+            variant="primary"
+            icon={<Plus size={16} aria-hidden="true" />}
+            onClick={() => setAdding({ open: true })}
+          >
+            Add deal
+          </Button>
+          <ModeToggle />
+        </div>
       </header>
       {deals.isPending ? (
         <p className="muted loading">Loading the pipeline.</p>

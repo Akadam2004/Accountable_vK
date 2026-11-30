@@ -7,7 +7,7 @@ type Props = {
   side?: "top" | "right" | "bottom" | "left";
 };
 
-/** A small white tooltip. The trigger must be focusable so keyboard users see it too. */
+/** A small tooltip on the raised surface. The trigger must be focusable so keyboard users see it too. */
 export function Tooltip({ content, children, side = "top" }: Props) {
   return (
     <RadixTooltip.Root>

@@ -17,6 +17,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["src/test/setup.ts"],
+    // Node's own localStorage, which is empty without a file, would hide jsdom's.
+    execArgv: ["--no-experimental-webstorage"],
     // A stray it.only would quietly skip every other test, so refuse it.
     allowOnly: false,
     // Each test's stand-in for the API ends with the test.

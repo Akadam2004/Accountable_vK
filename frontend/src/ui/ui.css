@@ -30,10 +30,22 @@
   margin-bottom: 24px;
   min-height: 40px;
 }
-.page-header__actions {
+/* The right-hand side of a header row: the primary action, then the mode toggle. */
+.header-actions {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+/* A heading with the mode toggle at its right. The toggle overhangs the heading's line by 1px
+   above and below rather than making the row taller, so nothing below it moves. */
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.title-row > .mode-toggle {
+  margin-block: -2px;
 }
 
 /* Buttons */
@@ -59,7 +71,7 @@
 }
 .btn--primary {
   background: var(--sea-green);
-  color: var(--ink);
+  color: var(--midnight);
 }
 .btn--primary:hover:not(:disabled) {
   filter: brightness(0.95);
@@ -72,12 +84,12 @@
     inset 0 0 0 1px var(--line);
 }
 .btn--secondary:hover:not(:disabled) {
-  background: #f7fafa;
+  background: var(--hover);
 }
 /* White on brand Raspberry is 3.6:1, so the button uses the darker shade (5.5:1). */
 .btn--destructive {
-  background: var(--raspberry-text);
-  color: #fff;
+  background: var(--raspberry-strong);
+  color: var(--on-strong);
 }
 .btn--destructive:hover:not(:disabled) {
   filter: brightness(0.94);
@@ -88,7 +100,7 @@
   padding: 0 8px;
 }
 .btn--ghost:hover:not(:disabled) {
-  background: rgba(14, 115, 150, 0.08);
+  background: color-mix(in srgb, var(--cerulean-text) 8%, transparent);
 }
 
 .icon-btn {
@@ -109,6 +121,14 @@
 .icon-btn--danger:hover {
   color: var(--raspberry-text);
 }
+/* The icon buttons' hover fill is the page colour, which wouldn't show on the page itself. */
+.mode-toggle {
+  width: 36px;
+  height: 36px;
+}
+.mode-toggle:hover {
+  background: var(--panel);
+}
 
 /* Badges */
 .badge {
@@ -125,14 +145,14 @@
 }
 /* White on brand Raspberry is too faint at badge size, so Late uses the darker shade. */
 .badge--late {
-  background: var(--raspberry-text);
-  color: #fff;
+  background: var(--raspberry-strong);
+  color: var(--on-strong);
 }
 
 /* Tooltip */
 .tooltip {
   z-index: 60;
-  background: var(--panel);
+  background: var(--raised);
   color: var(--ink);
   border-radius: 8px;
   padding: 8px 10px;
@@ -277,7 +297,7 @@
   border-bottom: 0;
 }
 .data-table tbody tr:hover {
-  background: #f7fafa;
+  background: var(--hover);
 }
 .data-table .right {
   text-align: right;
@@ -358,7 +378,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(7, 59, 76, 0.28);
+  background: var(--overlay);
   z-index: 40;
 }
 @keyframes slide-in {
@@ -391,8 +411,8 @@
   z-index: 41;
   width: 480px;
   max-width: 100vw;
-  background: var(--panel);
-  box-shadow: -12px 0 32px rgba(7, 59, 76, 0.14);
+  background: var(--raised);
+  box-shadow: var(--shadow-side);
   display: flex;
   flex-direction: column;
   animation: slide-in 0.16s ease-out;
@@ -435,7 +455,7 @@
   transform: translate(-50%, -50%);
   width: 440px;
   max-width: calc(100vw - 32px);
-  background: var(--panel);
+  background: var(--raised);
   border-radius: var(--radius);
   padding: 24px;
   box-shadow: var(--shadow-lift);
@@ -506,7 +526,7 @@
   border-radius: var(--radius-sm);
   background: var(--panel);
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px #c5d2d6;
+  box-shadow: inset 0 0 0 1px var(--field-line);
 }
 textarea.input {
   height: auto;
@@ -553,7 +573,7 @@ select.input {
 .form-error {
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: #fbe4ea;
+  background: var(--raspberry-tint);
   color: var(--raspberry-text);
   font-weight: 500;
 }
@@ -599,12 +619,12 @@ select.input {
   width: 5px;
   height: 9px;
   margin-top: -2px;
-  border: solid var(--ink);
+  border: solid var(--midnight);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
 
-/* Toasts */
+/* Toasts. Their buttons are see-through shades of the toast's own text colour. */
 .toast-viewport {
   position: fixed;
   right: 24px;
@@ -626,13 +646,15 @@ select.input {
   gap: 12px;
   padding: 12px 12px 12px 16px;
   border-radius: 10px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--inverse);
+  color: var(--on-inverse);
   box-shadow: var(--shadow-lift);
   animation: slide-in 0.16s ease-out;
 }
+/* Its own text colour, because --on-inverse turns Midnight in dark mode. */
 .toast--error {
-  background: var(--raspberry-text);
+  background: var(--raspberry-strong);
+  color: var(--on-strong);
 }
 .toast__message {
   font-weight: 500;
@@ -646,20 +668,20 @@ select.input {
   border: 0;
   border-radius: 6px;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: inherit;
   font: inherit;
   font-weight: 600;
 }
 .toast__action:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: color-mix(in srgb, currentColor 24%, transparent);
 }
 .toast__close {
-  color: rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, currentColor 85%, transparent);
 }
 .toast__close:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
 }
 
 /* Record pages: details as label and value pairs */

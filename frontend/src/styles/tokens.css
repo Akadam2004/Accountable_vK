@@ -1,11 +1,20 @@
-/* Colour, type and spacing tokens (docs/spec.md 4.2 and 4.3), copied from docs/mockups/shared/tokens.css. */
+/* Colour, type and spacing tokens (docs/spec.md 3.5, 4.2 and 4.3), with light mode here. Nothing else
+   in the app names a colour. */
 :root {
+  color-scheme: light;
+
   --page: #f0f4f5;
   --panel: #ffffff;
+  --raised: #ffffff;
   --strip: #e6ecee;
+  --hover: #f7fafa;
   --ink: #073b4c;
   --ink-muted: #4f6e79;
   --line: #e1e8ea;
+  --field-line: #c5d2d6;
+  --midnight: #073b4c;
+  --on-strong: #ffffff;
+
   --sea-green: #06d6a0;
   --sea-green-text: #037a5c;
   --marigold: #ffc145;
@@ -14,22 +23,32 @@
   --coral-text: #b04a2c;
   --cerulean: #118ab2;
   --cerulean-text: #0e7396;
+  --cerulean-strong: #0e7396;
   --raspberry: #ef476f;
   --raspberry-text: #c42a50;
+  --raspberry-strong: #c42a50;
+  --raspberry-tint: #fbe4ea;
+  --won: #073b4c;
+  --on-won: #ffffff;
   --lost: #9db0b6;
   --lost-text: #4f6e79;
-  --sea-mist: #cdd8db;
+  --inverse: #073b4c;
+  --on-inverse: #ffffff;
 
   --tint-new: #cdf7ec;
   --tint-qualified: #ffefcc;
   --tint-proposal: #fde2d9;
   --tint-negotiation: #cfe8f0;
 
-  --radius: 12px;
-  --radius-sm: 8px;
+  --overlay: rgba(7, 59, 76, 0.28);
   --shadow: 0 1px 2px rgba(7, 59, 76, 0.06);
   --shadow-pop: 0 6px 20px rgba(7, 59, 76, 0.16);
   --shadow-lift: 0 12px 28px rgba(7, 59, 76, 0.18);
+  --shadow-hover: 0 2px 8px rgba(7, 59, 76, 0.1);
+  --shadow-side: -12px 0 32px rgba(7, 59, 76, 0.14);
+
+  --radius: 12px;
+  --radius-sm: 8px;
 
   --sans: "Instrument Sans", system-ui, sans-serif;
   --serif: "Instrument Serif", Georgia, serif;
@@ -37,4 +56,53 @@
 
   --sidebar: 232px;
   --rail: 72px;
+}
+
+/* Dark mode: the surfaces, ink, lines, text shades and tints change, and the brand fills stay (C14). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: #04232e;
+  --panel: #000000;
+  --raised: #0b2a35;
+  --strip: #0a3341;
+  --hover: #0b1d23;
+  --ink: #cdd8db;
+  --ink-muted: #8fa8b0;
+  --line: #1c3640;
+  --field-line: #3c5a65;
+  --midnight: #073b4c;
+  --on-strong: #ffffff;
+
+  --sea-green: #06d6a0;
+  --sea-green-text: #2ee8b6;
+  --marigold: #ffc145;
+  --marigold-text: #ffd27a;
+  --coral: #f78c6b;
+  --coral-text: #ff9b7a;
+  --cerulean: #118ab2;
+  --cerulean-text: #4cc0e6;
+  --cerulean-strong: #0e7396;
+  --raspberry: #ef476f;
+  --raspberry-text: #ff7090;
+  --raspberry-strong: #c42a50;
+  --raspberry-tint: #351018;
+  --won: #cdd8db;
+  --on-won: #073b4c;
+  --lost: #9db0b6;
+  --lost-text: #8fa8b0;
+  --inverse: #cdd8db;
+  --on-inverse: #073b4c;
+
+  --tint-new: #012f23;
+  --tint-qualified: #382a0f;
+  --tint-proposal: #361f18;
+  --tint-negotiation: #041e27;
+
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-pop: 0 6px 20px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 12px 28px rgba(0, 0, 0, 0.6);
+  --shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --shadow-side: -12px 0 32px rgba(0, 0, 0, 0.5);
 }

@@ -44,7 +44,7 @@
   color: var(--ink);
 }
 .sidebar__link:hover {
-  background: rgba(255, 255, 255, 0.6);
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
 }
 .sidebar__link.active {
   background: var(--panel);

@@ -7,7 +7,7 @@ type Props = HTMLAttributes<HTMLElement> & {
   as?: "section" | "aside" | "div";
 };
 
-/** A white panel with 12px corners and no outline (spec 4.4). */
+/** A panel with 12px corners and no outline (spec 4.4). */
 export function Panel({
   title,
   titleId,

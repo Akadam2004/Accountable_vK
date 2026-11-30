@@ -13,10 +13,6 @@ import { monthLabels, type MonthFigures } from "./api";
 import { ChartTooltip } from "./ChartTooltip";
 import { MonthTick } from "./RunningTotalChart";
 
-const WON = "#06D6A0";
-const LOST = "#9DB0B6";
-const INK_MUTED = "#4F6E79";
-
 type Point = MonthFigures & {
   label: string;
   long: string;
@@ -49,11 +45,11 @@ export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
         <h2 id="closed-title">Deals closed by month</h2>
         <ul className="legend" aria-label="Key">
           <li>
-            <i className="swatch" style={{ background: WON }} aria-hidden="true" />
+            <i className="swatch swatch--won" aria-hidden="true" />
             Won, above the line
           </li>
           <li>
-            <i className="swatch" style={{ background: LOST }} aria-hidden="true" />
+            <i className="swatch swatch--lost" aria-hidden="true" />
             Lost, below
           </li>
         </ul>
@@ -66,7 +62,7 @@ export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
             margin={{ top: 16, right: 8, bottom: 0, left: -8 }}
             barCategoryGap={5}
           >
-            <CartesianGrid vertical={false} stroke="#E1E8EA" />
+            <CartesianGrid vertical={false} stroke="var(--line)" />
             <XAxis
               dataKey="month"
               tickLine={false}
@@ -83,11 +79,11 @@ export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
               axisLine={false}
               width={40}
               tickFormatter={(value: number) => String(Math.abs(value))}
-              tick={{ className: "axis-text axis-text--num", fill: INK_MUTED }}
+              tick={{ className: "axis-text axis-text--num", fill: "var(--ink-muted)" }}
             />
-            <ReferenceLine y={0} stroke={INK_MUTED} />
+            <ReferenceLine y={0} className="closed-chart__zero" />
             <Tooltip
-              cursor={{ fill: "rgba(7, 59, 76, 0.05)" }}
+              cursor={{ className: "chart-band" }}
               isAnimationActive={false}
               content={({ active, payload }) => {
                 const point = active && (payload?.[0]?.payload as Point | undefined);
@@ -107,7 +103,7 @@ export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
               dataKey="won"
               name="Won"
               stackId="closed"
-              fill={WON}
+              className="closed-chart__won"
               maxBarSize={22}
               radius={[4, 4, 0, 0]}
               isAnimationActive={false}
@@ -116,7 +112,7 @@ export function ClosedDealsChart({ months }: { months: MonthFigures[] }) {
               dataKey="lost"
               name="Lost"
               stackId="closed"
-              fill={LOST}
+              className="closed-chart__lost"
               maxBarSize={22}
               radius={[4, 4, 0, 0]}
               isAnimationActive={false}

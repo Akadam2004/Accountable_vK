@@ -26,6 +26,11 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
+    // A change's one-off Playwright scripts run in Node and run code in Chrome's pages.
+    files: ["docs/changes/**/*.mjs"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+  {
     files: ["e2e/**"],
     // Playwright declares a fixture that needs no other fixtures as `async ({}, use) => …`.
     rules: { "no-empty-pattern": ["error", { allowObjectPatternsAsParameters: true }] },

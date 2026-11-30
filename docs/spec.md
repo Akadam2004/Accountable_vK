@@ -252,7 +252,7 @@ The code is grouped by business area, not by technical layer, so each area can g
 
 The mode is one attribute on the page's root element: `data-theme="dark"` in dark mode, and none in light mode. `frontend/src/styles/tokens.css` defines every colour token in 4.2 twice, the light values on `:root` and the dark values under `:root[data-theme="dark"]`. Nothing else in the code names a colour. Components, stage colours, charts and the logo all use the tokens, and the translucent colours (hovers, the pipeline's drop ring and drag placeholder, the toast buttons and the chart hover band) are mixed from them with CSS `color-mix()`. So switching mode changes one attribute, and every screen follows it.
 
-The choice is kept in local storage under `accountable-theme`, as `light` or `dark`. A short inline script at the top of `frontend/index.html` reads it and sets the attribute before the page draws (M3), and the toggle sets both. Any other value, or storage that can't be read or written, means light mode.
+The choice is kept in local storage under `accountable-theme`, as `light` or `dark`. A short inline script at the top of `frontend/index.html` reads it and sets the attribute before the page draws (M3), and the toggle sets both. Beside it, one style rule gives the dark page the browser's dark colour scheme, so the first frame is dark even before the app's stylesheets arrive. Any other value, or storage that can't be read or written, means light mode.
 
 ## 4. Design
 
@@ -300,6 +300,7 @@ Every colour is a token with a value for each mode (3.5). The full brand colours
 | `--on-inverse` | `#FFFFFF` | `#073B4C` | Toast text |
 | `--overlay` | Midnight at 28% | Black at 60% | The backdrop behind dialogs and the side panel |
 | `--shadow`, `--shadow-pop`, `--shadow-lift` | Midnight at 6%, 16% and 18% | Black at 40%, 50% and 60% | Panels and cards, popovers, dragged cards and toasts |
+| `--shadow-hover`, `--shadow-side` | Midnight at 10% and 14% | Black at 50% | A pipeline card under the pointer, and the form side panel's edge |
 | Stage tints | New `#CDF7EC`, Qualified `#FFEFCC`, Proposal `#FDE2D9`, Negotiation `#CFE8F0` | New `#012F23`, Qualified `#382A0F`, Proposal `#361F18`, Negotiation `#041E27` (each stage colour at 22% over black) | The funnel's bands between stages |
 
 Buttons and badges on Sea Green, Marigold, Coral and Lost use Midnight text in both modes. The Won pill is Midnight with white text in light mode, and Sea Mist with Midnight text in dark mode (C14). White text on Cerulean or Raspberry passes AA only as large text (18.66px bold or 24px), so badges and buttons with white text use the darker `--cerulean-strong` and `--raspberry-strong` as their fill, in both modes: the Negotiation pill, the Lead badge, the Late badge, the delete button and the error toast (C2). Gradients appear only as a faint fill under the revenue line. A stage colour never appears without the stage's name beside it (C13).
@@ -354,8 +355,8 @@ Money shows with its currency as `$48,500` in full in tables, forms and the dash
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ Dashboard                             All amounts in US dollars  [☾] │
-│ Good morning. Here's where sales stand. (Serif)                      │
+│ Dashboard                                                            │
+│ Good morning. Here's where... (Serif) All amounts in US dollars  [☾] │
 ├─────────────────────────────────────────────┬────────────────────────┤
 │ Revenue won in the last 12 months  Won this │ Follow-ups  [4 overdue]│
 │ $664,000  (hero)                   month    │ Overdue                │
@@ -376,7 +377,7 @@ Money shows with its currency as `$48,500` in full in tables, forms and the dash
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Chart details: every chart colour is a token, so the charts follow the mode. Gridlines in `--line`, axis labels in `--ink-muted` 12px, tooltips as small `--raised` panels with the full amount, no legend where a direct label will do. The running-total line is drawn in `--sea-green-text` at 2px so it passes contrast, with a point per month and the latest total labelled, over a Sea Green area at 15% opacity. The pipeline strip's parts are 2px apart; parts wide enough carry their value inside, and every part has a tooltip. The funnel's bars are in the stage colours (Won in `--won`), joined by bands in the earlier stage's tint, with the share that carried on written on each band and the value and deal count under each bar. The closed-deals chart uses Sea Green for won and `--lost` for lost, with a legend that says which side is which.
+Chart details: every chart colour is a token, so the charts follow the mode. Gridlines in `--line`, axis labels in `--ink-muted` 12px, tooltips as small `--raised` panels with the full amount, no legend where a direct label will do. The running-total line is drawn in `--sea-green-text` at 2px so it passes contrast, with a point per month and the latest total labelled, over a Sea Green area at 15% opacity. The pipeline strip's parts are 2px apart; parts wide enough carry their value inside, and every part has a tooltip. The funnel's bars are in the stage colours (Won in `--won`), joined by bands in the earlier stage's tint, with the share that carried on written on each band and the value and deal count under each bar. The closed-deals chart uses Sea Green for won and `--lost` for lost, with a legend that says which side is which, and the month under the pointer gets a faint band, `--ink` at 5% outlined in `--field-line`.
 
 **Tables:** header row (title, Add button), a toolbar (search and, on Contacts, the status filter as a segmented control), then the table panel. A count under the table: "40 contacts".
 

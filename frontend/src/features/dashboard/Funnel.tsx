@@ -1,6 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { formatMoney, formatMoneyShort } from "../../lib/money";
-import { STAGE_COLOURS, STAGE_NAMES, type Stage } from "../../lib/stages";
+import {
+  STAGE_COLOURS,
+  STAGE_NAMES,
+  STAGE_TINTS,
+  type OpenStage,
+  type Stage,
+} from "../../lib/stages";
 import { Tooltip } from "../../ui/Tooltip";
 import type { FunnelStage } from "./api";
 import { layoutFunnel } from "./funnelLayout";
@@ -71,7 +77,7 @@ export function Funnel({ funnel }: { funnel: FunnelStage[] }) {
                 >
                   <polygon
                     points={band.points.map((p) => p.join(",")).join(" ")}
-                    fill={STAGE_COLOURS[band.from as Stage].tint}
+                    fill={STAGE_TINTS[band.from as OpenStage]}
                   />
                   {band.share !== null && (
                     <text

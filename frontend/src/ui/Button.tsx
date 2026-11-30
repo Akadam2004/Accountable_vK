@@ -8,7 +8,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   ref?: Ref<HTMLButtonElement>;
 };
 
-/** Primary is Sea Green, secondary white, destructive only in delete dialogs (spec 4.5). */
+/** Primary is Sea Green, secondary the panel's colour, destructive only in delete dialogs (spec 4.5). */
 export function Button({
   variant = "secondary",
   icon,
