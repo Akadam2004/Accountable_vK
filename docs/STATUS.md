@@ -41,6 +41,8 @@ If something is missing or a port is taken, `npm run dev` says what's wrong and 
 
   It skips the tests, so it takes a few seconds. It needs gitleaks installed too.
 
+- On GitHub, each push to any branch runs the checks in GitHub Actions (`.github/workflows/ci.yml`): a gitleaks scan, then `npm run check`. A failed run has the Playwright report attached, under the run's Artifacts.
+
 Your data is kept in `data/accountable.db`. There are no database migrations yet: if a later change adds a column, run `npm run seed` to rebuild the database with the sample data.
 
 ## Left for later
@@ -104,3 +106,9 @@ A second review, of the fixes above, found no Important findings and three nits:
     - The `.env` hook against 27 tool calls, and live in a session.
     - The Stop hook with a planted failure, and live in a headless Claude Code session, which was blocked once, fixed the file and was then let stop.
   - ESLint now also lints `.claude/hooks/`, and Prettier formats it. Prettier still leaves Claude Code's own `.claude/*.json` alone.
+- CI added: `.github/workflows/ci.yml`, one job, `check`, on every push to any branch, with no secrets.
+  - It checks out every branch's history, installs gitleaks 8.30.1 (checking the download against a SHA-256 pinned in the workflow) and scans every commit on every branch, redacting what it finds. A leak fails the run before anything else is installed.
+  - It then installs Node 26 (with npm's cache) and the latest uv (with `astral-sh/setup-uv@v10.4.0`, which has no major version tags), runs `npm ci` and `uv sync --locked`, and runs `npm run check` on `ubuntu-latest`, using the Google Chrome already on the runner.
+  - If `npm run check` fails, it uploads `playwright-report/`, kept for 14 days. In CI, Playwright now writes an HTML report as well as GitHub annotations (`playwright.config.ts`).
+  - The token is read-only and isn't left in git's config.
+  - **Tested** without pushing, in a throwaway clone. The workflow matches GitHub's workflow schema, and every action input exists in that action's release. The install step, run as the runner runs it, unpacked the Linux binary and added it to the path, and a wrong checksum stopped it. The scan passed on the clean history and failed on a fake key committed only on another branch, with the key redacted. `npm ci`, `uv sync --locked` and `npm run check` passed with `CI` set, in 112 s. A deliberately failing end-to-end test, with `CI` set, retried once, wrote GitHub annotations and left an HTML report with screenshots and traces. The first real run is the next push.

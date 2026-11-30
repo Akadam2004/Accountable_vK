@@ -37,6 +37,8 @@ Hooks back this up:
 - In Claude Code, you can't edit `.env` (`.claude/hooks/protect-env.mjs`). Shell commands that name it are blocked too. Ask the person to change it.
 - A git pre-commit hook (`lefthook.yml`, set up by `npm install`) formats the staged files, then checks lint, types and gitleaks. Don't skip it with `--no-verify`.
 
+On GitHub, every push to any branch runs a gitleaks scan of every commit, then `npm run check` (`.github/workflows/ci.yml`). When that run fails, its Playwright report is attached to it.
+
 `npm test` runs the three test suites in turn, stopping at the first that fails:
 
 1. `npm run test:backend`: pytest, in `backend/tests/`, with coverage

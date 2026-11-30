@@ -176,6 +176,11 @@ Whenever a deal's stage changes, whether by drag or in the edit form:
   - When it finishes a turn, it runs `npm run check:quick`. If that fails, Claude is sent the failed checks' output and kept working, once a turn.
   - It can't edit `.env`, either with its file tools or with any shell command that names `.env`.
 
+- **N11 CI:** GitHub Actions runs one job, `check`, on every push to any branch, with no secrets:
+  - First it scans every commit on every branch with gitleaks, redacting what it finds, so a leaked secret fails the run straight away.
+  - Then it runs `npm run check` on Ubuntu, with the Google Chrome already on GitHub's runner.
+  - If `npm run check` fails, it uploads Playwright's HTML report with the run.
+
 ### 2.6 Sample data
 
 20 organizations across at least 6 industries; 40 contacts, roughly a third at each status, most with an organization; 60 deals: 18 open across every open stage, 24 won and 18 lost spread over the past 12 months so that every month has some of each, several open deals expected to close in the next three months and 3 running late; and 80 notes, calls and emails, plus the stage changes that match each deal's history, with about 5 follow-ups due in the next week and 4 overdue. Names, companies and amounts read as real business data, ranging from $2,000 to $150,000. The records come from the mockup's data (`docs/mockups/shared/data.js`), so the app's figures match the mockup's, and every date is relative to the moment the seed runs (C9).
@@ -230,7 +235,7 @@ The code is grouped by business area, not by technical layer, so each area can g
 - **Frontend** (`frontend/src/`): `app/` is the shell and routes, `ui/` the brand components used across screens, `lib/` the shared code that isn't visual, `styles/` the tokens, fonts and base styles, and `features/<area>/` everything for one area: its pages, forms, components, API hooks and logic. A feature can use another feature's exports (the pipeline opens the deal form). Code moves into `ui/` or `lib/` once a second feature needs it.
 - **API paths stay flat** (`/api/deals`, and later `/api/invoices`). They don't mirror the folders.
 - **Server data:** after any change, every query refreshes, except the record that was just deleted.
-- **The one command** is `scripts/dev.mjs`, written with Node's built-ins only, because it runs before `npm install`. `scripts/check.mjs` runs the checks in N9. `lefthook.yml` and `.claude/hooks/` hold the hooks in N10. The commands are npm scripts in the root `package.json`, so they work the same on Mac, Linux and Windows.
+- **The one command** is `scripts/dev.mjs`, written with Node's built-ins only, because it runs before `npm install`. `scripts/check.mjs` runs the checks in N9. `lefthook.yml` and `.claude/hooks/` hold the hooks in N10, and `.github/workflows/ci.yml` is the CI in N11. The commands are npm scripts in the root `package.json`, so they work the same on Mac, Linux and Windows.
 
 ## 4. Design
 
