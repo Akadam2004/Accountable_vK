@@ -129,7 +129,17 @@ export type ApiDeal = {
   furthest_stage: string;
 };
 
-export type ApiActivity = { id: number; follow_up_date: string | null; done: boolean };
+export type ApiActivity = {
+  id: number;
+  type: string;
+  description: string;
+  follow_up_date: string | null;
+  done: boolean;
+  contact_id: number | null;
+  contact_name: string | null;
+  deal_id: number | null;
+  deal_name: string | null;
+};
 
 /** The first day of the earliest of the last 12 months. */
 export function windowStart(today = isoDate()): string {

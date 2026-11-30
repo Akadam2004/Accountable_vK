@@ -244,15 +244,23 @@ test("when Mark done can't be saved, the follow-up stays unticked and a message 
 });
 
 test("recent activity shows the 10 newest, each linking to its record", async ({ page }) => {
+  // Worked out from the API, because which entries are newest depends on the day the
+  // sample data is seeded: before the 27th, the newest won deal closes today.
+  const newest = (await api(page).get<ApiActivity[]>("/activities")).slice(0, 10);
+  expect(newest.map((a) => a.type)).toContain("stage_change");
   await page.goto("/");
   const items = page.getByTestId("recent-item");
   await expect(items).toHaveCount(10);
-  for (const item of await items.all()) {
-    await expect(item.getByRole("link")).toHaveAttribute("href", /^\/(deals|contacts)\/\d+$/);
+  for (const [i, activity] of newest.entries()) {
+    const record = activity.deal_id
+      ? `/deals/${activity.deal_id}`
+      : `/contacts/${activity.contact_id}`;
+    await expect(items.nth(i)).toContainText(activity.description);
+    await expect(items.nth(i).getByRole("link")).toHaveAttribute("href", record);
   }
-  await expect(items.first()).toContainText("Moved from Proposal to Negotiation");
   await items.first().getByRole("link").click();
-  await expect(page.getByRole("heading", { level: 1, name: "Compliance module" })).toBeVisible();
+  const title = newest[0].deal_name ?? newest[0].contact_name!;
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 });
 
 test("Log activity on the dashboard adds a follow-up", async ({ page }) => {
