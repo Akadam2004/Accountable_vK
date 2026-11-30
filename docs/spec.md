@@ -167,6 +167,14 @@ Whenever a deal's stage changes, whether by drag or in the edit form:
 - **N7 Errors:** the browser console has no errors or warnings in normal use.
 - **N8 Tests:** `npm test` runs the backend tests (pytest) and the frontend unit tests (Vitest), each failing below 80% coverage, then the end-to-end tests in Google Chrome (Playwright), stopping at the first suite that fails. The tests use a database of their own and start their own API and web app on ports 8001 and 5174, so they work while `npm run dev` is running. A stray `test.only` or `it.only` fails the run.
 - **N9 Checks:** `npm run check` runs Prettier, ESLint (the recommended TypeScript, React Hooks and accessibility rules), ruff format, ruff check, tsc, ty and gitleaks, then everything `npm test` runs. It runs them all even after one fails, ends with a summary, and fails if any of them failed. No function has a cyclomatic complexity over 15. gitleaks scans every commit on every branch and the files on disk, allowing only the git-ignored `.env`. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting.
+- **N10 Hooks:** a git pre-commit hook, run by lefthook and set up by `npm install`:
+  - It formats the staged files with Prettier and ruff format, and stages the result.
+  - It runs ESLint and ruff check on the staged files, tsc and ty across the frontend and backend, and gitleaks on the staged changes. gitleaks allows nothing here, not even `.env`, since a staged `.env` would be committed.
+  - It leaves out the tests so that it stays quick, and runs every job even after one fails.
+
+  Claude Code has two hooks of its own:
+  - When it finishes a turn, it runs `npm run check:quick`. If that fails, Claude is sent the failed checks' output and kept working, once a turn.
+  - It can't edit `.env`, either with its file tools or with any shell command that names `.env`.
 
 ### 2.6 Sample data
 
@@ -222,7 +230,7 @@ The code is grouped by business area, not by technical layer, so each area can g
 - **Frontend** (`frontend/src/`): `app/` is the shell and routes, `ui/` the brand components used across screens, `lib/` the shared code that isn't visual, `styles/` the tokens, fonts and base styles, and `features/<area>/` everything for one area: its pages, forms, components, API hooks and logic. A feature can use another feature's exports (the pipeline opens the deal form). Code moves into `ui/` or `lib/` once a second feature needs it.
 - **API paths stay flat** (`/api/deals`, and later `/api/invoices`). They don't mirror the folders.
 - **Server data:** after any change, every query refreshes, except the record that was just deleted.
-- **The one command** is `scripts/dev.mjs`, written with Node's built-ins only, because it runs before `npm install`. `scripts/check.mjs` runs the checks in N9. The commands are npm scripts in the root `package.json`, so they work the same on Mac, Linux and Windows.
+- **The one command** is `scripts/dev.mjs`, written with Node's built-ins only, because it runs before `npm install`. `scripts/check.mjs` runs the checks in N9. `lefthook.yml` and `.claude/hooks/` hold the hooks in N10. The commands are npm scripts in the root `package.json`, so they work the same on Mac, Linux and Windows.
 
 ## 4. Design
 

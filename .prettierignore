@@ -3,5 +3,5 @@
 docs/
 # Written by npm and by Claude Code in their own layout.
 package-lock.json
-.claude/
+.claude/*.json
 .mcp.json

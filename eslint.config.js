@@ -22,7 +22,7 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["e2e/**", "scripts/**", "*.{js,ts}", "frontend/*.ts"],
+    files: ["e2e/**", "scripts/**", ".claude/hooks/**", "*.{js,ts}", "frontend/*.ts"],
     languageOptions: { globals: globals.node },
   },
   {

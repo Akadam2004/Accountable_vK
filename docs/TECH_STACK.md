@@ -41,6 +41,8 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run format` fixes the formatting
 - `npm run seed` resets the database to the sample data
 
+`npm install` also sets up a git pre-commit hook with lefthook (`lefthook.yml`), which formats the staged files and checks lint, types and gitleaks.
+
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
 Testing will cover:

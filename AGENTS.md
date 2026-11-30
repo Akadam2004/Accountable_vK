@@ -31,6 +31,12 @@ Run `npm run check` before you call a piece of work done, and fix what fails unt
 
 `npm run check:quick` runs the same checks without the end-to-end tests, for checking as you go. `npm run format` fixes the formatting.
 
+Hooks back this up:
+
+- In Claude Code, finishing a turn runs `npm run check:quick` (`.claude/hooks/check-on-stop.mjs`), and you're sent anything that fails. Fix it and run the check again yourself, because the hook blocks only once a turn.
+- In Claude Code, you can't edit `.env` (`.claude/hooks/protect-env.mjs`). Shell commands that name it are blocked too. Ask the person to change it.
+- A git pre-commit hook (`lefthook.yml`, set up by `npm install`) formats the staged files, then checks lint, types and gitleaks. Don't skip it with `--no-verify`.
+
 `npm test` runs the three test suites in turn, stopping at the first that fails:
 
 1. `npm run test:backend`: pytest, in `backend/tests/`, with coverage

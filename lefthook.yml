@@ -1,0 +1,50 @@
+# Git hooks, run by lefthook. npm install sets them up.
+#
+# pre-commit formats the staged files and stages the result, then checks lint, types and
+# secrets. It leaves out the tests so that it stays quick: npm run check runs everything.
+# Every job runs even after one fails, so one commit attempt shows every problem.
+glob_matcher: doublestar
+
+pre-commit:
+  jobs:
+    - name: format
+      group:
+        parallel: true
+        jobs:
+          - name: prettier
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: "backend/**/*.py"
+            run: uv run ruff format {staged_files}
+            stage_fixed: true
+
+    - name: lint
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: "**/*.{js,mjs,cjs,jsx,ts,tsx}"
+            run: npx eslint --max-warnings=0 --no-warn-ignored {staged_files}
+          - name: ruff check
+            glob: "backend/**/*.py"
+            run: uv run ruff check {staged_files}
+
+    # Types are checked across the whole frontend and backend, since a change in one file can
+    # break another.
+    - name: types
+      group:
+        parallel: true
+        jobs:
+          - name: tsc
+            run: npx tsc -p frontend
+          - name: ty
+            run: uv run ty check backend
+
+    # The staged changes, with no allowance for .env: a staged .env would be committed.
+    - name: gitleaks
+      run: >-
+        command -v gitleaks >/dev/null 2>&1 || {
+        echo "gitleaks isn't installed: brew install gitleaks (Mac) or winget install -e --id Gitleaks.Gitleaks (Windows).";
+        exit 1; };
+        gitleaks git --pre-commit --staged --redact --verbose --no-banner
