@@ -4,7 +4,7 @@ This file describes Accountable as it is today: the problem it solves, what it d
 
 The look follows the `brand` skill and section 4. The stack is in `docs/TECH_STACK.md`.
 
-Each requirement has an ID. The decisions are **C1** to **C13**. The other requirements carry a bold tag such as **2.1c**, **D1**, **T2**, **R3**, **P4**, **N5** or **A6**. Sections that hold one requirement or a design (2.6, 3.1, 3.2, 3.4 and 4.1 to 4.7) use their section number. Code, tests and past plans cite these IDs, so they aren't reused or renumbered. A new requirement takes the next free ID in its section.
+Each requirement has an ID. The decisions are **C1** to **C16**. The other requirements carry a bold tag such as **2.1c**, **D1**, **T2**, **R3**, **P4**, **N5**, **M2** or **A6**. Sections that hold one requirement or a design (2.6, 3.1, 3.2, 3.4, 3.5 and 4.1 to 4.7) use their section number. Code, tests and past plans cite these IDs, so they aren't reused or renumbered. A new requirement takes the next free ID in its section.
 
 ## Problem
 
@@ -38,8 +38,8 @@ Accountable is a business management system: a sales CRM that will grow into a f
 These decisions shape the requirements below, each with its reason. The technical ones are also in `docs/TECH_STACK.md`.
 
 - **C1. The fonts are bundled.** The brand fonts come from Google Fonts, but Accountable works offline (N3). So they ship with the app through the `@fontsource` packages (Instrument Sans, Instrument Serif and JetBrains Mono), and nothing is fetched at runtime.
-- **C2. Text uses darker shades of the brand colours.** Several brand colours fail WCAG AA contrast. White text on Cerulean is 3.96:1 and on Raspberry 3.62:1, below the 4.5:1 that normal text needs, and Sea Green (1.89:1) and Marigold on white fail the 3:1 that thin chart lines and icons need. So the full brand colours are kept for fills (bars, areas, badges and card accents), and text, thin lines and icons use the darker text shades in 4.2. Badges and buttons with white text use the darker `--cerulean-text` and `--raspberry-text` as their fill, because at badge and button sizes white text needs 4.5:1 too (large text means 18.66px bold or 24px).
-- **C3. Six stages share five brand colours.** The brand gives five colours in a fixed order, the pipeline has six stages, and Raspberry means "alert". So the open stages take the brand order (New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean), Won is Midnight, Lost is a neutral grey, and Raspberry is kept only for late, overdue and delete.
+- **C2. Text uses darker shades of the brand colours.** Several brand colours fail WCAG AA contrast. White text on Cerulean is 3.96:1 and on Raspberry 3.62:1, below the 4.5:1 that normal text needs, and Sea Green (1.89:1) and Marigold on white fail the 3:1 that thin chart lines and icons need. So the full brand colours are kept for fills (bars, areas, badges and card accents), and text, thin lines and icons use the darker text shades in 4.2. Badges and buttons with white text use the same darker shades, as `--cerulean-strong` and `--raspberry-strong`, for their fill, because at badge and button sizes white text needs 4.5:1 too (large text means 18.66px bold or 24px). Dark mode meets the same rules, with its own text shades (C14).
+- **C3. Six stages share five brand colours.** The brand gives five colours in a fixed order, the pipeline has six stages, and Raspberry means "alert". So the open stages take the brand order (New Sea Green, Qualified Marigold, Proposal Coral, Negotiation Cerulean), Won is Midnight (Sea Mist in dark mode, C14), Lost is a neutral grey, and Raspberry is kept only for late, overdue and delete.
 - **C4. Each deal remembers the furthest stage it reached.** The funnel shows how much value reaches each stage, lost deals included, which needs each deal's history. So each deal stores a `furthest_stage` (the highest open stage, or Won, it has ever been at), updated on every stage change. The funnel counts deals created in the last 12 months.
 - **C5. Stage changes are system activities.** The "Moved from Proposal to Negotiation" entries appear by themselves. They are activities of a fourth, system type, `stage_change`, linked only to the deal. They can't be edited or deleted on their own, and they go when the deal is deleted.
 - **C6. In the edit form, the probability saved is the one kept.** When the stage is changed in the edit form, the probability field updates to the new stage's usual value as soon as the stage is picked, and it can be typed over before saving. What's saved is kept, and a probability set by hand stays until the stage changes again.
@@ -50,16 +50,19 @@ These decisions shape the requirements below, each with its reason. The technica
 - **C11. The pipeline takes the full width.** Six 260px columns don't fit a laptop screen: at 1440px wide, Won and Lost would fall off the right edge. So on the pipeline page the sidebar shrinks to an icon rail and the columns stretch to fill the width, with Won and Lost a little narrower (P1).
 - **C12. The sample data is big enough for monthly charts.** With a handful of closed deals, most months would have 0 or 1 of each. So there are 60 deals: 18 open, 24 won and 18 lost, spread over the 12 months (2.6).
 - **C13. Colour never identifies a stage on its own.** Coral and Marigold are hard to tell apart, and those two stages sit side by side; the lighter brand colours are faint on white. So every mark in a stage colour also carries the stage's name, as a label, a pill or a key beside it.
+- **C14. Dark mode changes the surfaces and keeps the fills.** The brand sets the dark surfaces (a `#04232E` page, black panels and cards, Sea Mist ink) and says to lighten the text shades on dark backgrounds. So in dark mode the surfaces, ink, lines, text shades and tints change, and the full brand colours used as fills stay as they are, with the same text on them: each fill keeps its contrast with its own text, and all of them stand out on black. Won is the exception. Midnight is nearly invisible on black (1.7:1), so in dark mode Won is Sea Mist with Midnight text, since Sea Mist is the brand's ink on dark backgrounds as Midnight is on light ones.
+- **C15. The mode is remembered in the browser.** It's a preference for one screen, not business data, so it's kept in the browser's local storage rather than the database. That needs no API, and the page can set the mode before it first draws, so dark mode never flashes light on a reload. Another browser, or cleared site data, starts in light mode.
+- **C16. What floats over a panel is lifted in dark mode.** Panels are black in dark mode, and a shadow doesn't show on black, so a tooltip over a chart, or a dialog over the dimmed page, would have no visible edge. So dialogs, the form side panel, tooltips, menus and popovers sit on `--raised`, which is white in light mode, like the panels, and a little lighter than black in dark mode.
 
 ## 1. Scope
 
-Accountable runs for one person on their own computer, with no internet connection, on Mac, Linux and Windows. It's in light mode, for a desktop or laptop screen 1280px wide or more. It has the five sections, the four kinds of record, sample data, one command to start it and one to reset it.
+Accountable runs for one person on their own computer, with no internet connection, on Mac, Linux and Windows. It has a light mode, the default, and a dark mode, for a desktop or laptop screen 1280px wide or more. It has the five sections, the four kinds of record, sample data, one command to start it and one to reset it.
 
 **Not in Accountable yet:**
 
 - Sign-in, user accounts, several people sharing the same data, or a record of who did what
 - Reaching Accountable from anywhere but the computer it runs on
-- Dark mode
+- Following the device's own light or dark setting
 - A layout for phones
 - AI features
 - Email, calendar or phone integrations
@@ -185,6 +188,14 @@ Whenever a deal's stage changes, whether by drag or in the edit form:
 
 20 organizations across at least 6 industries; 40 contacts, roughly a third at each status, most with an organization; 60 deals: 18 open across every open stage, 24 won and 18 lost spread over the past 12 months so that every month has some of each, several open deals expected to close in the next three months and 3 running late; and 80 notes, calls and emails, plus the stage changes that match each deal's history, with about 5 follow-ups due in the next week and 4 overdue. Names, companies and amounts read as real business data, ranging from $2,000 to $150,000. The records come from the mockup's data (`docs/mockups/shared/data.js`), so the app's figures match the mockup's, and every date is relative to the moment the seed runs (C9).
 
+### 2.7 Light and dark mode
+
+- **M1** Light mode is the default. The mode toggle at the far right of every page's header row (4.5) switches between light and dark at once, with no reload, and keyboard focus stays on the toggle.
+- **M2** Every section follows the mode, and so does everything over it: charts and their tooltips, dialogs, the form side panel, menus, popovers and toasts.
+- **M3** The choice is remembered in this browser (C15), so a reload, or a new tab, opens in the same mode with no flash of the other one. If the browser won't store it, the toggle still works until the page is closed, with nothing in the console (N7).
+- **M4** Only colours change between the modes. The layout, sizes, words and behaviour are the same, and dark mode meets the same contrast rules as light mode (C2, 4.2).
+- **M5** Accountable ignores the device's own light or dark setting, and starts in light mode until the toggle is used.
+
 ## 3. Technical design
 
 ### 3.1 Libraries
@@ -232,10 +243,16 @@ JSON under `/api`. Lists return everything, since the data is small; tables sear
 The code is grouped by business area, not by technical layer, so each area can grow, and new ones can be added, without touching the others.
 
 - **Backend** (`backend/`): the shared plumbing (the app, settings, database, clock, errors and sample data) at the top, and the CRM in `backend/crm/`: one module per record (`organizations`, `contacts`, `deals`, `activities`), plus `stages` (the stage rules in 2.2, with no database), `dashboard` and `fields` (the field types the records share). Each record's module holds its Pydantic models, its queries and its routes, in that order. Queries are plain functions that take a connection, so the seed or a later area can call them without going through HTTP. A later area, such as the ERP, gets its own package beside `crm/`.
-- **Frontend** (`frontend/src/`): `app/` is the shell and routes, `ui/` the brand components used across screens, `lib/` the shared code that isn't visual, `styles/` the tokens, fonts and base styles, and `features/<area>/` everything for one area: its pages, forms, components, API hooks and logic. A feature can use another feature's exports (the pipeline opens the deal form). Code moves into `ui/` or `lib/` once a second feature needs it.
+- **Frontend** (`frontend/src/`): `app/` is the shell and routes, `ui/` the brand components used across screens, `lib/` the shared code that isn't visual, `styles/` the colour tokens for both modes (3.5), the fonts and the base styles, and `features/<area>/` everything for one area: its pages, forms, components, API hooks and logic. A feature can use another feature's exports (the pipeline opens the deal form). Code moves into `ui/` or `lib/` once a second feature needs it.
 - **API paths stay flat** (`/api/deals`, and later `/api/invoices`). They don't mirror the folders.
 - **Server data:** after any change, every query refreshes, except the record that was just deleted.
 - **The one command** is `scripts/dev.mjs`, written with Node's built-ins only, because it runs before `npm install`. `scripts/check.mjs` runs the checks in N9. `lefthook.yml` and `.claude/hooks/` hold the hooks in N10, and `.github/workflows/ci.yml` is the CI in N11. The commands are npm scripts in the root `package.json`, so they work the same on Mac, Linux and Windows.
+
+### 3.5 Colour mode
+
+The mode is one attribute on the page's root element: `data-theme="dark"` in dark mode, and none in light mode. `frontend/src/styles/tokens.css` defines every colour token in 4.2 twice, the light values on `:root` and the dark values under `:root[data-theme="dark"]`. Nothing else in the code names a colour. Components, stage colours, charts and the logo all use the tokens, and the translucent colours (hovers, the pipeline's drop ring and drag placeholder, the toast buttons and the chart hover band) are mixed from them with CSS `color-mix()`. So switching mode changes one attribute, and every screen follows it.
+
+The choice is kept in local storage under `accountable-theme`, as `light` or `dark`. A short inline script at the top of `frontend/index.html` reads it and sets the attribute before the page draws (M3), and the toggle sets both. Any other value, or storage that can't be read or written, means light mode.
 
 ## 4. Design
 
@@ -243,32 +260,51 @@ The design is option B in `docs/mockups/` (`option-b-dashboard.html` and `option
 
 ### 4.1 Principles
 
-Calm and quick to read. White panels on a pale page, Midnight ink, and colour used for meaning (stages, late, money won), not decoration. Numbers line up and are easy to compare. Every screen answers one question first: the dashboard "how are sales going", a table "where is it", a record "what's happening with it", the pipeline "what's moving".
+Calm and quick to read. White panels on a pale page with Midnight ink, or in dark mode black panels on a dark teal page with Sea Mist ink, and colour used for meaning (stages, late, money won), not decoration. Numbers line up and are easy to compare. Every screen answers one question first: the dashboard "how are sales going", a table "where is it", a record "what's happening with it", the pipeline "what's moving".
 
 ### 4.2 Colour tokens
 
-| Token | Value | Use |
-|---|---|---|
-| `--page` | `#F0F4F5` | Page background |
-| `--panel` | `#FFFFFF` | Panels, cards, tables, dialogs |
-| `--ink` | `#073B4C` Midnight | Text, headings, Won stage |
-| `--ink-muted` | `#4F6E79` | Secondary text, column headings, axis labels |
-| `--line` | `#E1E8EA` | Table row dividers and chart gridlines only (panels have no outline) |
-| `--sea-green` | `#06D6A0` | Primary fills: main button, New stage, won revenue |
-| `--sea-green-text` | `#037A5C` | Sea Green text, links, thin lines |
-| `--marigold` | `#FFC145` | Qualified stage fills |
-| `--marigold-text` | `#8A5D00` | Marigold text and thin lines |
-| `--coral` | `#F78C6B` | Proposal stage fills |
-| `--coral-text` | `#B04A2C` | Coral text and thin lines |
-| `--cerulean` | `#118AB2` | Negotiation stage, information |
-| `--cerulean-text` | `#0E7396` | Cerulean text, focus ring |
-| `--raspberry` | `#EF476F` | Late, overdue and delete fills |
-| `--raspberry-text` | `#C42A50` | Late and overdue text, form errors |
-| `--lost` | `#9DB0B6` | Lost stage |
-| `--strip` | `#E6ECEE` | Pipeline columns, avatar circles |
-| Stage tints | New `#CDF7EC`, Qualified `#FFEFCC`, Proposal `#FDE2D9`, Negotiation `#CFE8F0` | The funnel's bands between stages |
+Every colour is a token with a value for each mode (3.5). The full brand colours used as fills keep their value in dark mode; the surfaces, ink, lines, text shades and tints change (C14).
 
-Buttons and badges on Sea Green, Marigold and Coral use Midnight text. On Midnight (the Won pill) they use white text. White text on Cerulean or Raspberry passes AA only as large text (18.66px bold or 24px), so badges and buttons with white text use the darker `--cerulean-text` and `--raspberry-text` as their fill: the Negotiation pill, the Lead badge, the Late badge and the delete button (C2). Gradients appear only as a faint fill under the revenue line. A stage colour never appears without the stage's name beside it (C13).
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--page` | `#F0F4F5` | `#04232E` | Page background, sidebar |
+| `--panel` | `#FFFFFF` | `#000000` | Panels, cards, tables, fields |
+| `--raised` | `#FFFFFF` | `#0B2A35` | Dialogs, the form side panel, tooltips, menus and popovers (C16) |
+| `--strip` | `#E6ECEE` | `#0A3341` | Pipeline columns, avatar circles |
+| `--hover` | `#F7FAFA` | `#0B1D23` | Hovered table rows, closed-deal rows and secondary buttons |
+| `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | Text, headings |
+| `--ink-muted` | `#4F6E79` | `#8FA8B0` | Secondary text, column headings, axis labels |
+| `--line` | `#E1E8EA` | `#1C3640` | Table row dividers and chart gridlines only (panels have no outline) |
+| `--field-line` | `#C5D2D6` | `#3C5A65` | Field outlines |
+| `--midnight` | `#073B4C` | `#073B4C` | Text on the bright fills (Sea Green, Marigold, Coral, Lost, and Won in dark mode), and the logo's mark |
+| `--on-strong` | `#FFFFFF` | `#FFFFFF` | Text on `--cerulean-strong` and `--raspberry-strong` |
+| `--sea-green` | `#06D6A0` | `#06D6A0` | Primary fills: main button, New stage, won revenue, the logo's tile |
+| `--sea-green-text` | `#037A5C` | `#2EE8B6` | Sea Green text, links, thin lines |
+| `--marigold` | `#FFC145` | `#FFC145` | Qualified stage fills |
+| `--marigold-text` | `#8A5D00` | `#FFD27A` | Marigold text and thin lines |
+| `--coral` | `#F78C6B` | `#F78C6B` | Proposal stage fills |
+| `--coral-text` | `#B04A2C` | `#FF9B7A` | Coral text and thin lines |
+| `--cerulean` | `#118AB2` | `#118AB2` | Negotiation stage, information |
+| `--cerulean-text` | `#0E7396` | `#4CC0E6` | Cerulean text, focus ring |
+| `--cerulean-strong` | `#0E7396` | `#0E7396` | Fills under white text: the Negotiation pill, the Lead badge |
+| `--raspberry` | `#EF476F` | `#EF476F` | Late, overdue and delete fills |
+| `--raspberry-text` | `#C42A50` | `#FF7090` | Late and overdue text, form errors |
+| `--raspberry-strong` | `#C42A50` | `#C42A50` | Fills under white text: the Late badge, the delete button, the error toast |
+| `--raspberry-tint` | `#FBE4EA` | `#351018` | The form's error box |
+| `--won` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | Won stage |
+| `--on-won` | `#FFFFFF` | `#073B4C` | Text on the Won pill |
+| `--lost` | `#9DB0B6` | `#9DB0B6` | Lost stage |
+| `--lost-text` | `#4F6E79` | `#8FA8B0` | Lost text |
+| `--inverse` | `#073B4C` | `#CDD8DB` | Toasts |
+| `--on-inverse` | `#FFFFFF` | `#073B4C` | Toast text |
+| `--overlay` | Midnight at 28% | Black at 60% | The backdrop behind dialogs and the side panel |
+| `--shadow`, `--shadow-pop`, `--shadow-lift` | Midnight at 6%, 16% and 18% | Black at 40%, 50% and 60% | Panels and cards, popovers, dragged cards and toasts |
+| Stage tints | New `#CDF7EC`, Qualified `#FFEFCC`, Proposal `#FDE2D9`, Negotiation `#CFE8F0` | New `#012F23`, Qualified `#382A0F`, Proposal `#361F18`, Negotiation `#041E27` (each stage colour at 22% over black) | The funnel's bands between stages |
+
+Buttons and badges on Sea Green, Marigold, Coral and Lost use Midnight text in both modes. The Won pill is Midnight with white text in light mode, and Sea Mist with Midnight text in dark mode (C14). White text on Cerulean or Raspberry passes AA only as large text (18.66px bold or 24px), so badges and buttons with white text use the darker `--cerulean-strong` and `--raspberry-strong` as their fill, in both modes: the Negotiation pill, the Lead badge, the Late badge, the delete button and the error toast (C2). Gradients appear only as a faint fill under the revenue line. A stage colour never appears without the stage's name beside it (C13).
+
+In dark mode every text token passes 4.5:1 on each surface it sits on (`--page`, `--panel`, `--raised`, `--strip`, `--hover`, `--raspberry-tint` and the tints); the lowest is `--raspberry-text` on `--strip`, at 5.1:1. The focus ring, and the chart lines in text shades, pass 3:1 on the same surfaces.
 
 ### 4.3 Type
 
@@ -288,26 +324,27 @@ Money shows with its currency as `$48,500` in full in tables, forms and the dash
 
 ### 4.4 Layout
 
-- A fixed sidebar 232px wide on the page background: the Accountable logo and wordmark, then Dashboard, Organizations, Contacts, Deals and Pipeline, each with a Lucide icon, and today's date at the bottom. The current section has a white pill with `--sea-green-text` text.
+- A fixed sidebar 232px wide on the page background: the Accountable logo and wordmark, then Dashboard, Organizations, Contacts, Deals and Pipeline, each with a Lucide icon, and today's date at the bottom. The current section has a `--panel` pill (white, or black in dark mode) with `--sea-green-text` text.
 - On the pipeline page the sidebar is a 72px icon rail: the logo and the five icons, each with its name as a tooltip and as its accessible label.
 - The content area has 32px padding and a maximum width of 1440px, except the pipeline, which uses the full width with 24px padding.
 - The dashboard sits on a 12-column grid with 16px gaps.
-- Each page starts with a header row: title on the left, the primary action ("Add deal") on the right.
-- Panels have 12px rounded corners, 24px padding, no outline, and a very soft shadow (`0 1px 2px rgba(7,59,76,.06)`). Spacing follows a 4px grid.
+- Each page starts with a header row: title on the left, the primary action ("Add deal") on the right, and the mode toggle (4.5) at the far right. Every page has it, including record pages, the pipeline and "Page not found".
+- Panels have 12px rounded corners, 24px padding, no outline, and a very soft shadow (`--shadow`: `0 1px 2px` in Midnight at 6%, or black at 40% in dark mode). Spacing follows a 4px grid.
 - Any other address shows "Page not found" with a link to the dashboard.
 
 ### 4.5 Components
 
-- **Buttons:** primary is Sea Green with Midnight text; secondary is white with Midnight text; destructive is `--raspberry-text` with white text and only appears in delete dialogs. All are 36px high with 8px corners.
+- **Buttons:** primary is Sea Green with Midnight text; secondary is `--panel` with `--ink` text; destructive is `--raspberry-strong` with white text and only appears in delete dialogs. All are 36px high with 8px corners.
+- **Mode toggle:** an icon button at the far right of every page's header row. In light mode it shows a moon and is named "Switch to dark mode"; in dark mode a sun, named "Switch to light mode". The name is also its tooltip. It's 36px square with 8px corners and an `--ink-muted` icon, with no fill until it's hovered, like the row actions.
 - **Stage badge:** a pill in the stage colour with its name, used in tables, record pages, the deals list and the pipeline column headers.
-- **Status badge:** Lead in `--cerulean-text`, Qualified in Marigold, Customer in Sea Green.
-- **Late badge:** "Late" on `--raspberry-text` with white bold text, plus the date in `--raspberry-text`.
-- **Tables:** white panel, 44px rows, row dividers in `--line`, a sort arrow next to the sorted heading, numbers right-aligned in JetBrains Mono. Row actions (Edit, Delete) are icon buttons with labels for screen readers, always visible but quiet until the row is hovered or focused.
+- **Status badge:** Lead in `--cerulean-strong`, Qualified in Marigold, Customer in Sea Green.
+- **Late badge:** "Late" on `--raspberry-strong` with white bold text, plus the date in `--raspberry-text`.
+- **Tables:** a panel, 44px rows, row dividers in `--line`, a sort arrow next to the sorted heading, numbers right-aligned in JetBrains Mono. Row actions (Edit, Delete) are icon buttons with labels for screen readers, always visible but quiet until the row is hovered or focused.
 - **Search:** a field with a search icon at the top left of each table, placeholder "Search deals".
-- **Forms:** open in a side panel 480px wide from the right, so the table stays in view. Labels sit above fields; required fields are marked "Required" next to the label rather than with an asterisk. Save is the primary button; Cancel and Escape close it. Errors appear under the field in `--raspberry-text`.
-- **Delete dialog:** centred, title "Delete Northwind Ltd?", the plain-English consequences from 2.3, and the buttons "Cancel" and "Delete organization". Focus starts on Cancel.
-- **Toasts:** bottom right, for "Deal saved", "Contact deleted" and for failures ("Couldn't save the move. The deal is back where it was."). A toast can carry one action, such as the Undo after Mark done (D9).
-- **Tooltips:** open on hover and on keyboard focus. A short amount, a date or a pipeline strip part that has one is a button, so it can be reached with Tab, styled to look like the text it holds.
+- **Forms:** open in a side panel 480px wide from the right, on `--raised`, so the table stays in view. Labels sit above fields; required fields are marked "Required" next to the label rather than with an asterisk. Save is the primary button; Cancel and Escape close it. Errors appear under the field in `--raspberry-text`.
+- **Delete dialog:** centred, on `--raised`, title "Delete Northwind Ltd?", the plain-English consequences from 2.3, and the buttons "Cancel" and "Delete organization". Focus starts on Cancel.
+- **Toasts:** bottom right, on `--inverse` (Midnight, or Sea Mist in dark mode) with `--on-inverse` text, and failures on `--raspberry-strong` with white text. They're used for "Deal saved", "Contact deleted" and for failures ("Couldn't save the move. The deal is back where it was."). A toast can carry one action, such as the Undo after Mark done (D9).
+- **Tooltips:** small `--raised` panels that open on hover and on keyboard focus. A short amount, a date or a pipeline strip part that has one is a button, so it can be reached with Tab, styled to look like the text it holds.
 - **Focus:** a 2px `--cerulean-text` ring with 2px offset on every focusable element.
 - **Empty states:** one plain line and the add action, for example "No contacts match 'zeta'." or "No activity yet. Log a call, email or note."
 
@@ -317,8 +354,8 @@ Money shows with its currency as `$48,500` in full in tables, forms and the dash
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│ Dashboard                                       All amounts in US    │
-│ Good morning. Here's where sales stand. (Serif)  dollars             │
+│ Dashboard                             All amounts in US dollars  [☾] │
+│ Good morning. Here's where sales stand. (Serif)                      │
 ├─────────────────────────────────────────────┬────────────────────────┤
 │ Revenue won in the last 12 months  Won this │ Follow-ups  [4 overdue]│
 │ $664,000  (hero)                   month    │ Overdue                │
@@ -339,7 +376,7 @@ Money shows with its currency as `$48,500` in full in tables, forms and the dash
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-Chart details: gridlines in `--line`, axis labels in `--ink-muted` 12px, tooltips as small white panels with the full amount, no legend where a direct label will do. The running-total line is drawn in `--sea-green-text` at 2px so it passes contrast, with a point per month and the latest total labelled, over a Sea Green area at 15% opacity. The pipeline strip's parts are 2px apart; parts wide enough carry their value inside, and every part has a tooltip. The funnel's bars are in the stage colours (Won in Midnight), joined by bands in the earlier stage's tint, with the share that carried on written on each band and the value and deal count under each bar. The closed-deals chart uses Sea Green for won and `--lost` for lost, with a legend that says which side is which.
+Chart details: every chart colour is a token, so the charts follow the mode. Gridlines in `--line`, axis labels in `--ink-muted` 12px, tooltips as small `--raised` panels with the full amount, no legend where a direct label will do. The running-total line is drawn in `--sea-green-text` at 2px so it passes contrast, with a point per month and the latest total labelled, over a Sea Green area at 15% opacity. The pipeline strip's parts are 2px apart; parts wide enough carry their value inside, and every part has a tooltip. The funnel's bars are in the stage colours (Won in `--won`), joined by bands in the earlier stage's tint, with the share that carried on written on each band and the value and deal count under each bar. The closed-deals chart uses Sea Green for won and `--lost` for lost, with a legend that says which side is which.
 
 **Tables:** header row (title, Add button), a toolbar (search and, on Contacts, the status filter as a segmented control), then the table panel. A count under the table: "40 contacts".
 
@@ -349,7 +386,7 @@ Chart details: gridlines in `--line`, axis labels in `--ink-muted` 12px, tooltip
 
 ```
 ┌──┬─────────────────────────────────────────────────────────────────────┐
-│▣ │ Pipeline     [Open pipeline] [Expected revenue] [Late, 3] [Add deal]│
+│▣ │ Pipeline [Open pipeline] [Expected revenue] [Late, 3] [Add deal] [☾]│
 │  ├──────────┬──────────┬──────────┬───────────┬─────────┬──────────────┤
 │▤ │(New) 6 + │(Qual) 5 +│(Prop) 4 +│(Negot) 3 +│(Won) 24+│(Lost) 18 +   │
 │  │$74K      │$140K     │$165K     │$253K      │$664K    │$412K         │
@@ -364,8 +401,8 @@ Chart details: gridlines in `--line`, axis labels in `--ink-muted` 12px, tooltip
 └──┴──────────┴──────────┴──────────┴───────────┴─────────┴──────────────┘
 ```
 
-Columns sit on `--strip` with 12px gaps, fill the height of the window, and each scrolls on its own. The summary figures are small white panels; the late one has an alert icon and Raspberry text. Cards are white with 8px corners: the name and organization, the Late badge at the top right when late, then the value in JetBrains Mono beside the close date, then the probability, its bar and the expected revenue. Won and Lost rows sit in one white panel per column, divided by `--line`, with long organization names cut short with an ellipsis; long deal names wrap. A dragged card lifts with a stronger shadow, without tilting, and a gap opens where it will land.
+Columns sit on `--strip` with 12px gaps, fill the height of the window, and each scrolls on its own. The summary figures are small panels; the late one has an alert icon and Raspberry text. Cards are `--panel` (white, or black in dark mode) with 8px corners: the name and organization, the Late badge at the top right when late, then the value in JetBrains Mono beside the close date, then the probability, its bar and the expected revenue. Won and Lost rows sit in one panel per column, divided by `--line`, with long organization names cut short with an ellipsis; long deal names wrap. A dragged card lifts with a stronger shadow, without tilting, and a gap opens where it will land.
 
 ### 4.7 Words
 
-Plain business English, short labels, no exclamation marks. Buttons say what they do: "Add contact", "Save deal", "Log activity", "Mark done", "Delete deal". Dates read as "12 Mar 2026" in tables. On the dashboard, follow-up dates read "Today", "Tomorrow" or "In 3 days", and overdue ones "24 Nov, 6 days late". On a timeline they read "Follow up in 3 days", or "Follow-up due 3 days ago" when overdue. Both have the full date in a tooltip. When an activity happened reads "Today, 9:12", "Yesterday, 16:05" or "Fri 27 Nov". Money always carries its `$`.
+Plain business English, short labels, no exclamation marks. Buttons say what they do: "Add contact", "Save deal", "Log activity", "Mark done", "Delete deal", "Switch to dark mode". Dates read as "12 Mar 2026" in tables. On the dashboard, follow-up dates read "Today", "Tomorrow" or "In 3 days", and overdue ones "24 Nov, 6 days late". On a timeline they read "Follow up in 3 days", or "Follow-up due 3 days ago" when overdue. Both have the full date in a tooltip. When an activity happened reads "Today, 9:12", "Yesterday, 16:05" or "Fri 27 Nov". Money always carries its `$`.
