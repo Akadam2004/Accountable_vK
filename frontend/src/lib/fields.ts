@@ -13,6 +13,8 @@ export const MESSAGES = {
   dollars: "Enter a whole number of dollars, 0 or more.",
   percent: "Enter a whole number from 0 to 100.",
   dateRequired: "Date is required.",
+  closedAfterToday: "A won or lost deal can't close after today.",
+  closedNeedsDate: "A won or lost deal needs the day it closed.",
 } as const;
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;

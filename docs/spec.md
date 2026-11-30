@@ -52,6 +52,7 @@ Field rules:
 - **2.1d** Industry is free text, with the industries already in use offered as suggestions.
 - **2.1e** A new deal's probability is the usual one for its stage: New 10%, Qualified 25%, Proposal 50%, Negotiation 75%, Won 100%, Lost 0%.
 - **2.1f** Activities logged from a contact page start linked to that contact, and from a deal page to that deal and its main contact. Either link can be changed or cleared, as long as one remains.
+- **2.1g** A won or lost deal's close date is the day it closed, so it's required and can't be after today: "A won or lost deal needs the day it closed." and "A won or lost deal can't close after today." A deal created at Won or Lost with no date still gets today (2.2.2). An open deal's expected close date can be blank or any day. (Added at review: a deal saved as won with no date, or "next week", was missing from the dashboard's revenue, with nothing to say why.)
 
 ### 2.2 Stage changes
 

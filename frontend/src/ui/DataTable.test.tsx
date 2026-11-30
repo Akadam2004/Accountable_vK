@@ -97,6 +97,18 @@ describe("DataTable", () => {
     expect(names()).toEqual(["alder & Finch", "Northwind Ltd", "Kestrel Energy"]);
   });
 
+  it("keeps empty values last whichever way a column is sorted", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Table />);
+    const industry = screen.getByRole("button", { name: "Industry" });
+
+    await user.click(industry);
+    expect(names()).toEqual(["alder & Finch", "Northwind Ltd", "Kestrel Energy"]);
+
+    await user.click(industry);
+    expect(names()).toEqual(["Northwind Ltd", "alder & Finch", "Kestrel Energy"]);
+  });
+
   it("links the name to the record", () => {
     renderWithProviders(<Table />);
     expect(screen.getByRole("link", { name: "Northwind Ltd" })).toHaveAttribute("href", "/organizations/1");

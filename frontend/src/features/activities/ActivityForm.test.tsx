@@ -42,6 +42,15 @@ describe("ActivityForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("shows the link error on the first save, even with the description empty too", async () => {
+    const { onSubmit, user } = setup({ contact_id: 7 });
+    await user.selectOptions(screen.getByLabelText("Contact"), "No contact");
+    await user.click(screen.getByRole("button", { name: "Log activity" }));
+    expect(screen.getByLabelText(/^Description/)).toHaveAccessibleDescription("Description is required.");
+    expect(screen.getByLabelText("Contact")).toHaveAccessibleDescription(NEEDS_A_LINK);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("defaults the date to now", () => {
     setup({ contact_id: 7 });
     expect(screen.getByLabelText(/^Date/)).toHaveValue("2026-11-30T14:05");

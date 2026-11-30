@@ -78,6 +78,31 @@ export function moveDeal<T extends BoardDeal>(deals: T[], dealId: number, stage:
   });
 }
 
+/** A move shown on the board and not yet saved, with the board as it was just before it. */
+export type PendingMove<T> = { seq: number; id: number; stage: Stage; index: number; previous: T[] | undefined };
+
+/**
+ * The board once a failed move is undone, while later moves are still being saved: the
+ * board from before the failed move, with each later move made again on top. The later
+ * moves get new "before" boards, so if one of them fails too, undoing it doesn't bring
+ * back the move that already failed.
+ */
+export function undoMove<T extends BoardDeal>(
+  pending: PendingMove<T>[],
+  failedSeq: number,
+  today: string,
+): { deals: T[] | undefined; pending: PendingMove<T>[] } {
+  const at = pending.findIndex((m) => m.seq === failedSeq);
+  if (at < 0) return { deals: undefined, pending };
+  let deals = pending[at].previous;
+  const later = pending.slice(at + 1).map((move) => {
+    const redone = { ...move, previous: deals };
+    if (deals) deals = moveDeal(deals, move.id, move.stage, move.index, today);
+    return redone;
+  });
+  return { deals, pending: [...pending.slice(0, at), ...later] };
+}
+
 export type Totals = { count: number; value: number; expected: number };
 
 /** A column's count, value and expected revenue (summed exactly). */

@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { formatMoney } from "../../lib/money";
 import { OPEN_STAGES, type Stage } from "../../lib/stages";
-import { boardTotals, columnTotals, groupByStage, moveDeal, place, type BoardDeal } from "./pipeline";
+import {
+  boardTotals,
+  columnTotals,
+  groupByStage,
+  moveDeal,
+  place,
+  undoMove,
+  type BoardDeal,
+  type PendingMove,
+} from "./pipeline";
 
 const TODAY = "2026-11-30";
 
@@ -92,6 +101,36 @@ describe("moveDeal", () => {
     const copy = structuredClone(BOARD);
     moveDeal(BOARD, 2, "won", 0, TODAY);
     expect(BOARD).toEqual(copy);
+  });
+});
+
+describe("undoMove", () => {
+  // Two quick moves: deal 1 to Negotiation's top, then deal 3 to Proposal's top.
+  const first: PendingMove<BoardDeal> = { seq: 1, id: 1, stage: "negotiation", index: 0, previous: BOARD };
+  const afterFirst = moveDeal(BOARD, 1, "negotiation", 0, TODAY);
+  const second: PendingMove<BoardDeal> = { seq: 2, id: 3, stage: "proposal", index: 0, previous: afterFirst };
+
+  it("undoes the failed move and keeps the move made after it", () => {
+    const { deals } = undoMove([first, second], 1, TODAY);
+    expect(order(deals!, "negotiation")).toEqual([4, 5]);
+    expect(order(deals!, "proposal")).toEqual([3, 1, 2]);
+  });
+
+  it("gives the later move a new 'before' board, so undoing it too doesn't bring back the first", () => {
+    const { pending } = undoMove([first, second], 1, TODAY);
+    expect(pending.map((m) => m.seq)).toEqual([2]);
+    const { deals } = undoMove(pending, 2, TODAY);
+    expect(deals).toEqual(BOARD);
+  });
+
+  it("undoing the last move gives the board from before it", () => {
+    const { deals, pending } = undoMove([first, second], 2, TODAY);
+    expect(deals).toEqual(afterFirst);
+    expect(pending.map((m) => m.seq)).toEqual([1]);
+  });
+
+  it("does nothing for a move it doesn't know", () => {
+    expect(undoMove([first], 9, TODAY)).toEqual({ deals: undefined, pending: [first] });
   });
 });
 

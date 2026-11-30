@@ -630,6 +630,7 @@ The IDs are the ones in `docs/spec.md`. A new spec requirement needs a row here,
 | 2.1d | Industry suggests the ones already in use | 5 | `OrganizationForm.test`, `organizations.spec` |
 | 2.1e | A new deal takes its stage's probability | 3 | `test_deals_api` |
 | 2.1f | Activities start linked to where they're logged; one link must remain | 5 | `ActivityForm.test`, `activities.spec`, `test_activities_api` |
+| 2.1g | A won or lost deal needs a close date, and can't close after today | 3, 5 (added at review) | `test_deals_api`, `DealForm.test` |
 | 2.2.1 | Probability becomes the new stage's | 2, 3, 6 | `test_stages`, `test_pipeline_api`, `pipeline.spec` |
 | 2.2.2 | Won or Lost sets the close date to today; the form lets you type over it | 2, 3, 5, 6 | `test_stages`, `test_deals_api`, `DealForm.test`, `test_pipeline_api`, `pipeline.spec` |
 | 2.2.3 | `furthest_stage` updated | 2 | `test_stages`, `test_pipeline_api` |

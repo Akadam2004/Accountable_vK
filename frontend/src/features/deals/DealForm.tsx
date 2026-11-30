@@ -14,15 +14,26 @@ import { useContacts } from "../contacts/api";
 import { useOrganizations } from "../organizations/api";
 import { useSaveDeal, type Deal, type DealInput } from "./api";
 
-const schema = z.object({
-  name: fields.name,
-  stage: z.enum(["new", "qualified", "proposal", "negotiation", "won", "lost"]),
-  value: fields.dollars,
-  probability: fields.percent,
-  close_date: fields.optionalDate,
-  organization_id: fields.optionalId,
-  contact_id: fields.optionalId,
-});
+const schema = z
+  .object({
+    name: fields.name,
+    stage: z.enum(["new", "qualified", "proposal", "negotiation", "won", "lost"]),
+    value: fields.dollars,
+    probability: fields.percent,
+    close_date: fields.optionalDate,
+    organization_id: fields.optionalId,
+    contact_id: fields.optionalId,
+  })
+  // "Closed on" is the day it closed, so it's needed and not after today (spec 2.1g).
+  // ISO dates compare as text.
+  .refine((v) => !(isClosed(v.stage) && !v.close_date), {
+    message: fields.MESSAGES.closedNeedsDate,
+    path: ["close_date"],
+  })
+  .refine((v) => !(isClosed(v.stage) && v.close_date !== null && v.close_date > todayISO()), {
+    message: fields.MESSAGES.closedAfterToday,
+    path: ["close_date"],
+  });
 
 type Values = z.input<typeof schema>;
 const FIELDS = ["name", "stage", "value", "probability", "close_date", "organization_id", "contact_id"] as const;

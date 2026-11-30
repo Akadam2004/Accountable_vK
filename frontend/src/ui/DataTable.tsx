@@ -10,7 +10,7 @@ import {
   type SortingFn,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import { IconButton } from "./Button";
 import { EmptyState } from "./EmptyState";
@@ -25,16 +25,24 @@ declare module "@tanstack/react-table" {
   }
 }
 
-/** Case-insensitive, numbers in order, empty values last. */
-const smartSort: SortingFn<unknown> = (a, b, id) => {
-  const x = a.getValue(id);
-  const y = b.getValue(id);
-  const xEmpty = x === null || x === undefined || x === "";
-  const yEmpty = y === null || y === undefined || y === "";
-  if (xEmpty || yEmpty) return xEmpty === yEmpty ? 0 : xEmpty ? 1 : -1;
-  if (typeof x === "number" && typeof y === "number") return x - y;
-  return String(x).localeCompare(String(y), "en", { sensitivity: "base", numeric: true });
-};
+/**
+ * Case-insensitive, numbers in order, empty values last in both directions. The table
+ * reverses the result for a descending sort, so the empty-value answer is reversed first
+ * to cancel that out. TanStack Table builds its columns once, so the direction is read
+ * when sorting rather than baked into the column.
+ */
+function smartSort(isDescending: () => boolean): SortingFn<unknown> {
+  return (a, b, id) => {
+    const emptyLast = isDescending() ? -1 : 1;
+    const x = a.getValue(id);
+    const y = b.getValue(id);
+    const xEmpty = x === null || x === undefined || x === "";
+    const yEmpty = y === null || y === undefined || y === "";
+    if (xEmpty || yEmpty) return xEmpty === yEmpty ? 0 : xEmpty ? emptyLast : -emptyLast;
+    if (typeof x === "number" && typeof y === "number") return x - y;
+    return String(x).localeCompare(String(y), "en", { sensitivity: "base", numeric: true });
+  };
+}
 
 const textSearch: FilterFn<unknown> = (row, columnId, query: string) => {
   const needle = query.trim().toLowerCase();
@@ -88,12 +96,15 @@ export function DataTable<T>({
   compact = false,
 }: DataTableProps<T>) {
   const sorting = useMemo(() => (sort ? [{ id: sort, desc: dir === "desc" }] : []), [sort, dir]);
+  const descending = useRef(dir === "desc");
+  descending.current = dir === "desc";
+  const defaultColumn = useMemo(() => ({ sortingFn: smartSort(() => descending.current) as SortingFn<T> }), []);
   const table = useReactTable<T>({
     data,
     columns,
     getRowId,
     state: { sorting, globalFilter: search },
-    defaultColumn: { sortingFn: smartSort as SortingFn<T> },
+    defaultColumn,
     globalFilterFn: textSearch as FilterFn<T>,
     getColumnCanGlobalFilter: (column) => column.columnDef.meta?.searchable === true,
     getCoreRowModel: getCoreRowModel(),

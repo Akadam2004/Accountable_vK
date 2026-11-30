@@ -74,6 +74,72 @@ def test_a_deal_created_at_won_gets_todays_date(make_deal, fixed_today):
     assert make_deal(stage="won", close_date="2026-10-01")["close_date"] == "2026-10-01"
 
 
+class TestAClosedDealsDate:
+    """Spec 2.1g: a won or lost deal can't close after today."""
+
+    def test_creating_one_closed_after_today_is_refused(self, client, fixed_today):
+        for stage in ("won", "lost"):
+            response = client.post(
+                "/api/deals", json={"name": "Pilot", "stage": stage, "value": 1000, "close_date": "2026-12-01"}
+            )
+            assert response.status_code == 422
+            assert response.json()["errors"] == [
+                {"field": "close_date", "message": "A won or lost deal can't close after today."}
+            ]
+
+    def test_today_and_earlier_are_fine(self, make_deal, fixed_today):
+        assert make_deal(stage="won", close_date="2026-11-30")["close_date"] == "2026-11-30"
+        assert make_deal(stage="lost", close_date="2026-06-01")["close_date"] == "2026-06-01"
+
+    def test_an_open_deal_can_still_expect_to_close_later(self, make_deal, fixed_today):
+        assert make_deal(stage="negotiation", close_date="2027-02-01")["close_date"] == "2027-02-01"
+
+    def test_winning_one_with_a_later_date_is_refused_and_changes_nothing(self, client, make_deal, fixed_today):
+        deal = make_deal(stage="proposal", close_date="2026-12-20")
+        response = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-12-20"})
+        assert response.status_code == 422
+        assert response.json()["detail"] == "A won or lost deal can't close after today."
+        after = client.get(f"/api/deals/{deal['id']}").json()
+        assert after["stage"] == "proposal"
+        assert stage_changes(client, deal["id"]) == []
+
+    def test_moving_a_won_deals_date_later_is_refused(self, client, make_deal, fixed_today):
+        deal = make_deal(stage="won")
+        response = client.patch(f"/api/deals/{deal['id']}", json={"close_date": "2026-12-02"})
+        assert response.status_code == 422
+
+    def test_clearing_a_closed_deals_date_is_refused(self, client, make_deal, fixed_today):
+        for stage in ("won", "lost"):
+            deal = make_deal(stage=stage)
+            response = client.patch(f"/api/deals/{deal['id']}", json={"close_date": None})
+            assert response.status_code == 422
+            assert response.json()["errors"] == [
+                {"field": "close_date", "message": "A won or lost deal needs the day it closed."}
+            ]
+
+    def test_winning_one_with_the_date_cleared_is_refused_and_changes_nothing(self, client, make_deal, fixed_today):
+        deal = make_deal(stage="negotiation")
+        response = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": None})
+        assert response.status_code == 422
+        assert client.get(f"/api/deals/{deal['id']}").json()["stage"] == "negotiation"
+        assert stage_changes(client, deal["id"]) == []
+
+    def test_creating_one_with_no_date_still_gets_today(self, client, fixed_today):
+        body = {"name": "Pilot", "stage": "won", "value": 1000, "close_date": None}
+        assert client.post("/api/deals", json=body).json()["close_date"] == "2026-11-30"
+
+    def test_an_open_deal_can_have_no_date(self, client, make_deal, fixed_today):
+        deal = make_deal(stage="proposal", close_date="2026-12-20")
+        assert client.patch(f"/api/deals/{deal['id']}", json={"close_date": None}).json()["close_date"] is None
+
+    def test_reopening_keeps_a_later_expected_date_allowed(self, client, make_deal, fixed_today):
+        deal = make_deal(stage="won")
+        updated = client.patch(
+            f"/api/deals/{deal['id']}", json={"stage": "negotiation", "close_date": "2027-01-10"}
+        ).json()
+        assert (updated["stage"], updated["close_date"]) == ("negotiation", "2027-01-10")
+
+
 def test_creating_a_deal_adds_no_stage_change(client, make_deal):
     for stage in ("new", "negotiation", "won", "lost"):
         deal = make_deal(stage=stage)

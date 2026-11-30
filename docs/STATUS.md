@@ -43,6 +43,21 @@ Your data is kept in `data/accountable.db`. There are no database migrations yet
 - **Tooltips between neighbouring marks.** Moving the mouse straight from one chart mark to the next can take one more small movement before the new tooltip appears. That's how Radix tooltips treat a pointer travelling towards an open tooltip.
 - **Migrations**, when Supabase arrives (see the risks in `docs/plan.md`).
 
+## Review findings
+
+The branch was reviewed against `main` with `docs/REVIEW.md` (passes for bugs, security, and matching spec and plan). It had no Important findings, and `npm test` passed. It found four nits, all now fixed:
+
+1. **Empty values went first in a descending sort.** Tables are meant to keep empty values last, but TanStack Table reverses the sort for descending, so deals with no close date (or organizations with no industry) jumped to the top. *Fixed* in `frontend/src/ui/DataTable.tsx`: the sort reads the current direction and cancels out the reversal for empty values. New test in `DataTable.test.tsx`.
+2. **Two quick pipeline moves could undo each other on screen.** If the first move's save failed, putting the board back also undid the second move's card. And the refresh after the first save could show the second card back where it started for a moment. *Fixed*: moves are now saved one after another, in the order they were made (`frontend/src/features/pipeline/api.ts`). A failed move undoes only itself, and later moves are made again on top (`undoMove` in `pipeline.ts`). The refresh after a change waits for the last change with the same key (`frontend/src/app/queryClient.ts`). New tests in `pipeline.test.ts` and `queryClient.test.ts`.
+3. **A deal won "next week" was missing from the dashboard.** The edit form lets you type over "Closed on", so a won deal could get a date after today, and revenue leaves it out until then (D8). *Fixed*: new spec rule **2.1g**, "A won or lost deal can't close after today." It's checked in the deal form and by the API, on create and on any PATCH that sends the stage or date. An open deal can still expect to close on any day. New tests in `test_deals_api.py` and `DealForm.test.tsx`. Spec and plan updated.
+4. **The Playwright MCP server wasn't pinned.** `.mcp.json` ran `@playwright/mcp@latest`, so every session fetched whatever was newest. *Fixed*: pinned to `0.0.86`.
+
+A second review, of the fixes above, found no Important findings and three nits:
+
+5. **A won or lost deal could be saved with no close date.** The form let you clear "Closed on", the API accepted `close_date: null`, and the deal then never counted in revenue, win rate or deals closed by month. *Fixed*: spec 2.1g now also says a won or lost deal needs a close date ("A won or lost deal needs the day it closed."), checked in the deal form and by the API. Creating a deal at Won or Lost with no date still fills in today, and open deals can still have no date. New tests in `test_deals_api.py` and `DealForm.test.tsx`.
+6. **The close-date error was thought to need a second save** when another field was also wrong. Checked, and it doesn't: Zod 4 still runs the form-wide checks after a failed length or format check, so every error shows on the first save. No code change. New tests in `DealForm.test.tsx` and `ActivityForm.test.tsx` keep it that way.
+7. **`docs/intent.md` didn't mention the new rule.** *Fixed*: a closed deal's date can be edited to any day up to today, never blank or later.
+
 ## Done
 
 - `docs/intent.md` refined after an interview: stage probabilities, delete behaviour, required fields, activity links, dashboard range, Won/Lost columns, close dates, sample data size, and three more success criteria (speed, keyboard access, daily use).

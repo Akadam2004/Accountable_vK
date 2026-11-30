@@ -13,6 +13,8 @@ from backend.crm import activities, contacts, organizations, stages
 from backend.crm.fields import Dollars, Name, Percent
 
 NOT_FOUND = activities.DEAL_NOT_FOUND
+CLOSED_AFTER_TODAY = "A won or lost deal can't close after today."
+CLOSED_NEEDS_DATE = "A won or lost deal needs the day it closed."
 
 Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 
@@ -146,6 +148,18 @@ def _check_links(conn: Connection, data: dict) -> None:
         raise errors.field_error("contact_id", contacts.NOT_FOUND)
 
 
+def _check_close_date(stage: str, close_date: date | None) -> None:
+    """A won or lost deal's date is the day it closed, so it must be there and can't be
+    after today (spec 2.1g). Without this, a deal won with no date, or "next week", would
+    be missing from the dashboard's revenue."""
+    if stage not in stages.CLOSED_STAGES:
+        return
+    if close_date is None:
+        raise errors.field_error("close_date", CLOSED_NEEDS_DATE)
+    if close_date > clock.today():
+        raise errors.field_error("close_date", CLOSED_AFTER_TODAY)
+
+
 def create_deal(conn: Connection, data: dict) -> dict:
     """A new deal goes at the bottom of its column, with its stage's probability unless
     one was sent, and today's close date when it's created at Won or Lost with none sent.
@@ -156,6 +170,7 @@ def create_deal(conn: Connection, data: dict) -> dict:
         data["probability"] = stages.DEFAULT_PROBABILITY[stage]
     if stage in stages.CLOSED_STAGES and data.get("close_date") is None:
         data["close_date"] = clock.today()
+    _check_close_date(stage, data["close_date"])
     now = clock.now()
     new_id = conn.execute(
         insert(deals).values(
@@ -185,12 +200,17 @@ def update_deal(conn: Connection, deal_id: int, data: dict) -> dict | None:
     fields = dict(data)
     new_stage = data.get("stage", deal.stage)
     now = clock.now()
+    entry = None
     if new_stage != deal.stage:
         changes, entry = stages.stage_change(deal._mapping, new_stage, clock.today(), sent)
         fields.update(changes)
         fields["position"] = len(_column(conn, new_stage))
-        if entry:
-            activities.add_stage_change(conn, deal_id, *entry, at=now)
+    # Checked before anything is written. Only when the stage or date is sent, so an
+    # unrelated edit isn't refused.
+    if "stage" in data or "close_date" in data:
+        _check_close_date(new_stage, fields.get("close_date", deal.close_date))
+    if entry:
+        activities.add_stage_change(conn, deal_id, *entry, at=now)
     conn.execute(update(deals).where(deals.c.id == deal_id).values(**fields, updated_at=now))
     if new_stage != deal.stage:
         _number(conn, _column(conn, deal.stage))
