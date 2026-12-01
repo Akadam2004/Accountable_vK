@@ -73,21 +73,30 @@
 }
 
 .main {
-  padding: 32px;
+  padding: 0 32px 32px;
   max-width: 1440px;
   width: 100%;
   min-width: 0;
 }
 .main--wide {
   max-width: none;
-  padding: 28px 24px 0;
+  padding: 0 24px;
   height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
+/* The top bar over the content area, in place of its top padding (spec 4.4). */
+.top-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
+}
+
 .not-found {
   display: grid;
   gap: 8px;
-  padding-top: 48px;
 }

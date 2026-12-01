@@ -81,6 +81,20 @@ describe("signed out", () => {
   );
 });
 
+/** Every page, and its title. */
+const PAGES: [string, string][] = [
+  ["/", "Dashboard"],
+  ["/organizations", "Organizations"],
+  ["/contacts", "Contacts"],
+  ["/deals", "Deals"],
+  ["/pipeline", "Pipeline"],
+  ["/organizations/1", "Northwind Ltd"],
+  ["/contacts/7", "Grace Liu"],
+  ["/deals/3", "Warehouse rollout"],
+  ["/deals/99", "That deal doesn't exist."],
+  ["/reports", "Page not found"],
+];
+
 describe("App", () => {
   it("shows the team's date in the sidebar (spec C23)", async () => {
     // 3am in London: 30 November in Tokyo, this computer's zone, but still the 29th in New York.
@@ -123,24 +137,28 @@ describe("App", () => {
     expect(within(sidebar).queryByTestId("today")).toBeNull();
   });
 
-  it.each([
-    ["/", "Dashboard"],
-    ["/organizations", "Organizations"],
-    ["/contacts", "Contacts"],
-    ["/deals", "Deals"],
-    ["/pipeline", "Pipeline"],
-    ["/organizations/1", "Northwind Ltd"],
-    ["/contacts/7", "Grace Liu"],
-    ["/deals/3", "Warehouse rollout"],
-    ["/deals/99", "That deal doesn't exist."],
-    ["/reports", "Page not found"],
-  ])("puts the mode toggle in the header at %s (spec 4.4)", async (path, title) => {
+  it.each(PAGES)("puts the mode toggle in the header at %s (spec 4.4)", async (path, title) => {
     await openAt(path);
     const heading = await screen.findByRole("heading", { level: 1, name: title });
     const toggles = screen.getAllByRole("button", { name: "Switch to dark mode" });
     expect(toggles).toHaveLength(1);
     expect(toggles[0].closest("header")).toContainElement(heading);
   });
+
+  it.each(PAGES)(
+    "puts the top bar, with the search, over the page at %s (spec 4.4, S1)",
+    async (path, title) => {
+      await openAt(path);
+      const heading = await screen.findByRole("heading", { level: 1, name: title });
+      const bar = screen.getByTestId("top-bar");
+      const search = within(bar).getByRole("combobox", {
+        name: "Search organizations, contacts and deals",
+      });
+      expect(search).toHaveAttribute("placeholder", "Search organizations, contacts and deals");
+      expect(screen.getAllByTestId("top-bar")).toHaveLength(1);
+      expect(bar.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    },
+  );
 
   it("says when there's nothing at an address, with the way back", async () => {
     await openAt("/reports");

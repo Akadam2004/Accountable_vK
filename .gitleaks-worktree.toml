@@ -8,3 +8,15 @@ useDefault = true
 [[allowlists]]
 description = "The git-ignored .env"
 paths = ['''^\.env$''']
+
+# The build puts Supabase's publishable key in the web app on purpose: every browser needs
+# it, and it's safe to publish (spec C19). Only that key, and only in the git-ignored build,
+# is allowed. Anything else in the build, such as a secret key (sb_secret_…), still fails.
+# It names the one rule that matches the key: gitleaks 8.30 applies "AND" only to an
+# allowlist that targets rules, and treats a global one's path and regex as either.
+[[allowlists]]
+description = "The Supabase publishable key in the git-ignored build"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^frontend/dist/''']
+regexes = ['''^sb_publishable_[A-Za-z0-9_-]+$''']

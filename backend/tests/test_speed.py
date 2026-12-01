@@ -49,6 +49,7 @@ def paths(seeded_client):
         f"/api/activities?deal_id={deal['id']}",
         f"/api/activities/{activity['id']}",
         f"/api/activities/{activity['id']}/delete-impact",
+        "/api/search?q=a",
     ]
 
 

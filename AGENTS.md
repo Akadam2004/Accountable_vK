@@ -27,7 +27,7 @@ Run `npm run check` before you call a piece of work done, and fix what fails unt
 - ruff format and ruff check for the backend
 - a maximum cyclomatic complexity of 15 per function (ESLint's `complexity` and ruff's C901)
 - tsc for the frontend and ty for the backend
-- gitleaks, over every commit on every branch and the files on disk, where only the git-ignored `.env` is allowed. It needs gitleaks installed.
+- gitleaks, over every commit on every branch and the files on disk, where only the git-ignored `.env`, and Supabase's publishable key in the git-ignored build (`frontend/dist/`), are allowed. It needs gitleaks installed.
 - everything `npm test` runs. Unit test coverage under 80%, in the backend or the frontend, fails it.
 
 `npm run check:quick` runs the same checks without the end-to-end tests, for checking as you go. `npm run format` fixes the formatting.

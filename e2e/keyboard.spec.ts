@@ -23,6 +23,28 @@ async function expectVisibleFocus(target: Locator) {
   expect(ring).toEqual({ style: "solid", width: "2px", color: "rgb(14, 115, 150)" });
 }
 
+test("Tab reaches the search in the top bar first, then the page (spec 4.4, N6)", async ({
+  page,
+}) => {
+  await page.goto("/deals");
+  await expect(rows(page)).toHaveCount(60);
+  const search = page.getByRole("combobox", { name: "Search organizations, contacts and deals" });
+
+  // Past the sidebar, the search is the first stop in the content area.
+  const inContent = () =>
+    page.evaluate(() => document.querySelector("main")!.contains(document.activeElement));
+  while (!(await inContent())) await page.keyboard.press("Tab");
+  await expect(search).toBeFocused();
+  await expectVisibleFocus(search);
+
+  // Then the page itself, starting with its header row.
+  await page.keyboard.press("Tab");
+  const header = page
+    .getByRole("heading", { level: 1, name: "Deals" })
+    .locator("xpath=ancestor::header[1]");
+  expect(await header.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+});
+
 test("on the Deals page, with only the keyboard: search, sort, add, and open and cancel a delete", async ({
   page,
 }) => {

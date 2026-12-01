@@ -242,8 +242,17 @@ Changes to this plan that the build turned up.
   - `frontend/src/test/savingAnEdit.ts` (new) holds the save-conflict cases that each form's tests run.
   - `activities.css`, `dashboard.css` and `backend/crm/dashboard.py` didn't need to change: who added an entry sits in lines already styled in `--ink-muted`, and the dashboard's activities carry the names from `list_activities`.
 - **Part H:** `e2e/dashboard.spec.ts` and `e2e/pipeline.spec.ts` now reach the API through `api(page)`, which signs in. `e2e/deals.spec.ts` matches today's date exactly, now that "Last changed by…" shows it too. `e2e/colour-mode.spec.ts`'s blocked-storage test signs in first, since the browser can't keep the session either.
-- **Part G:** `render.yaml` sets `TZ` to `Asia/Kolkata` and the region to `singapore`, both to be confirmed by the person against their team and their Supabase project's region.
-- **Open, for the person:** after `npm start`, `npm run check` fails its gitleaks scan of the files on disk. The git-ignored `frontend/dist/` holds the publishable key, which the build puts there on purpose (C19). The scan of git history is clean. The fix is to allow that folder in `.gitleaks-worktree.toml`, as `.env` is, but `AGENTS.md` asks first before any exclusion. Until then, delete `frontend/dist/` before `npm run check`.
+- **Part G:** `render.yaml` sets `TZ` to `Asia/Kolkata` and the region to `singapore`, both confirmed by the person after phase 2.
+- **Settled with the person after phase 2:** after `npm start`, `npm run check` failed its gitleaks scan of the files on disk, because the git-ignored `frontend/dist/` holds the publishable key, which the build puts there on purpose (C19). The person asked to keep `frontend/dist/` scanned, so `.gitleaks-worktree.toml` allows only gitleaks' `generic-api-key` rule matching a value that is wholly `sb_publishable_…`, and only under `frontend/dist/`. Checked by hand: a real build passes, while a secret key (`sb_secret_…`) planted in the build, and a publishable key in the source, both fail. The allowance targets the rule because gitleaks 8.30 applies `condition = "AND"` only to an allowlist that targets rules: on a global one, the path alone let a secret key through. `AGENTS.md` and `platform.md` N9 say so.
+
+### Found during the build: phase 2
+
+- **Part I:** a search that's empty, or only spaces, answers three empty groups without asking the database. `backend/tests/test_speed.py` times `GET /api/search?q=a` with the other reads (N5).
+- **Part J:**
+  - While the reply for a newer text is on its way, the last results stay on screen (`keepPreviousData`), so the panel doesn't flicker as each letter is typed. They aren't announced, and the no-matches line waits for its own reply.
+  - Each result row takes the focus when pressed with the mouse (`tabIndex={-1}`), and the results close when the focus leaves the search and its results. Holding the focus in the box with `preventDefault` on the panel's mouse down would have needed a handler on the listbox, which jsx-a11y's rules then want focusable. Enter opens a row that has the focus.
+  - The no-matches line shows in the panel and is also what the live region announces, so the end-to-end tests find it as a paragraph.
+- **Part S:** the top bar is a `div`, not a `header`: each page's header row is its `header`, which the tests use to find the header row. `e2e/search.spec.ts` closes the results with a click on the sidebar, since the panel lies over the header row. ui-check found "Page not found" starting 48px lower than every other page, from its own top padding, so that padding is gone and `e2e/top-bar.spec.ts` checks every page starts straight under the bar.
 
 ### Files that stay as they are
 
