@@ -1,7 +1,8 @@
 """Restore the sample data: `python -m backend.seed` (or `npm run seed`).
 
-`seed(conn, today)` deletes every row and inserts the sample data from `seed_data.py`,
-building every date from `today`, so follow-ups and late deals never go stale:
+`seed(conn, today)` deletes every row, users included, and inserts the sample data from
+`seed_data.py`, building every date from `today`, so follow-ups and late deals never go
+stale:
 
 - Won and lost close dates keep their months-ago and day of the month, so each of the
   12 months keeps its won and lost deals. A day past the end of a short month becomes
@@ -10,6 +11,10 @@ building every date from `today`, so follow-ups and late deals never go stale:
   mockup's day, 30 November 2026.
 - Deals are created inside the last 12 months, and each gets the stage-change entries
   that match its history, with a `furthest_stage` that agrees with them.
+
+With the teammates (spec C24), as in a local copy, the four made-up teammates take turns
+as who added each record, who last changed it and who made each stage change. Without
+them, as in the shared copy on Supabase, no one is known (2.1b).
 
 The same `today` always gives the same data.
 """
@@ -21,9 +26,10 @@ from itertools import pairwise
 from sqlalchemy import delete, insert
 from sqlalchemy.engine import Connection
 
-from backend import clock, config, db
+from backend import clock, config, db, migrate
 from backend.crm import activities, stages
 from backend.crm.dashboard import window_start
+from backend.crm.fields import search_name
 from backend.seed_data import (
     CONTACTS,
     LOST_DEALS,
@@ -35,6 +41,7 @@ from backend.seed_data import (
     ORGANIZATIONS,
     RECENT_ACTIVITIES,
     RECENT_STAGE_CHANGES,
+    TEAMMATES,
     WON_DEALS,
 )
 
@@ -100,6 +107,48 @@ def keep_in_the_past(moments: list[datetime], now: datetime) -> list[datetime]:
     return result
 
 
+class Team:
+    """Who added and changed the sample records: the teammates in turn, or no one."""
+
+    def __init__(self, ids: list[int]):
+        self.ids = ids
+
+    def member(self, turn: int) -> int | None:
+        return self.ids[turn % len(self.ids)] if self.ids else None
+
+    def stamps(self, turn: int, created: datetime, changed: datetime | None = None) -> dict:
+        """Added at `created` by the teammate whose turn it is, and, when it has `changed`
+        since, last changed then by the next one."""
+        added_by = self.member(turn)
+        if changed is None:
+            return {
+                "created_at": created,
+                "updated_at": created,
+                "created_by": added_by,
+                "updated_by": added_by,
+                "version": 1,
+            }
+        return {
+            "created_at": created,
+            "updated_at": changed,
+            "created_by": added_by,
+            "updated_by": self.member(turn + 1),
+            "version": 2,
+        }
+
+
+def _add_teammates(conn: Connection) -> Team:
+    ids = [
+        conn.execute(
+            insert(db.users)
+            .values(auth_id=person.auth_id, email=person.email, display_name=person.name)
+            .returning(db.users.c.id)
+        ).scalar_one()
+        for person in TEAMMATES
+    ]
+    return Team(ids)
+
+
 def history(stage: str, furthest_stage: str) -> list[tuple[str, str]]:
     """The stage changes a deal went through to get where it is."""
     path = list(stages.STAGES[: stages.STAGE_RANK[furthest_stage] + 1])
@@ -108,45 +157,50 @@ def history(stage: str, furthest_stage: str) -> list[tuple[str, str]]:
     return list(pairwise(path))
 
 
-def _add_organizations(conn: Connection, today: date) -> dict[str, int]:
-    """Created 13 to 15 months ago. Returns their ids by name."""
+def _add_organizations(conn: Connection, today: date, team: Team) -> dict[str, int]:
+    """Created 13 to 15 months ago, and every third one changed in the last few weeks.
+    Returns their ids by name."""
     ids = {}
     for i, (name, industry, website, notes) in enumerate(ORGANIZATIONS):
         created = at(today - timedelta(days=450 - i * 3), "09:30")
+        changed = at(today - timedelta(days=2 + i), "11:00") if i % 3 == 1 else None
         ids[name] = conn.execute(
             insert(db.organizations)
             .values(
                 name=name,
+                name_lower=search_name(name),
                 industry=industry,
                 website=website,
                 notes=notes,
-                created_at=created,
-                updated_at=created,
+                **team.stamps(i, created, changed),
             )
             .returning(db.organizations.c.id)
         ).scalar_one()
     return ids
 
 
-def _add_contacts(conn: Connection, today: date, org_ids: dict[str, int]) -> dict[str, int]:
-    """Created 13 to 15 months ago, emailed at their organization's website. Returns their ids
-    by name."""
+def _add_contacts(
+    conn: Connection, today: date, org_ids: dict[str, int], team: Team
+) -> dict[str, int]:
+    """Created 13 to 15 months ago, emailed at their organization's website, and every third
+    one changed in the last few weeks. Returns their ids by name."""
     sites = {name: website for name, _industry, website, _notes in ORGANIZATIONS}
     ids = {}
     for i, (name, org, job_title, status, phone) in enumerate(CONTACTS):
         email = f"{name.lower().replace(' ', '.')}@{sites[org]}" if org else NO_ORG_EMAILS[name]
         created = at(today - timedelta(days=440 - i * 4), "10:00")
+        changed = at(today - timedelta(days=1 + i % 25), "14:30") if i % 3 == 2 else None
         ids[name] = conn.execute(
             insert(db.contacts)
             .values(
                 name=name,
+                name_lower=search_name(name),
                 email=email,
                 phone=phone,
                 job_title=job_title,
                 status=status,
                 organization_id=org_ids[org] if org else None,
-                created_at=created,
-                updated_at=created,
+                **team.stamps(i, created, changed),
             )
             .returning(db.contacts.c.id)
         ).scalar_one()
@@ -159,6 +213,7 @@ def _activity_rows(
     deal_ids: dict[str, int],
     deal_close: dict[str, date | None],
     deal_created: dict[str, date],
+    team: Team,
 ) -> list[dict]:
     """The notes, calls and emails."""
     rows: list[dict] = []
@@ -175,8 +230,7 @@ def _activity_rows(
                 "deal_id": deal_ids[deal] if deal else None,
                 "from_stage": None,
                 "to_stage": None,
-                "created_at": occurred,
-                "updated_at": occurred,
+                **team.stamps(len(rows), occurred),
             }
         )
 
@@ -206,16 +260,20 @@ def _activity_rows(
     return rows
 
 
-def seed(conn: Connection, today: date, now: datetime | None = None) -> dict[str, int]:
-    """Replace every row with the sample data, dated from `today`. With `now`, nothing is
-    dated after it."""
-    for table in (db.activities, db.deals, db.contacts, db.organizations):
+def seed(
+    conn: Connection, today: date, now: datetime | None = None, *, with_teammates: bool = False
+) -> dict[str, int]:
+    """Replace every row, users included, with the sample data, dated from `today`. With
+    `now`, nothing is dated after it. With the teammates, they added and changed the records
+    (spec C24)."""
+    for table in (db.activities, db.deals, db.contacts, db.organizations, db.users):
         conn.execute(delete(table))
 
+    team = _add_teammates(conn) if with_teammates else Team([])
     start = window_start(today)
     recent_changes = {name: (days, hhmm) for name, _f, _t, days, hhmm in RECENT_STAGE_CHANGES}
-    org_ids = _add_organizations(conn, today)
-    contact_ids = _add_contacts(conn, today, org_ids)
+    org_ids = _add_organizations(conn, today, team)
+    contact_ids = _add_contacts(conn, today, org_ids, team)
 
     # Deals and their stage changes.
     deal_ids: dict[str, int] = {}
@@ -233,11 +291,15 @@ def seed(conn: Connection, today: date, now: datetime | None = None) -> dict[str
             days, hhmm = recent_changes[name]
             last = at(close_date if days is None else today - timedelta(days=days), hhmm)
         moments = spread(created, last, len(changes)) if changes else []
-        updated = moments[-1] if moments else created
+        turn = len(deal_ids)
+        # Each stage change by the next teammate in turn, and the deal last changed by the
+        # last of them.
+        movers = [team.member(turn + j + 1) for j in range(len(changes))]
         deal_id = conn.execute(
             insert(db.deals)
             .values(
                 name=name,
+                name_lower=search_name(name),
                 organization_id=org_ids[org],
                 contact_id=contact_ids[contact],
                 stage=stage,
@@ -247,15 +309,18 @@ def seed(conn: Connection, today: date, now: datetime | None = None) -> dict[str
                 position=position,
                 furthest_stage=furthest_stage,
                 created_at=created,
-                updated_at=updated,
+                updated_at=moments[-1] if moments else created,
+                created_by=team.member(turn),
+                updated_by=movers[-1] if movers else team.member(turn),
+                version=1 + len(changes),
             )
             .returning(db.deals.c.id)
         ).scalar_one()
         deal_ids[name] = deal_id
         deal_close[name] = close_date if stage in stages.CLOSED_STAGES else None
         deal_created[name] = created.date()
-        for (from_stage, to_stage), moment in zip(changes, moments):
-            stage_changes.append((deal_id, from_stage, to_stage, moment))
+        for (from_stage, to_stage), moment, mover in zip(changes, moments, movers):
+            stage_changes.append((deal_id, from_stage, to_stage, moment, mover))
 
     # Open deals: their history ends at least a week ago, apart from the mockup's recent moves.
     history_end = at(today - timedelta(days=8), "12:00")
@@ -294,18 +359,18 @@ def seed(conn: Connection, today: date, now: datetime | None = None) -> dict[str
             max(at(close_date, hhmm), created + timedelta(hours=1)),
         )
 
-    rows = _activity_rows(today, contact_ids, deal_ids, deal_close, deal_created)
+    rows = _activity_rows(today, contact_ids, deal_ids, deal_close, deal_created, team)
 
     if now is not None:
         moments = keep_in_the_past(
             [c[3] for c in stage_changes] + [r["occurred_at"] for r in rows], now
         )
-        stage_changes = [(*c[:3], m) for c, m in zip(stage_changes, moments)]
+        stage_changes = [(*c[:3], m, c[4]) for c, m in zip(stage_changes, moments)]
         for row, moment in zip(rows, moments[len(stage_changes) :]):
             row["occurred_at"] = row["created_at"] = row["updated_at"] = moment
 
-    for deal_id, from_stage, to_stage, moment in stage_changes:
-        activities.add_stage_change(conn, deal_id, from_stage, to_stage, at=moment)
+    for deal_id, from_stage, to_stage, moment, mover in stage_changes:
+        activities.add_stage_change(conn, deal_id, from_stage, to_stage, at=moment, by=mover)
     conn.execute(insert(db.activities), rows)
 
     return {
@@ -317,10 +382,12 @@ def seed(conn: Connection, today: date, now: datetime | None = None) -> dict[str
 
 
 def main() -> None:
-    engine = db.make_engine(config.database_url())
-    db.create_schema(engine)
-    with engine.begin() as conn:
-        counts = seed(conn, clock.today(), clock.now())
+    """Always the local SQLite file, never `DATABASE_URL`, so it can't touch Supabase (spec N2).
+    The file is brought up to date first."""
+    engine = db.make_engine(config.local_database_url())
+    with migrate.transaction(engine) as conn:
+        migrate.upgrade(conn)
+        counts = seed(conn, clock.today(), clock.now(), with_teammates=True)
     engine.dispose()
     print(
         f"Sample data restored: {counts['organizations']} organizations, {counts['contacts']} contacts, "

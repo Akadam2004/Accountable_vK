@@ -1,3 +1,6 @@
+from backend.tests.helpers import edit, remove
+
+
 def test_create_read_update_and_delete(client, make_org, make_contact):
     org = make_org()
     created = make_contact(
@@ -14,14 +17,14 @@ def test_create_read_update_and_delete(client, make_org, make_contact):
     fetched = client.get(f"/api/contacts/{created['id']}").json()
     assert fetched["organization"] == {"id": org["id"], "name": "Northwind Ltd"}
 
-    updated = client.patch(
-        f"/api/contacts/{created['id']}", json={"status": "qualified", "phone": ""}
+    updated = edit(
+        client, f"/api/contacts/{created['id']}", {"status": "qualified", "phone": ""}
     ).json()
     assert updated["status"] == "qualified"
     assert updated["phone"] is None
     assert updated["job_title"] == "Head of Operations"
 
-    assert client.delete(f"/api/contacts/{created['id']}").status_code == 204
+    assert remove(client, f"/api/contacts/{created['id']}").status_code == 204
     assert client.get(f"/api/contacts/{created['id']}").status_code == 404
 
 
@@ -37,7 +40,7 @@ def test_an_unknown_status_gives_422(client, make_contact):
     ]
 
     contact = make_contact()
-    assert client.patch(f"/api/contacts/{contact['id']}", json={"status": None}).status_code == 422
+    assert edit(client, f"/api/contacts/{contact['id']}", {"status": None}).status_code == 422
 
 
 def test_a_bad_email_gives_422_and_an_empty_one_is_allowed(client):
@@ -93,14 +96,14 @@ class TestDeleting:
         contact, _deal, only_contact, _both = self.setup_records(
             make_contact, make_deal, make_activity
         )
-        assert client.delete(f"/api/contacts/{contact['id']}").status_code == 204
+        assert remove(client, f"/api/contacts/{contact['id']}").status_code == 204
         assert client.get(f"/api/activities/{only_contact['id']}").status_code == 404
 
     def test_keeps_activities_also_linked_to_a_deal(
         self, client, make_contact, make_deal, make_activity
     ):
         contact, deal, _only, both = self.setup_records(make_contact, make_deal, make_activity)
-        client.delete(f"/api/contacts/{contact['id']}")
+        remove(client, f"/api/contacts/{contact['id']}")
         kept = client.get(f"/api/activities/{both['id']}").json()
         assert kept["contact_id"] is None
         assert kept["deal_id"] == deal["id"]
@@ -109,7 +112,7 @@ class TestDeleting:
         self, client, make_contact, make_deal, make_activity
     ):
         contact, deal, _only, _both = self.setup_records(make_contact, make_deal, make_activity)
-        client.delete(f"/api/contacts/{contact['id']}")
+        remove(client, f"/api/contacts/{contact['id']}")
         kept = client.get(f"/api/deals/{deal['id']}").json()
         assert kept["contact_id"] is None
         assert kept["contact"] is None
@@ -124,7 +127,7 @@ class TestDeleting:
         assert impact == {"activities_deleted": 2, "activities_kept": 1, "deals": 2}
 
         before = len(client.get("/api/activities").json())
-        client.delete(f"/api/contacts/{contact['id']}")
+        remove(client, f"/api/contacts/{contact['id']}")
         assert len(client.get("/api/activities").json()) == before - impact["activities_deleted"]
         deals = client.get("/api/deals").json()
         assert sum(1 for d in deals if d["contact_id"] is None) == impact["deals"]
@@ -132,6 +135,32 @@ class TestDeleting:
 
 def test_a_missing_id_gives_404(client):
     assert client.get("/api/contacts/999").json() == {"detail": "That contact doesn't exist."}
-    assert client.patch("/api/contacts/999", json={"name": "A"}).status_code == 404
-    assert client.delete("/api/contacts/999").status_code == 404
+    assert client.patch("/api/contacts/999", json={"name": "A", "version": 1}).status_code == 404
+    assert client.delete("/api/contacts/999", params={"version": 1}).status_code == 404
     assert client.get("/api/contacts/999/delete-impact").status_code == 404
+
+
+def test_a_patch_or_delete_needs_the_version(client, make_contact):
+    record = make_contact()
+    patched = client.patch(f"/api/contacts/{record['id']}", json={"phone": "555 0100"})
+    deleted = client.delete(f"/api/contacts/{record['id']}")
+    for response in (patched, deleted):
+        assert response.status_code == 422
+        assert response.json()["errors"] == [
+            {"field": "version", "message": "Version is required."}
+        ]
+
+
+def test_the_list_carries_who_added_and_last_changed_each_one(client, client_as, make_contact):
+    record = make_contact()
+    edit(
+        client_as("Jordan Blake", "jordan.blake@example.com"),
+        f"/api/contacts/{record['id']}",
+        {"phone": "555 0100"},
+    )
+    [listed] = [r for r in client.get("/api/contacts").json() if r["id"] == record["id"]]
+    assert (listed["created_by_name"], listed["updated_by_name"], listed["version"]) == (
+        "Alex Morgan",
+        "Jordan Blake",
+        2,
+    )

@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../lib/api";
 import { renderWithProviders } from "../../test/render";
 import { OrganizationForm } from "./OrganizationForm";
+import { northwind, northwindDetail } from "../../test/records";
+import { describeSavingAnEdit } from "../../test/savingAnEdit";
+import { OrganizationFormPanel } from "./OrganizationForm";
 
 function setup(onSubmit = vi.fn().mockResolvedValue(undefined)) {
   renderWithProviders(
@@ -47,12 +50,10 @@ describe("OrganizationForm", () => {
     const { onSubmit, user } = setup();
     await user.type(screen.getByLabelText(/^Name/), "  Northwind Ltd ");
     await user.click(screen.getByRole("button", { name: "Save organization" }));
-    expect(onSubmit).toHaveBeenCalledWith({
-      name: "Northwind Ltd",
-      website: null,
-      industry: null,
-      notes: null,
-    });
+    expect(onSubmit).toHaveBeenCalledWith(
+      { name: "Northwind Ltd", website: null, industry: null, notes: null },
+      undefined, // A new organization has no version yet.
+    );
   });
 
   it("checks the website only when filled in", async () => {
@@ -75,4 +76,23 @@ describe("OrganizationForm", () => {
     await user.click(screen.getByRole("button", { name: "Save organization" }));
     expect(screen.getByLabelText(/^Name/)).toHaveAccessibleDescription("Name is required.");
   });
+});
+
+describeSavingAnEdit({
+  noun: "organization",
+  path: "/organizations/1",
+  version: northwind.version,
+  field: /^Notes/,
+  theirs: "Their notes",
+  latest: { ...northwindDetail, notes: "Their notes", version: 3 },
+  saveButton: "Save organization",
+  render: () =>
+    renderWithProviders(
+      <OrganizationFormPanel
+        open
+        onOpenChange={vi.fn()}
+        organization={northwind}
+        industries={[]}
+      />,
+    ),
 });

@@ -1,5 +1,7 @@
 import pytest
 
+from backend.tests.helpers import edit, remove
+
 LOCKED = "Stage changes can't be edited or deleted. They go when the deal is deleted."
 
 
@@ -114,6 +116,7 @@ def test_filtering_by_contact_and_by_deal_newest_first_with_names(
 
 def test_marking_done(client, make_contact, make_activity):
     activity = make_activity(contact_id=make_contact()["id"], follow_up_date="2026-12-01")
+    # Mark done sends no version (spec 2.1h).
     done = client.patch(f"/api/activities/{activity['id']}", json={"done": True}).json()
     assert done["done"] is True
     assert done["follow_up_date"] == "2026-12-01"
@@ -124,24 +127,23 @@ def test_editing_keeps_at_least_one_link(client, make_contact, make_deal, make_a
     deal = make_deal()
     activity = make_activity(contact_id=contact["id"], deal_id=deal["id"])
     assert (
-        client.patch(f"/api/activities/{activity['id']}", json={"contact_id": None}).status_code
-        == 200
+        edit(client, f"/api/activities/{activity['id']}", {"contact_id": None}).status_code == 200
     )
-    response = client.patch(f"/api/activities/{activity['id']}", json={"deal_id": None})
+    response = edit(client, f"/api/activities/{activity['id']}", {"deal_id": None})
     assert response.status_code == 422
     assert response.json()["detail"] == "Link the activity to a contact, a deal or both."
 
 
 def test_patch_and_delete_on_a_stage_change_give_409(client, make_deal):
     deal = make_deal(stage="new")
-    client.patch(f"/api/deals/{deal['id']}", json={"stage": "qualified"})
+    edit(client, f"/api/deals/{deal['id']}", {"stage": "qualified"})
     entry = client.get(f"/api/activities?deal_id={deal['id']}").json()[0]
     assert entry["type"] == "stage_change"
 
-    patched = client.patch(f"/api/activities/{entry['id']}", json={"description": "Edited"})
+    patched = edit(client, f"/api/activities/{entry['id']}", {"description": "Edited"})
     assert patched.status_code == 409
     assert patched.json() == {"detail": LOCKED}
-    deleted = client.delete(f"/api/activities/{entry['id']}")
+    deleted = remove(client, f"/api/activities/{entry['id']}")
     assert deleted.status_code == 409
     assert deleted.json() == {"detail": LOCKED}
     assert (
@@ -153,6 +155,34 @@ def test_patch_and_delete_on_a_stage_change_give_409(client, make_deal):
 def test_deleting_a_note(client, make_contact, make_activity):
     activity = make_activity(contact_id=make_contact()["id"])
     assert client.get(f"/api/activities/{activity['id']}/delete-impact").json() == {}
-    assert client.delete(f"/api/activities/{activity['id']}").status_code == 204
+    assert remove(client, f"/api/activities/{activity['id']}").status_code == 204
     assert client.get(f"/api/activities/{activity['id']}").status_code == 404
-    assert client.delete(f"/api/activities/{activity['id']}").status_code == 404
+    again = client.delete(f"/api/activities/{activity['id']}", params={"version": 1})
+    assert again.status_code == 404
+
+
+def test_a_patch_beyond_done_or_a_delete_needs_the_version(client, make_contact, make_activity):
+    activity = make_activity(contact_id=make_contact()["id"])
+    path = f"/api/activities/{activity['id']}"
+    patched = client.patch(path, json={"description": "Edited"})
+    deleted = client.delete(path)
+    for response in (patched, deleted):
+        assert response.status_code == 422
+        assert response.json()["errors"] == [
+            {"field": "version", "message": "Version is required."}
+        ]
+
+
+def test_the_list_carries_who_added_and_last_changed_each_one(
+    client, client_as, make_contact, make_activity
+):
+    contact = make_contact()
+    activity = make_activity(contact_id=contact["id"])
+    jordan = client_as("Jordan Blake", "jordan.blake@example.com")
+    edit(jordan, f"/api/activities/{activity['id']}", {"description": "Edited"})
+    [listed] = client.get(f"/api/activities?contact_id={contact['id']}").json()
+    assert (listed["created_by_name"], listed["updated_by_name"], listed["version"]) == (
+        "Alex Morgan",
+        "Jordan Blake",
+        2,
+    )

@@ -1,10 +1,11 @@
 import { useMutation, useQuery, type QueryKey } from "@tanstack/react-query";
 import { get, patch, post } from "../../lib/api";
 import type { Stage } from "../../lib/stages";
+import type { Recorded } from "../../ui/RecordHistory";
 
 export type ActivityType = "note" | "call" | "email";
 
-export type Activity = {
+export type Activity = Recorded & {
   id: number;
   type: ActivityType | "stage_change";
   description: string;
@@ -18,8 +19,6 @@ export type Activity = {
   organization_name: string | null;
   from_stage: Stage | null;
   to_stage: Stage | null;
-  created_at: string;
-  updated_at: string;
 };
 
 export type ActivityInput = {
@@ -44,15 +43,27 @@ export function useActivities(filter: ActivityFilter = {}) {
   });
 }
 
+/** An edit sends the version it started from (spec 2.1h). */
 export function useSaveActivity() {
   return useMutation({
-    mutationFn: ({ id, input }: { id?: number; input: ActivityInput }) =>
-      id ? patch<Activity>(`/activities/${id}`, input) : post<Activity>("/activities", input),
+    mutationFn: ({
+      id,
+      version,
+      input,
+    }: {
+      id?: number;
+      version?: number;
+      input: ActivityInput;
+    }) =>
+      id
+        ? patch<Activity>(`/activities/${id}`, { ...input, version })
+        : post<Activity>("/activities", input),
   });
 }
 
 /**
- * Ticks or unticks a follow-up. `skipRefresh` holds back queries that shouldn't refresh
+ * Ticks or unticks a follow-up. It sends no version, since it sets one thing and can't undo
+ * anyone else's edit (spec 2.1h). `skipRefresh` holds back queries that shouldn't refresh
  * straight away: the dashboard keeps a ticked follow-up in view for a moment first.
  */
 export function useSetDone({ skipRefresh }: { skipRefresh?: QueryKey[] } = {}) {

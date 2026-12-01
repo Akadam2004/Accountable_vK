@@ -1,4 +1,7 @@
-// A small `fetch` wrapper for the JSON API under /api.
+// A small `fetch` wrapper for the JSON API under /api. Every call carries the signed-in
+// session's token (spec 3.6), and a 401 ends the session (U3).
+
+import { session } from "./session";
 
 export type FieldError = { field: string; message: string };
 
@@ -24,18 +27,27 @@ export class ApiError extends Error {
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
 
+function headers(body: unknown): Record<string, string> {
+  const token = session.accessToken();
+  return {
+    ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
 export async function api<T>(path: string, method: Method = "GET", body?: unknown): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: headers(body),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, "Couldn't reach Accountable. Check it's still running, then try again.");
   }
 
+  if (response.status === 401) session.endSession();
   if (!response.ok) {
     let detail = "Something went wrong. Try again.";
     let errors: FieldError[] = [];

@@ -46,9 +46,55 @@ export function toISODateTime(date: Date): string {
   return `${toISODate(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-/** Today in local time, as "YYYY-MM-DD". */
+let teamTimeZone: string | null = null;
+
+/**
+ * The team's time zone (spec C23), from `GET /api/me`, so "Today" and Late are the team's day
+ * on a computer set to another zone. With none, the browser's own clock is the team's.
+ */
+export function setTeamTimeZone(zone: string | null) {
+  teamTimeZone = zone;
+}
+
+/** The team's time now, as a local date with the same year, month, day and time. */
+function teamNow(): Date {
+  const now = new Date();
+  if (!teamTimeZone) return now;
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: teamTimeZone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+      hourCycle: "h23",
+    }).formatToParts(now);
+  } catch {
+    return now; // A zone this browser doesn't know.
+  }
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((p) => p.type === type)?.value);
+  return new Date(
+    part("year"),
+    part("month") - 1,
+    part("day"),
+    part("hour"),
+    part("minute"),
+    part("second"),
+  );
+}
+
+/** Today in the team's time zone, as "YYYY-MM-DD". */
 export function todayISO(): string {
-  return toISODate(new Date());
+  return toISODate(teamNow());
+}
+
+/** The team's time now, as "YYYY-MM-DDTHH:MM", the value a datetime-local input takes. */
+export function nowISO(): string {
+  return toISODateTime(teamNow());
 }
 
 /** "2026-03-12" (or the date part of "2026-03-12T09:05:00") as a local date at midnight. */

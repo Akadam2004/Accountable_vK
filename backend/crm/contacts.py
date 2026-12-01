@@ -8,10 +8,12 @@ from pydantic import MISSING, BaseModel
 from sqlalchemy import and_, case, delete, func, insert, select, update
 from sqlalchemy.engine import Connection
 
-from backend import clock, db, errors
-from backend.crm import organizations
-from backend.crm.fields import Email, Name, Text
+from backend import db, errors
+from backend.crm import history, organizations
+from backend.crm.fields import Email, Name, Text, search_name
 from backend.crm.stages import STAGE_ORDER
+from backend.sign_in import CurrentUser
+from backend.users import User
 
 NOT_FOUND = "That contact doesn't exist."
 
@@ -30,6 +32,7 @@ class ContactIn(BaseModel):
 
 
 class ContactPatch(BaseModel):
+    version: int  # the version the edit started from (spec 2.1h)
     name: Name | MISSING = MISSING  # absent means unchanged; null is refused
     email: Email = None
     phone: Text = None
@@ -49,6 +52,9 @@ class ContactOut(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+    created_by_name: str | None
+    updated_by_name: str | None
+    version: int
 
 
 class LinkedOrganization(BaseModel):
@@ -76,12 +82,14 @@ class ContactDetail(ContactOut):
 
 contacts = db.contacts
 orgs = db.organizations
+RECORD = history.Kind(contacts, "contact", NOT_FOUND)
 
 
 def _with_names():
-    return select(contacts, orgs.c.name.label("organization_name")).outerjoin(
+    query = select(contacts, orgs.c.name.label("organization_name")).outerjoin(
         orgs, orgs.c.id == contacts.c.organization_id
     )
+    return history.with_people(query, contacts)
 
 
 def list_contacts(conn: Connection) -> list[dict]:
@@ -133,23 +141,27 @@ def _check_links(conn: Connection, data: dict) -> None:
         raise errors.field_error("organization_id", organizations.NOT_FOUND)
 
 
-def create_contact(conn: Connection, data: dict) -> dict:
+def create_contact(conn: Connection, data: dict, user: User) -> dict:
     _check_links(conn, data)
-    now = clock.now()
     new_id = conn.execute(
-        insert(contacts).values(**data, created_at=now, updated_at=now).returning(contacts.c.id)
+        insert(contacts)
+        .values(**data, name_lower=search_name(data["name"]), **history.added(user))
+        .returning(contacts.c.id)
     ).scalar_one()
     return _found(get_contact(conn, new_id))
 
 
-def update_contact(conn: Connection, contact_id: int, data: dict) -> dict | None:
-    if not exists(conn, contact_id):
-        return None
+def update_contact(conn: Connection, contact_id: int, version: int, data: dict, user: User) -> dict:
+    history.check_version(conn, RECORD, contact_id, version)
     _check_links(conn, data)
+    if "name" in data:
+        data["name_lower"] = search_name(data["name"])
     conn.execute(
-        update(contacts).where(contacts.c.id == contact_id).values(**data, updated_at=clock.now())
+        update(contacts)
+        .where(contacts.c.id == contact_id)
+        .values(**data, **history.changed(contacts, user))
     )
-    return get_contact(conn, contact_id)
+    return _found(get_contact(conn, contact_id))
 
 
 def _only_linked_here(contact_id: int):
@@ -175,14 +187,12 @@ def delete_impact(conn: Connection, contact_id: int) -> dict:
     }
 
 
-def delete_contact(conn: Connection, contact_id: int) -> bool:
-    if not exists(conn, contact_id):
-        return False
+def delete_contact(conn: Connection, contact_id: int, version: int) -> None:
+    history.check_version(conn, RECORD, contact_id, version)
     # First the activities that would be left with no link, then the contact.
-    # ON DELETE SET NULL unlinks the rest.
+    # ON DELETE SET NULL unlinks the rest, which doesn't count as a change to them (spec U7).
     conn.execute(delete(db.activities).where(_only_linked_here(contact_id)))
     conn.execute(delete(contacts).where(contacts.c.id == contact_id))
-    return True
 
 
 # ---------- Routes ----------
@@ -202,8 +212,8 @@ def list_route(conn: db.Conn):
 
 
 @router.post("", response_model=ContactDetail, status_code=201)
-def create_route(body: ContactIn, conn: db.Conn):
-    return create_contact(conn, body.model_dump())
+def create_route(body: ContactIn, user: CurrentUser, conn: db.Conn):
+    return create_contact(conn, body.model_dump(), user)
 
 
 @router.get("/{contact_id}", response_model=ContactDetail)
@@ -212,8 +222,9 @@ def get_route(contact_id: int, conn: db.Conn):
 
 
 @router.patch("/{contact_id}", response_model=ContactDetail)
-def update_route(contact_id: int, body: ContactPatch, conn: db.Conn):
-    return _found(update_contact(conn, contact_id, body.model_dump(exclude_unset=True)))
+def update_route(contact_id: int, body: ContactPatch, user: CurrentUser, conn: db.Conn):
+    data = body.model_dump(exclude_unset=True, exclude={"version"})
+    return update_contact(conn, contact_id, body.version, data, user)
 
 
 @router.get("/{contact_id}/delete-impact")
@@ -224,6 +235,5 @@ def delete_impact_route(contact_id: int, conn: db.Conn) -> dict:
 
 
 @router.delete("/{contact_id}", status_code=204)
-def delete_route(contact_id: int, conn: db.Conn) -> None:
-    if not delete_contact(conn, contact_id):
-        raise HTTPException(404, NOT_FOUND)
+def delete_route(contact_id: int, version: int, conn: db.Conn) -> None:
+    delete_contact(conn, contact_id, version)

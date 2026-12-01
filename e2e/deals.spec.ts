@@ -76,7 +76,7 @@ test("the deal page says Expected close while open and Closed on once won", asyn
   await panel.getByRole("button", { name: "Save deal" }).click();
   await expect(panel).toBeHidden();
   await expect(details.getByText("Closed on")).toBeVisible();
-  await expect(details.getByText(formatDate(isoDate()))).toBeVisible();
+  await expect(details.getByText(formatDate(isoDate()), { exact: true })).toBeVisible();
   await expect(details.getByText("Expected close")).toHaveCount(0);
 });
 

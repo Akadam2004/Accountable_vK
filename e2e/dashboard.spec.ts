@@ -121,10 +121,7 @@ test("moving a deal to Won raises revenue won and this month", async ({ page }) 
   const before = await expectedFigures(page);
   const deals = await api(page).get<ApiDeal[]>("/deals");
   const deal = deals.find((d) => d.name === "Enterprise licence")!;
-  const response = await page.request.post(`http://127.0.0.1:8001/api/deals/${deal.id}/move`, {
-    data: { stage: "won", index: 0 },
-  });
-  expect(response.ok()).toBeTruthy();
+  await api(page).post(`/deals/${deal.id}/move`, { stage: "won", after_id: null });
 
   await page.reload();
   await expect(page.getByTestId("revenue-total")).toHaveText(money(before.total + 120000));
@@ -140,16 +137,13 @@ test("a new overdue follow-up raises the overdue badge", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("overdue-badge")).toHaveText("4 overdue");
   const contacts = await api(page).get<{ id: number; name: string }[]>("/contacts");
-  const response = await page.request.post("http://127.0.0.1:8001/api/activities", {
-    data: {
-      type: "call",
-      description: "Chase the signed order form",
-      occurred_at: `${isoDate(-5)}T10:00`,
-      follow_up_date: isoDate(-1),
-      contact_id: contacts[0].id,
-    },
+  await api(page).post("/activities", {
+    type: "call",
+    description: "Chase the signed order form",
+    occurred_at: `${isoDate(-5)}T10:00`,
+    follow_up_date: isoDate(-1),
+    contact_id: contacts[0].id,
   });
-  expect(response.ok()).toBeTruthy();
   await page.reload();
   await expect(page.getByTestId("overdue-badge")).toHaveText("5 overdue");
   await expect(page.getByRole("region", { name: "Overdue" })).toContainText(

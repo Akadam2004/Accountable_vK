@@ -180,7 +180,7 @@ test("the toggle still works when the browser won't store the mode", async ({ pa
       },
     });
   });
-  await openDashboard(page);
+  await page.goto("/");
   const storage = await page.evaluate(() => {
     try {
       return typeof localStorage;
@@ -189,6 +189,9 @@ test("the toggle still works when the browser won't store the mode", async ({ pa
     }
   });
   expect(storage).toBe("throws");
+  // The browser can't keep the session either, so it lasts until the page closes.
+  await page.getByRole("button", { name: "Sign in as Alex Morgan" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   await expect(body(page)).toHaveCSS("background-color", LIGHT_PAGE);
 
   await toDark(page).click();

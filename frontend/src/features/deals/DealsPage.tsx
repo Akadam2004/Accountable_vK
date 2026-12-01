@@ -130,6 +130,7 @@ export function DealsPage() {
           kind="deal"
           id={deleting.deal.id}
           name={deleting.deal.name}
+          version={deleting.deal.version}
           open={deleting.open}
           onOpenChange={(open) => setDeleting((current) => current && { ...current, open })}
         />

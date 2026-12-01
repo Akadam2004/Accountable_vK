@@ -9,7 +9,18 @@ Dates are written as they fall on the mockup's day, Monday 30 November 2026.
 
 from datetime import date
 
+from backend.users import STAND_IN, Teammate
+
 MOCKUP_TODAY = date(2026, 11, 30)
+
+# The made-up teammates who added and changed the records in a local copy (spec C24, 2.6).
+# None of them is a Supabase user. Alex Morgan is the stand-in user (C18).
+TEAMMATES = [
+    STAND_IN,
+    Teammate("a3d95e07-6c41-4b2f-8e1a-5f7b9c2d0e64", "jordan.blake@example.com", "Jordan Blake"),
+    Teammate("c8e24b19-0f6d-47a3-b5c2-9d1e3a7f8b05", "maya.collins@example.com", "Maya Collins"),
+    Teammate("e51f7c3a-2d98-4e06-a4b7-6c0d8e2f1a97", "theo.ward@example.com", "Theo Ward"),
+]
 
 # (name, industry, website, notes)
 ORGANIZATIONS = [

@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { get, patch, post } from "../../lib/api";
 import type { Stage } from "../../lib/stages";
+import type { Recorded } from "../../ui/RecordHistory";
 
-export type Deal = {
+export type Deal = Recorded & {
   id: number;
   name: string;
   stage: Stage;
@@ -15,8 +16,6 @@ export type Deal = {
   organization_name: string | null;
   contact_id: number | null;
   contact_name: string | null;
-  created_at: string;
-  updated_at: string;
 };
 
 export type DealDetail = Deal & {
@@ -42,9 +41,12 @@ export function useDeal(id: number) {
   return useQuery({ queryKey: ["deals", id], queryFn: () => get<DealDetail>(`/deals/${id}`) });
 }
 
+/** An edit sends the version it started from (spec 2.1h). */
 export function useSaveDeal() {
   return useMutation({
-    mutationFn: ({ id, input }: { id?: number; input: DealInput }) =>
-      id ? patch<DealDetail>(`/deals/${id}`, input) : post<DealDetail>("/deals", input),
+    mutationFn: ({ id, version, input }: { id?: number; version?: number; input: DealInput }) =>
+      id
+        ? patch<DealDetail>(`/deals/${id}`, { ...input, version })
+        : post<DealDetail>("/deals", input),
   });
 }

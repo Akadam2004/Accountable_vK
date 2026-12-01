@@ -3,6 +3,7 @@ import { formatMoney } from "../../lib/money";
 import { OPEN_STAGES, type Stage } from "../../lib/stages";
 import {
   boardTotals,
+  cardAbove,
   columnTotals,
   groupByStage,
   moveDeal,
@@ -145,6 +146,23 @@ describe("moveDeal", () => {
   });
 });
 
+describe("cardAbove, which a move sends as after_id (spec A4)", () => {
+  it("is the card above the dropped one, in its column as it looks after the move", () => {
+    expect(cardAbove(moveDeal(BOARD, 1, "negotiation", 1, TODAY), 1)).toBe(4);
+    expect(cardAbove(moveDeal(BOARD, 1, "negotiation", 2, TODAY), 1)).toBe(5);
+    expect(cardAbove(moveDeal(BOARD, 3, "proposal", 1, TODAY), 3)).toBe(1);
+  });
+
+  it("is null at the top of a column, and in an empty one", () => {
+    expect(cardAbove(moveDeal(BOARD, 2, "negotiation", 0, TODAY), 2)).toBeNull();
+    expect(cardAbove(moveDeal(BOARD, 2, "won", 0, TODAY), 2)).toBeNull();
+  });
+
+  it("is null for a deal that isn't on the board", () => {
+    expect(cardAbove(BOARD, 99)).toBeNull();
+  });
+});
+
 describe("undoMove", () => {
   // Two quick moves: deal 1 to Negotiation's top, then deal 3 to Proposal's top.
   const first: PendingMove<BoardDeal> = {
@@ -152,6 +170,7 @@ describe("undoMove", () => {
     id: 1,
     stage: "negotiation",
     index: 0,
+    afterId: null,
     previous: BOARD,
   };
   const afterFirst = moveDeal(BOARD, 1, "negotiation", 0, TODAY);
@@ -160,6 +179,7 @@ describe("undoMove", () => {
     id: 3,
     stage: "proposal",
     index: 0,
+    afterId: null,
     previous: afterFirst,
   };
 

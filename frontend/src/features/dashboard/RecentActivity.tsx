@@ -42,6 +42,10 @@ export function RecentActivity({ recent, today }: { recent: Activity[]; today: s
                 <p>{activity.description}</p>
                 <p className="recent__subject">
                   <Subject activity={activity} />
+                  {/* Who added it, just their name (spec D7, 4.7). */}
+                  {activity.created_by_name && (
+                    <span className="recent__by"> · {activity.created_by_name}</span>
+                  )}
                 </p>
               </div>
               <time className="recent__when" dateTime={activity.occurred_at}>

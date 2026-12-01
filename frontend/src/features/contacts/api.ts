@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { get, patch, post } from "../../lib/api";
 import type { Stage, Status } from "../../lib/stages";
+import type { Recorded } from "../../ui/RecordHistory";
 
-export type Contact = {
+export type Contact = Recorded & {
   id: number;
   name: string;
   email: string | null;
@@ -11,8 +12,6 @@ export type Contact = {
   organization_id: number | null;
   organization_name: string | null;
   status: Status;
-  created_at: string;
-  updated_at: string;
 };
 
 export type ContactDetail = Contact & {
@@ -49,9 +48,12 @@ export function useContact(id: number) {
   });
 }
 
+/** An edit sends the version it started from (spec 2.1h). */
 export function useSaveContact() {
   return useMutation({
-    mutationFn: ({ id, input }: { id?: number; input: ContactInput }) =>
-      id ? patch<ContactDetail>(`/contacts/${id}`, input) : post<ContactDetail>("/contacts", input),
+    mutationFn: ({ id, version, input }: { id?: number; version?: number; input: ContactInput }) =>
+      id
+        ? patch<ContactDetail>(`/contacts/${id}`, { ...input, version })
+        : post<ContactDetail>("/contacts", input),
   });
 }

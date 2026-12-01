@@ -126,6 +126,13 @@ describe("DashboardPage", () => {
     expect(items[2]).toHaveTextContent("Warehouse rollout, Northwind Ltd");
   });
 
+  it("shows who added each recent activity, stage changes included (spec D7)", async () => {
+    show();
+    const items = await screen.findAllByTestId("recent-item");
+    expect(items[0]).toHaveTextContent("Alex Morgan");
+    expect(items[2]).toHaveTextContent("Maya Collins");
+  });
+
   it("says when there's no recent activity", async () => {
     show({ ...dashboard, recent: [] });
     expect(await screen.findByText("No activity yet.")).toBeVisible();

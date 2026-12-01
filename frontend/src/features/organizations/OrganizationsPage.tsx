@@ -93,6 +93,7 @@ export function OrganizationsPage() {
           kind="organization"
           id={deleting.organization.id}
           name={deleting.organization.name}
+          version={deleting.organization.version}
           open={deleting.open}
           onOpenChange={(open) => setDeleting((current) => current && { ...current, open })}
         />

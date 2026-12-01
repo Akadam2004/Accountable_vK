@@ -85,6 +85,10 @@ function Item({ activity, today, phase, onToggle }: ItemProps) {
                 {who}
               </Link>
             ) : null}
+            {/* Who added it, just their name (spec D6, 4.7). */}
+            {activity.created_by_name && (
+              <span className="follow-up__by"> · {activity.created_by_name}</span>
+            )}
           </span>
           <When activity={activity} today={today} done={done} />
         </p>

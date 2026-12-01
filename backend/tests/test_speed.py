@@ -1,9 +1,11 @@
-"""Every GET endpoint answers in under 100ms on the sample data (spec N5)."""
+"""Every GET endpoint answers in under 100ms on the sample data, with the sign-in checked
+on each call (spec N5)."""
 
 import statistics
 import time
 
 import pytest
+from fastapi.testclient import TestClient
 
 LIMIT_SECONDS = 0.100
 
@@ -31,6 +33,7 @@ def paths(seeded_client):
     activity = seeded_client.get(f"/api/activities?contact_id={contact['id']}").json()[0]
     return [
         "/api/health",
+        "/api/me",
         "/api/dashboard",
         "/api/organizations",
         f"/api/organizations/{org_id}",
@@ -49,10 +52,16 @@ def paths(seeded_client):
     ]
 
 
-def test_every_get_endpoint_answers_in_under_100ms(seeded_client, paths):
+@pytest.fixture
+def signed_in(seeded_client, make_token):
+    """Signed in as Supabase signs people in, so every call checks a token's signature."""
+    return TestClient(seeded_client.app, headers={"Authorization": f"Bearer {make_token()}"})
+
+
+def test_every_get_endpoint_answers_in_under_100ms(signed_in, paths):
     slow = {}
     for path in paths:
-        median = median_of_five_warm_calls(seeded_client, path)
+        median = median_of_five_warm_calls(signed_in, path)
         if median >= LIMIT_SECONDS:
             slow[path] = round(median * 1000, 1)
     assert slow == {}, f"median milliseconds over the limit: {slow}"

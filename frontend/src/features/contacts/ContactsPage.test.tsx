@@ -15,7 +15,7 @@ beforeEach(() => {
     "POST /contacts": (body) => ({ ...sam, id: 30, ...(body as object) }),
     "PATCH /contacts/8": (body) => ({ ...sam, ...(body as object) }),
     "GET /contacts/7/delete-impact": { activities_deleted: 2, activities_kept: 1, deals: 1 },
-    "DELETE /contacts/7": undefined,
+    "DELETE /contacts/7?version=1": undefined,
   });
 });
 
@@ -118,7 +118,7 @@ describe("ContactsPage", () => {
     stubApi({
       "GET /contacts": [grace],
       "GET /contacts/7/delete-impact": {},
-      "DELETE /contacts/7": new Reply(500, { detail: "The database is busy." }),
+      "DELETE /contacts/7?version=1": new Reply(500, { detail: "The database is busy." }),
     });
     const user = await setup();
     await user.click(screen.getByRole("button", { name: "Delete Grace Liu" }));

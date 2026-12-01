@@ -91,13 +91,19 @@ def stage_change(
     return fields, (old_stage, new_stage)
 
 
-def place(column_ids: Sequence[int], deal_id: int, index: int) -> list[int]:
-    """A column's new order with `deal_id` at `index`.
+def place(column_ids: Sequence[int], deal_id: int, after_id: int | None) -> list[int]:
+    """A column's new order with `deal_id` straight after `after_id`, or at the top when it's
+    None (spec 2.2.5). If `after_id` has left the column, the deal goes to the bottom.
 
-    The deal is taken out first if it's already in the column, and the index is
-    clamped to the column's length. Each id's position is its place in the list.
+    The deal is taken out first if it's already in the column. Each id's position is its
+    place in the list.
     """
     ids = [i for i in column_ids if i != deal_id]
-    index = max(0, min(index, len(ids)))
+    if after_id is None:
+        index = 0
+    elif after_id in ids:
+        index = ids.index(after_id) + 1
+    else:
+        index = len(ids)
     ids.insert(index, deal_id)
     return ids

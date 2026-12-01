@@ -85,6 +85,12 @@ def _percent(value: Any) -> int | None:
     return number
 
 
+def search_name(name: str) -> str:
+    """The lower-case copy of a name that search matches (spec C20). Python lower-cases it,
+    rather than the database, so SQLite and Postgres match alike, accented letters included."""
+    return name.lower()
+
+
 def local_datetime(value: datetime) -> datetime:
     """Times are kept in the computer's local time, with no time zone."""
     if value.tzinfo is not None:

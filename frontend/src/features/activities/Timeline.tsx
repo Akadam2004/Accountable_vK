@@ -100,8 +100,8 @@ export function TimelinePanel({ context, id, defaults }: PanelProps) {
             contacts={contacts.data ?? []}
             deals={deals.data ?? []}
             onCancel={() => setForm(null)}
-            onSubmit={async (input) => {
-              await save.mutateAsync({ id: form.activity?.id, input });
+            onSubmit={async (input, version) => {
+              await save.mutateAsync({ id: form.activity?.id, version, input });
               toast(form.activity ? "Activity saved" : "Activity logged");
               setForm(null);
             }}
@@ -133,6 +133,7 @@ export function TimelinePanel({ context, id, defaults }: PanelProps) {
           kind="activity"
           id={deleting.activity.id}
           name={`this ${TYPE_NAMES[deleting.activity.type].toLowerCase()}`}
+          version={deleting.activity.version}
           open={deleting.open}
           onOpenChange={(open) => setDeleting((current) => current && { ...current, open })}
         />

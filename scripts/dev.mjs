@@ -3,7 +3,7 @@
 // before `npm install`.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import net from "node:net";
 import path from "node:path";
@@ -79,7 +79,19 @@ for (const [port, what] of [
   }
 }
 
-// 5. Start
+// 5. Start, on the local SQLite file with stand-in sign-in (spec N1, C18). The Supabase
+// settings are taken out, so this copy never touches Supabase, even with them in .env.
+const dataDir = path.join(root, "data");
+mkdirSync(dataDir, { recursive: true });
+const env = {
+  ...process.env,
+  DATABASE_URL: `sqlite:///${path.join(dataDir, "accountable.db").replaceAll("\\", "/")}`,
+  ACCOUNTABLE_STAND_IN: "1",
+};
+for (const name of ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "ACCOUNTABLE_SERVE_FRONTEND"]) {
+  delete env[name];
+}
+
 const require = createRequire(import.meta.url);
 const concurrentlyPackage = require.resolve("concurrently/package.json", { paths: [root] });
 const { bin } = JSON.parse(readFileSync(concurrentlyPackage, "utf8"));
@@ -103,7 +115,7 @@ const child = spawn(
   // On Mac and Linux the servers get a process group of their own, so Ctrl+C reaches them
   // once, through concurrently, rather than twice (once from the terminal as well), which
   // made them print errors while stopping. On Windows, Ctrl+C reaches the whole console.
-  { cwd: root, stdio: "inherit", detached: !isWindows },
+  { cwd: root, env, stdio: "inherit", detached: !isWindows },
 );
 
 process.on("SIGINT", () => {

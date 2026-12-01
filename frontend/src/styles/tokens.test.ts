@@ -92,6 +92,14 @@ const PILLS: [string, string][] = [
   ["--on-strong", "--raspberry-strong"],
 ] as [string, string][];
 
+/** The pairs the sign-in screen, the search results and the user menu use (spec 4.2, 4.5). */
+const NEW_SCREENS: [string, string][] = [
+  ["--ink-muted", "--page"], // The sign-in screen's lines.
+  ...every(["--ink", "--ink-muted", "--sea-green-text"], ["--raised", "--hover"]), // Search results.
+  ["--ink", "--strip"], // The user menu's initials.
+  ["--ink-muted", "--raised"], // The user menu's email and Theme label.
+];
+
 /** Each mode's own block in tokens.css, so a token missing from either fails its values test. */
 const MODES = [
   {
@@ -136,6 +144,10 @@ describe.each(MODES)("$mode mode tokens", ({ mode, tokens, column, text }) => {
 
   it("give text 4.5:1 on what it sits on", () => {
     expect(failing(tokens, text, 4.5)).toEqual([]);
+  });
+
+  it("give the sign-in screen, search results and user menu 4.5:1", () => {
+    expect(failing(tokens, NEW_SCREENS, 4.5)).toEqual([]);
   });
 
   it("give every pill's text 4.5:1 on its pill", () => {

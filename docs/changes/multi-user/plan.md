@@ -229,6 +229,22 @@ The lead, not a part, keeps `docs/STATUS.md`, this plan, and any spec file the b
 - `frontend/src/app/App.test.tsx`: the check that the toggle sits in each header becomes a check that the user menu sits at the right end of the top bar on every page.
 - `e2e/top-bar.spec.ts`: the menu's button sits at the right end of the top bar on every page.
 
+### Found during the build: phase 1
+
+Changes to this plan that the build turned up.
+
+- **Open points settled** with the person before the build: all four as suggested. `docs/specs/platform.md` 3.2 now names deleting a deal among the changes that take the pipeline lock.
+- **Part B:** `GET /me` (A11) and `POST /_stand-in/sign-in` (A13) are routes in `backend/sign_in.py`, not `backend/users.py`. `users.py` holds the people and their names, and `sign_in.py` the routes that need `CurrentUser`. The other way round was a circular import. `backend/tests/helpers.py` (new) holds what the backend tests share beyond fixtures: starting the API signed in, the test signing keys, and edits and deletes sent with the record's version.
+- **Part E:** `frontend/src/app/StandInSignIn.tsx` (new) holds the stand-in panel. `SignInPage.tsx` uses it only behind `import.meta.env.DEV`, so a build leaves it out (C18). `vite.config.ts` also undoes a test's stubbed settings after it (`unstubEnvs`), as it already did for globals.
+- **Part F:**
+  - `frontend/src/ui/ConfirmDialog.tsx` renders its description as a `div`, so a refused delete's message and Reload can sit in it without React's warning about a `div` in a `p`.
+  - The record pages (`OrganizationPage.tsx`, `ContactPage.tsx`, `DealPage.tsx`) keep showing the record while its edit form is open. Otherwise the refresh after a save refused with a 404 swapped the page for "That deal doesn't exist." and took the form, and its message, with it (2.1h).
+  - `frontend/src/test/savingAnEdit.ts` (new) holds the save-conflict cases that each form's tests run.
+  - `activities.css`, `dashboard.css` and `backend/crm/dashboard.py` didn't need to change: who added an entry sits in lines already styled in `--ink-muted`, and the dashboard's activities carry the names from `list_activities`.
+- **Part H:** `e2e/dashboard.spec.ts` and `e2e/pipeline.spec.ts` now reach the API through `api(page)`, which signs in. `e2e/deals.spec.ts` matches today's date exactly, now that "Last changed by…" shows it too. `e2e/colour-mode.spec.ts`'s blocked-storage test signs in first, since the browser can't keep the session either.
+- **Part G:** `render.yaml` sets `TZ` to `Asia/Kolkata` and the region to `singapore`, both to be confirmed by the person against their team and their Supabase project's region.
+- **Open, for the person:** after `npm start`, `npm run check` fails its gitleaks scan of the files on disk. The git-ignored `frontend/dist/` holds the publishable key, which the build puts there on purpose (C19). The scan of git history is clean. The fix is to allow that folder in `.gitleaks-worktree.toml`, as `.env` is, but `AGENTS.md` asks first before any exclusion. Until then, delete `frontend/dist/` before `npm run check`.
+
 ### Files that stay as they are
 
 These shouldn't need to change. If one does, update this plan first.

@@ -110,43 +110,50 @@ def test_initial_furthest_is_new_for_a_deal_created_at_lost():
 
 
 class TestPlace:
+    """`place(column, deal, after_id)`: straight after `after_id`, or at the top for None."""
+
     def test_same_column_upwards(self):
         assert place([1, 2, 3, 4], 4, 1) == [1, 4, 2, 3]
 
     def test_same_column_downwards(self):
-        assert place([1, 2, 3, 4], 1, 2) == [2, 3, 1, 4]
+        assert place([1, 2, 3, 4], 1, 3) == [2, 3, 1, 4]
 
     def test_same_column_to_the_bottom(self):
-        assert place([1, 2, 3, 4], 2, 3) == [1, 3, 4, 2]
+        assert place([1, 2, 3, 4], 2, 4) == [1, 3, 4, 2]
+
+    def test_same_column_to_the_top(self):
+        assert place([1, 2, 3, 4], 3, None) == [3, 1, 2, 4]
 
     def test_another_column_at_the_top(self):
-        assert place([5, 6, 7], 1, 0) == [1, 5, 6, 7]
+        assert place([5, 6, 7], 1, None) == [1, 5, 6, 7]
 
     def test_another_column_in_the_middle(self):
-        assert place([5, 6, 7], 1, 2) == [5, 6, 1, 7]
+        assert place([5, 6, 7], 1, 6) == [5, 6, 1, 7]
 
     def test_another_column_at_the_bottom(self):
-        assert place([5, 6, 7], 1, 3) == [5, 6, 7, 1]
+        assert place([5, 6, 7], 1, 7) == [5, 6, 7, 1]
 
     def test_an_empty_column(self):
-        assert place([], 1, 0) == [1]
-        assert place([], 1, 5) == [1]
+        assert place([], 1, None) == [1]
 
-    def test_an_index_past_the_end_is_clamped(self):
+    def test_after_a_card_that_has_left_the_column_goes_to_the_bottom(self):
         assert place([5, 6], 1, 99) == [5, 6, 1]
-        assert place([1, 5, 6], 1, 99) == [5, 6, 1]
+        assert place([], 1, 99) == [1]
 
-    def test_a_negative_index_goes_to_the_top(self):
-        assert place([5, 6], 1, -3) == [1, 5, 6]
+    def test_after_itself_goes_to_the_bottom(self):
+        """The board never names the dropped card itself, but if it did, that card isn't
+        among the others, so it goes to the bottom like any card that has left."""
+        assert place([5, 1, 6], 1, 1) == [5, 6, 1]
 
-    @pytest.mark.parametrize("index", range(-1, 7))
-    def test_positions_are_always_0_to_n_minus_1(self, index):
-        column = place([10, 11, 12, 13, 14], 12, index)
+    @pytest.mark.parametrize("after_id", [None, 10, 11, 13, 14, 99])
+    def test_positions_are_always_0_to_n_minus_1(self, after_id):
+        column = place([10, 11, 12, 13, 14], 12, after_id)
         # Each deal once, so numbering the list gives positions 0 to n-1 with no gaps.
         assert sorted(column) == [10, 11, 12, 13, 14]
-        assert column.index(12) == max(0, min(index, 4))
         others = [i for i in column if i != 12]
         assert others == [10, 11, 13, 14]
+        if after_id in others:
+            assert column.index(12) == column.index(after_id) + 1
 
 
 class TestIsLate:

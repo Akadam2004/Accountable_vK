@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { todayISO } from "../../lib/dates";
@@ -8,6 +7,7 @@ import { applyServerErrors } from "../../lib/formErrors";
 import { DEFAULT_PROBABILITY, isClosed, STAGE_NAMES, STAGES, type Stage } from "../../lib/stages";
 import { Button } from "../../ui/Button";
 import { Field } from "../../ui/Field";
+import { SaveConflict, useEdit } from "../../ui/SaveConflict";
 import { SidePanel } from "../../ui/SidePanel";
 import { useToast } from "../../ui/Toaster";
 import { useContacts } from "../contacts/api";
@@ -53,16 +53,27 @@ export function closeDateLabel(stage: Stage): string {
 
 type PickerContact = { id: number; name: string; organization_id: number | null };
 
+type Editable = Pick<
+  Deal,
+  | "id"
+  | "version"
+  | "name"
+  | "stage"
+  | "value"
+  | "probability"
+  | "close_date"
+  | "organization_id"
+  | "contact_id"
+>;
+
 type Props = {
-  deal?: Pick<
-    Deal,
-    "name" | "stage" | "value" | "probability" | "close_date" | "organization_id" | "contact_id"
-  >;
+  deal?: Editable;
   /** For a new deal: the stage from a pipeline column, the organization from its page. */
   defaults?: { stage?: Stage; organization_id?: number | null; contact_id?: number | null };
   organizations: { id: number; name: string }[];
   contacts: PickerContact[];
-  onSubmit: (input: DealInput) => Promise<unknown>;
+  /** An edit sends the version it started from (spec 2.1h). */
+  onSubmit: (input: DealInput, version?: number) => Promise<unknown>;
   onCancel: () => void;
 };
 
@@ -97,18 +108,19 @@ function startingValues(deal: Props["deal"], defaults: Props["defaults"] = {}): 
 }
 
 export function DealForm({ deal, defaults, organizations, contacts, onSubmit, onCancel }: Props) {
-  const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     setError,
     setValue,
     watch,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, DealInput>({
     resolver: zodResolver(schema),
     defaultValues: startingValues(deal, defaults),
   });
+  const edit = useEdit(deal, "/deals", (latest) => reset(startingValues(latest)));
 
   const stage = watch("stage") as Stage;
   const organizationId = watch("organization_id");
@@ -119,11 +131,11 @@ export function DealForm({ deal, defaults, organizations, contacts, onSubmit, on
   const everyoneElse = contacts.filter((c) => !theirs.includes(c)).sort(byName);
 
   const submit = handleSubmit(async (input) => {
-    setFormError(null);
+    edit.setProblem(null);
     try {
-      await onSubmit(input);
+      await onSubmit(input, edit.version);
     } catch (error) {
-      setFormError(applyServerErrors(error, setError, FIELDS));
+      edit.setProblem(applyServerErrors(error, setError, FIELDS, "deal"));
     }
   });
 
@@ -135,11 +147,7 @@ export function DealForm({ deal, defaults, organizations, contacts, onSubmit, on
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      {formError && (
-        <p className="form-error" role="alert">
-          {formError}
-        </p>
-      )}
+      <SaveConflict problem={edit.problem} onReload={edit.reload} />
       <Field id="deal-name" label="Name" required error={errors.name?.message}>
         {(control) => (
           <input className="input" autoComplete="off" {...control} {...register("name")} />
@@ -273,8 +281,8 @@ export function DealFormPanel({ open, onOpenChange, deal, defaults }: PanelProps
         organizations={organizations.data ?? []}
         contacts={contacts.data ?? []}
         onCancel={() => onOpenChange(false)}
-        onSubmit={async (input) => {
-          await save.mutateAsync({ id: deal?.id, input });
+        onSubmit={async (input, version) => {
+          await save.mutateAsync({ id: deal?.id, version, input });
           toast("Deal saved");
           onOpenChange(false);
         }}

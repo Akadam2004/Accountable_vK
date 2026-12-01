@@ -45,6 +45,19 @@ export function place(columnIds: number[], dealId: number, index: number): numbe
   return ids;
 }
 
+/**
+ * The card straight above `dealId` in its column, or null when it's at the top. A move names
+ * it, rather than a place, so a move made from a board that's out of date still lands just
+ * below the card it was dropped under (spec A4, P6).
+ */
+export function cardAbove(deals: BoardDeal[], dealId: number): number | null {
+  const moved = deals.find((d) => d.id === dealId);
+  if (!moved) return null;
+  const column = groupByStage(deals)[moved.stage];
+  const at = column.findIndex((d) => d.id === dealId);
+  return at > 0 ? column[at - 1].id : null;
+}
+
 /** The furthest stage reached: it never goes down, and Lost doesn't count. */
 export function furthest(old: Stage, next: Stage): Stage {
   const nextRank = RANK[next];
@@ -101,7 +114,10 @@ export type PendingMove<T> = {
   seq: number;
   id: number;
   stage: Stage;
+  /** Its place on this board, to make the move again on top of another. */
   index: number;
+  /** The card it was dropped below, which the server places it after. */
+  afterId: number | null;
   previous: T[] | undefined;
 };
 

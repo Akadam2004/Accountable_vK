@@ -7,6 +7,7 @@ import { Button } from "../../ui/Button";
 import { DeleteRecordDialog } from "../../ui/DeleteRecordDialog";
 import { Panel } from "../../ui/Panel";
 import { RecordHeader, RecordProblem } from "../../ui/RecordHeader";
+import { RecordHistory } from "../../ui/RecordHistory";
 import { StageBadge } from "../../ui/StageBadge";
 import { TimelinePanel } from "../activities/Timeline";
 import { useDeal } from "./api";
@@ -20,18 +21,20 @@ export function DealPage() {
   const [deleting, setDeleting] = useState(false);
 
   if (deal.isPending) return <p className="muted loading">Loading the deal.</p>;
-  if (deal.isError) {
+  // While the edit form is open it says when someone else has deleted the deal
+  // (spec 2.1h), so the page stays behind it until it closes.
+  const d = deal.isError && !editing ? undefined : deal.data;
+  if (!d) {
     const missing = deal.error instanceof ApiError && deal.error.status === 404;
     return (
       <RecordProblem
-        message={missing ? "That deal doesn't exist." : deal.error.message}
+        message={missing ? "That deal doesn't exist." : (deal.error?.message ?? "")}
         back="/deals"
         backLabel="Back to deals"
       />
     );
   }
 
-  const d = deal.data;
   return (
     <>
       <RecordHeader
@@ -112,6 +115,7 @@ export function DealPage() {
                 </dd>
               </div>
             </dl>
+            <RecordHistory record={d} />
           </Panel>
         </div>
         <div className="record__main">
@@ -127,6 +131,7 @@ export function DealPage() {
         kind="deal"
         id={d.id}
         name={d.name}
+        version={d.version}
         open={deleting}
         onOpenChange={setDeleting}
       />

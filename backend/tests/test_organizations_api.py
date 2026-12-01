@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from backend import clock
+from backend.tests.helpers import edit, remove
 
 
 def test_create_read_update_and_delete(client, make_org):
@@ -18,13 +19,11 @@ def test_create_read_update_and_delete(client, make_org):
     assert fetched["name"] == "Northwind Ltd"
     assert fetched["contacts"] == [] and fetched["deals"] == []
 
-    updated = client.patch(
-        f"/api/organizations/{created['id']}", json={"industry": "Logistics"}
-    ).json()
+    updated = edit(client, f"/api/organizations/{created['id']}", {"industry": "Logistics"}).json()
     assert updated["industry"] == "Logistics"
     assert updated["name"] == "Northwind Ltd", "fields that weren't sent stay as they were"
 
-    assert client.delete(f"/api/organizations/{created['id']}").status_code == 204
+    assert remove(client, f"/api/organizations/{created['id']}").status_code == 204
     assert client.get(f"/api/organizations/{created['id']}").status_code == 404
 
 
@@ -35,7 +34,7 @@ def test_created_and_updated_times(client, make_org, monkeypatch):
     assert created["updated_at"] == "2026-11-30T09:00:00"
 
     monkeypatch.setattr(clock, "now", lambda: datetime(2026, 11, 30, 10, 30))
-    updated = client.patch(f"/api/organizations/{created['id']}", json={"notes": "Called."}).json()
+    updated = edit(client, f"/api/organizations/{created['id']}", {"notes": "Called."}).json()
     assert updated["created_at"] == "2026-11-30T09:00:00"
     assert updated["updated_at"] == "2026-11-30T10:30:00"
 
@@ -52,7 +51,7 @@ def test_a_blank_name_gives_422_with_its_field(client):
 
 def test_patch_refuses_a_null_name(client, make_org):
     org = make_org()
-    response = client.patch(f"/api/organizations/{org['id']}", json={"name": None})
+    response = edit(client, f"/api/organizations/{org['id']}", {"name": None})
     assert response.status_code == 422
     assert response.json()["detail"] == "Name is required."
 
@@ -139,7 +138,7 @@ def test_deleting_keeps_contacts_and_deals_with_no_organization(
     contact = make_contact(organization_id=org["id"])
     deal = make_deal(organization_id=org["id"], contact_id=contact["id"])
 
-    assert client.delete(f"/api/organizations/{org['id']}").status_code == 204
+    assert remove(client, f"/api/organizations/{org['id']}").status_code == 204
     kept_contact = client.get(f"/api/contacts/{contact['id']}").json()
     kept_deal = client.get(f"/api/deals/{deal['id']}").json()
     assert kept_contact["organization_id"] is None
@@ -155,7 +154,36 @@ def test_a_missing_id_gives_404(client):
         ("delete", "/api/organizations/999"),
         ("get", "/api/organizations/999/delete-impact"),
     ):
-        kwargs = {"json": {"name": "X"}} if method == "patch" else {}
+        kwargs = {
+            "patch": {"json": {"name": "X", "version": 1}},
+            "delete": {"params": {"version": 1}},
+        }.get(method, {})
         response = getattr(client, method)(path, **kwargs)
         assert response.status_code == 404, path
         assert response.json() == {"detail": "That organization doesn't exist."}
+
+
+def test_a_patch_or_delete_needs_the_version(client, make_org):
+    record = make_org()
+    patched = client.patch(f"/api/organizations/{record['id']}", json={"notes": "Called."})
+    deleted = client.delete(f"/api/organizations/{record['id']}")
+    for response in (patched, deleted):
+        assert response.status_code == 422
+        assert response.json()["errors"] == [
+            {"field": "version", "message": "Version is required."}
+        ]
+
+
+def test_the_list_carries_who_added_and_last_changed_each_one(client, client_as, make_org):
+    record = make_org()
+    edit(
+        client_as("Jordan Blake", "jordan.blake@example.com"),
+        f"/api/organizations/{record['id']}",
+        {"notes": "Called."},
+    )
+    [listed] = [r for r in client.get("/api/organizations").json() if r["id"] == record["id"]]
+    assert (listed["created_by_name"], listed["updated_by_name"], listed["version"]) == (
+        "Alex Morgan",
+        "Jordan Blake",
+        2,
+    )

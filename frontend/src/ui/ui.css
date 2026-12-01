@@ -745,3 +745,14 @@ select.input {
 .loading {
   padding: 20px 0;
 }
+
+/* A save refused because someone else changed the record first (spec 2.1h). */
+.save-conflict {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.save-conflict__reload {
+  flex: none;
+}

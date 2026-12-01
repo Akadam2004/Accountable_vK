@@ -32,7 +32,7 @@ beforeEach(() => {
     "GET /activities?deal_id=4": [],
     "POST /activities": (body) => ({ ...call, id: 50, ...(body as object) }),
     "GET /deals/3/delete-impact": { stage_changes: 1 },
-    "DELETE /deals/3": undefined,
+    "DELETE /deals/3?version=1": undefined,
   });
 });
 
@@ -115,6 +115,31 @@ describe("DealPage", () => {
     await user.click(within(dialog).getByRole("button", { name: "Delete deal" }));
     expect(await screen.findByRole("heading", { name: "All deals" })).toBeVisible();
     expect(screen.getByText("Deal deleted")).toBeInTheDocument();
+  });
+
+  it("ends the details with who added it (spec R5)", async () => {
+    openPage(3);
+    const details = await screen.findByRole("region", { name: "Details" });
+    expect(within(details).getByText("Added by Alex Morgan, 10 Jan 2026")).toBeInTheDocument();
+  });
+
+  it("keeps the edit form open when someone else deletes the deal, then says it's gone (spec 2.1h)", async () => {
+    const user = openPage(3);
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    const form = screen.getByRole("dialog", { name: "Edit deal" });
+    stubApi({
+      "GET /deals/3": new Reply(404, { detail: "That deal doesn't exist." }),
+      "PATCH /deals/3": new Reply(404, { detail: "That deal doesn't exist." }),
+      "GET /deals": [renewal],
+      "GET /contacts": [grace],
+      "GET /organizations": [northwind],
+      "GET /activities?deal_id=3": [],
+    });
+    await user.click(within(form).getByRole("button", { name: "Save deal" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent("This deal has been deleted.");
+
+    await user.click(within(form).getByRole("button", { name: "Cancel" }));
+    expect(await screen.findByRole("heading", { name: "That deal doesn't exist." })).toBeVisible();
   });
 
   it("says when the deal doesn't exist, or can't be loaded", async () => {

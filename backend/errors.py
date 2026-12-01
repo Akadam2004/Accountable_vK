@@ -34,7 +34,8 @@ LABELS = {
     "occurred_at": "Date",
     "follow_up_date": "Follow-up date",
     "done": "Done",
-    "index": "Position",
+    "after_id": "Position",
+    "version": "Version",
 }
 
 LOCATIONS = {"body", "query", "path"}

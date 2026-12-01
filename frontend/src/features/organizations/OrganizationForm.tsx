@@ -1,11 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import * as fields from "../../lib/fields";
 import { applyServerErrors } from "../../lib/formErrors";
 import { Button } from "../../ui/Button";
 import { Field } from "../../ui/Field";
+import { SaveConflict, useEdit } from "../../ui/SaveConflict";
 import { SidePanel } from "../../ui/SidePanel";
 import { useToast } from "../../ui/Toaster";
 import { useSaveOrganization, type Organization, type OrganizationInput } from "./api";
@@ -20,47 +20,51 @@ const schema = z.object({
 type Values = z.input<typeof schema>;
 const FIELDS = ["name", "website", "industry", "notes"] as const;
 
+type Editable = Pick<Organization, "id" | "version" | "name" | "website" | "industry" | "notes">;
+
 type Props = {
-  organization?: Pick<Organization, "name" | "website" | "industry" | "notes">;
+  organization?: Editable;
   /** The industries already in use, offered as suggestions (spec 2.1d). */
   industries: string[];
-  onSubmit: (input: OrganizationInput) => Promise<unknown>;
+  /** An edit sends the version it started from (spec 2.1h). */
+  onSubmit: (input: OrganizationInput, version?: number) => Promise<unknown>;
   onCancel: () => void;
 };
 
+function startingValues(organization?: Editable): Values {
+  return {
+    name: organization?.name ?? "",
+    website: organization?.website ?? "",
+    industry: organization?.industry ?? "",
+    notes: organization?.notes ?? "",
+  };
+}
+
 export function OrganizationForm({ organization, industries, onSubmit, onCancel }: Props) {
-  const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, OrganizationInput>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: organization?.name ?? "",
-      website: organization?.website ?? "",
-      industry: organization?.industry ?? "",
-      notes: organization?.notes ?? "",
-    },
+    defaultValues: startingValues(organization),
   });
+  const edit = useEdit(organization, "/organizations", (latest) => reset(startingValues(latest)));
 
   const submit = handleSubmit(async (input) => {
-    setFormError(null);
+    edit.setProblem(null);
     try {
-      await onSubmit(input);
+      await onSubmit(input, edit.version);
     } catch (error) {
-      setFormError(applyServerErrors(error, setError, FIELDS));
+      edit.setProblem(applyServerErrors(error, setError, FIELDS, "organization"));
     }
   });
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      {formError && (
-        <p className="form-error" role="alert">
-          {formError}
-        </p>
-      )}
+      <SaveConflict problem={edit.problem} onReload={edit.reload} />
       <Field id="organization-name" label="Name" required error={errors.name?.message}>
         {(control) => (
           <input className="input" autoComplete="off" {...control} {...register("name")} />
@@ -134,8 +138,8 @@ export function OrganizationFormPanel({
         organization={organization}
         industries={industries}
         onCancel={() => onOpenChange(false)}
-        onSubmit={async (input) => {
-          await save.mutateAsync({ id: organization?.id, input });
+        onSubmit={async (input, version) => {
+          await save.mutateAsync({ id: organization?.id, version, input });
           toast("Organization saved");
           onOpenChange(false);
         }}

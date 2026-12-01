@@ -16,6 +16,9 @@ const base: Omit<Activity, "id" | "type" | "description" | "occurred_at"> = {
   to_stage: null,
   created_at: "2026-11-01T09:00:00",
   updated_at: "2026-11-01T09:00:00",
+  created_by_name: "Alex Morgan",
+  updated_by_name: "Alex Morgan",
+  version: 1,
 };
 
 const ACTIVITIES: Activity[] = [
@@ -30,6 +33,7 @@ const ACTIVITIES: Activity[] = [
     contact_name: null,
     from_stage: "new",
     to_stage: "qualified",
+    created_by_name: "Maya Collins",
   },
   {
     ...base,
@@ -66,6 +70,14 @@ function setup(context: "contact" | "deal" = "contact") {
 }
 
 describe("Timeline", () => {
+  it("shows who added each entry, stage changes included (spec R4)", () => {
+    setup();
+    const entries = screen.getAllByTestId("timeline-entry");
+    const byDescription = (text: string) => entries.find((e) => e.textContent?.includes(text))!;
+    expect(byDescription("Newest call")).toHaveTextContent("Alex Morgan");
+    expect(byDescription("Moved from New to Qualified")).toHaveTextContent("Maya Collins");
+  });
+
   it("lists entries newest first", () => {
     const entries = setup();
     expect(entries.map((e) => e.querySelector(".timeline__text")?.textContent)).toEqual([

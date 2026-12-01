@@ -1,0 +1,28 @@
+# The built app on Render's free plan (spec N17, C21): one web service that serves the API
+# and the built frontend. Its three settings are entered in Render's dashboard when the
+# Blueprint is set up, never written here (spec N13).
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # The Render region nearest the Supabase project.
+    region: singapore
+    # Python comes from .python-version, and uv from uv.lock. Node builds the frontend.
+    buildCommand: uv sync --locked --no-dev && npm ci && npm run build --workspace frontend
+    startCommand: uv run --no-dev uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    # Deploys main only once its CI checks pass (spec N11).
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # The team's time zone (spec C23). Set once and left alone: times are stored in it.
+      - key: TZ
+        value: Asia/Kolkata
+      - key: ACCOUNTABLE_SERVE_FRONTEND
+        value: "1"

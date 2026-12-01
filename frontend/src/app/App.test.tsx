@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { session } from "../lib/session";
 import { stubApi } from "../test/api";
 import {
   dashboard,
@@ -18,17 +19,26 @@ import {
 } from "../test/records";
 import { giveElementsSize } from "../test/size";
 import { App } from "./App";
+import type { Me } from "./me";
+
+const alex: Me = {
+  id: 1,
+  name: "Alex Morgan",
+  email: "alex.morgan@example.com",
+  initials: "AM",
+  time_zone: null,
+};
 
 function openAt(path: string) {
   window.history.pushState({}, "", path);
   render(<App />);
-  return screen.getByRole("navigation", { name: "Main" });
+  return screen.findByRole("navigation", { name: "Main" });
 }
 
-beforeEach(() => {
-  pinToday();
-  giveElementsSize();
+function stubTheApi(me: Me = alex) {
   stubApi({
+    "POST /_stand-in/sign-in": { access_token: "stand-in-token" },
+    "GET /me": me,
     "GET /dashboard": dashboard,
     "GET /organizations": [northwind, harbor],
     "GET /contacts": [grace, sam],
@@ -39,11 +49,50 @@ beforeEach(() => {
     "GET /activities?contact_id=7": [],
     "GET /activities?deal_id=3": [],
   });
+}
+
+beforeEach(async () => {
+  pinToday();
+  giveElementsSize();
+  stubTheApi();
+  await session.ready;
+  await session.signInAsStandIn();
+});
+
+afterEach(() => session.signOut());
+
+describe("signed out", () => {
+  beforeEach(() => session.signOut());
+
+  it.each(["/", "/deals/3", "/reports"])(
+    "shows the sign-in screen at %s, then the page asked for (spec U1)",
+    async (path) => {
+      const user = userEvent.setup();
+      window.history.pushState({}, "", path);
+      render(<App />);
+      expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+      expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+      expect(window.location.pathname).toBe(path);
+
+      await user.click(screen.getByRole("button", { name: "Sign in as Alex Morgan" }));
+      expect(await screen.findByRole("navigation", { name: "Main" })).toBeInTheDocument();
+      expect(window.location.pathname).toBe(path);
+    },
+  );
 });
 
 describe("App", () => {
+  it("shows the team's date in the sidebar (spec C23)", async () => {
+    // 3am in London: 30 November in Tokyo, this computer's zone, but still the 29th in New York.
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    vi.setSystemTime(new Date("2026-11-30T03:00:00Z"));
+    stubTheApi({ ...alex, time_zone: "America/New_York" });
+    const sidebar = await openAt("/");
+    expect(within(sidebar).getByTestId("today")).toHaveTextContent("Sunday 29 November 2026");
+  });
+
   it("opens on the dashboard, with today's date in the sidebar", async () => {
-    const sidebar = openAt("/");
+    const sidebar = await openAt("/");
     expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
     expect(within(sidebar).getByText("Accountable")).toBeInTheDocument();
     expect(within(sidebar).getByTestId("today")).toHaveTextContent("30 November 2026");
@@ -51,7 +100,7 @@ describe("App", () => {
 
   it("goes to each section from the sidebar", async () => {
     const user = userEvent.setup();
-    const sidebar = openAt("/");
+    const sidebar = await openAt("/");
     const go = (name: string) => user.click(within(sidebar).getByRole("link", { name }));
 
     await go("Organizations");
@@ -67,7 +116,7 @@ describe("App", () => {
   });
 
   it("folds the sidebar to labelled icons on the pipeline", async () => {
-    const sidebar = openAt("/pipeline");
+    const sidebar = await openAt("/pipeline");
     expect(await screen.findByRole("heading", { level: 1, name: "Pipeline" })).toBeVisible();
     expect(within(sidebar).getByRole("link", { name: "Deals" })).toHaveAttribute("href", "/deals");
     expect(within(sidebar).queryByText("Accountable")).toBeNull();
@@ -86,7 +135,7 @@ describe("App", () => {
     ["/deals/99", "That deal doesn't exist."],
     ["/reports", "Page not found"],
   ])("puts the mode toggle in the header at %s (spec 4.4)", async (path, title) => {
-    openAt(path);
+    await openAt(path);
     const heading = await screen.findByRole("heading", { level: 1, name: title });
     const toggles = screen.getAllByRole("button", { name: "Switch to dark mode" });
     expect(toggles).toHaveLength(1);
@@ -94,7 +143,7 @@ describe("App", () => {
   });
 
   it("says when there's nothing at an address, with the way back", async () => {
-    openAt("/reports");
+    await openAt("/reports");
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeVisible();
     await userEvent.click(screen.getByRole("link", { name: "Go to the dashboard" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();

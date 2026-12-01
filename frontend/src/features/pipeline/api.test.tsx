@@ -25,6 +25,7 @@ function Board() {
         ))}
       </ul>
       <button onClick={() => move(rollout.id, "negotiation", 0)}>Move</button>
+      <button onClick={() => move(rollout.id, "negotiation", 1)}>Move below</button>
     </>
   );
 }
@@ -61,12 +62,29 @@ describe("useMoveDeal", () => {
     // Before the server answers, the board already shows the move.
     expect(screen.getByText("Warehouse rollout: negotiation 0")).toBeInTheDocument();
     expect(screen.getByText("Fleet tracking: negotiation 1")).toBeInTheDocument();
+    // At the top of the column, so after no card (spec A4).
     expect(changes(requests)).toEqual([
-      { method: "POST", path: "/deals/3/move", body: { stage: "negotiation", index: 0 } },
+      { method: "POST", path: "/deals/3/move", body: { stage: "negotiation", after_id: null } },
     ]);
 
     finishSave();
     expect(await screen.findByText("Warehouse rollout: negotiation 0")).toBeInTheDocument();
+  });
+
+  it("names the card it was dropped below", async () => {
+    const user = setup(() => {
+      saved = [{ ...rollout, stage: "negotiation", position: 1 }, fleet];
+      return saved[0];
+    });
+    await user.click(await screen.findByRole("button", { name: "Move below" }));
+    expect(await screen.findByText("Warehouse rollout: negotiation 1")).toBeInTheDocument();
+    expect(changes(requests)).toEqual([
+      {
+        method: "POST",
+        path: "/deals/3/move",
+        body: { stage: "negotiation", after_id: fleet.id },
+      },
+    ]);
   });
 
   it("puts the card back and says so when the move can't be saved", async () => {

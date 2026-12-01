@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { ActivityForm, NEEDS_A_LINK } from "./ActivityForm";
+import { patch } from "../../lib/api";
+import { call } from "../../test/records";
+import { describeSavingAnEdit } from "../../test/savingAnEdit";
 
 const CONTACTS = [
   { id: 7, name: "Grace Liu" },
@@ -71,13 +74,37 @@ describe("ActivityForm", () => {
     await user.type(screen.getByLabelText(/^Description/), "Sent the plan.");
     await user.type(screen.getByLabelText("Follow-up date"), "2026-12-04");
     await user.click(screen.getByRole("button", { name: "Log activity" }));
-    expect(onSubmit).toHaveBeenCalledWith({
-      type: "email",
-      description: "Sent the plan.",
-      occurred_at: "2026-11-30T14:05",
-      follow_up_date: "2026-12-04",
-      contact_id: 7,
-      deal_id: null,
-    });
+    expect(onSubmit).toHaveBeenCalledWith(
+      {
+        type: "email",
+        description: "Sent the plan.",
+        occurred_at: "2026-11-30T14:05",
+        follow_up_date: "2026-12-04",
+        contact_id: 7,
+        deal_id: null,
+      },
+      undefined, // A new activity has no version yet.
+    );
   });
+});
+
+describeSavingAnEdit({
+  noun: "activity",
+  path: "/activities/11",
+  version: call.version,
+  field: /^Description/,
+  theirs: "Their notes",
+  latest: { ...call, description: "Their notes", version: 2 },
+  saveButton: "Save activity",
+  // As the timeline saves an edit.
+  render: () =>
+    renderWithProviders(
+      <ActivityForm
+        activity={call}
+        contacts={[{ id: 7, name: "Grace Liu" }]}
+        deals={[{ id: 3, name: "Warehouse rollout" }]}
+        onSubmit={(input, version) => patch(`/activities/${call.id}`, { ...input, version })}
+        onCancel={vi.fn()}
+      />,
+    ),
 });

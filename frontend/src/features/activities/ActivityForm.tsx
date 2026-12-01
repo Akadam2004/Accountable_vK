@@ -1,12 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
-import { toISODateTime } from "../../lib/dates";
+import { nowISO } from "../../lib/dates";
 import * as fields from "../../lib/fields";
 import { applyServerErrors } from "../../lib/formErrors";
 import { Button } from "../../ui/Button";
 import { Field } from "../../ui/Field";
+import { SaveConflict, useEdit } from "../../ui/SaveConflict";
 import { SegmentedControl } from "../../ui/SegmentedControl";
 import type { Activity, ActivityInput, ActivityType } from "./api";
 
@@ -49,11 +50,13 @@ type Props = {
   defaults?: { contact_id?: number | null; deal_id?: number | null };
   contacts: { id: number; name: string }[];
   deals: { id: number; name: string }[];
-  onSubmit: (input: ActivityInput) => Promise<unknown>;
+  /** An edit sends the version it started from (spec 2.1h). */
+  onSubmit: (input: ActivityInput, version?: number) => Promise<unknown>;
   onCancel: () => void;
 };
 
-/** An existing activity starts with what it has; a new one is a call, now, with its links. */
+/** An existing activity starts with what it has; a new one is a call, now on the team's clock
+(spec C23), with its links. */
 function startingValues(activity: Props["activity"], defaults: Props["defaults"] = {}): Values {
   if (activity) {
     return {
@@ -69,7 +72,7 @@ function startingValues(activity: Props["activity"], defaults: Props["defaults"]
   return {
     type: "call",
     description: "",
-    occurred_at: toISODateTime(new Date()),
+    occurred_at: nowISO(),
     follow_up_date: "",
     contact_id: fields.idValue(defaults.contact_id),
     deal_id: fields.idValue(defaults.deal_id),
@@ -78,24 +81,25 @@ function startingValues(activity: Props["activity"], defaults: Props["defaults"]
 
 export function ActivityForm({ activity, defaults, contacts, deals, onSubmit, onCancel }: Props) {
   const typeLabelId = useId();
-  const [formError, setFormError] = useState<string | null>(null);
   const {
     control,
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, ActivityInput>({
     resolver: zodResolver(schema),
     defaultValues: startingValues(activity, defaults),
   });
+  const edit = useEdit(activity, "/activities", (latest) => reset(startingValues(latest)));
 
   const submit = handleSubmit(async (input) => {
-    setFormError(null);
+    edit.setProblem(null);
     try {
-      await onSubmit(input);
+      await onSubmit(input, edit.version);
     } catch (error) {
-      setFormError(applyServerErrors(error, setError, FIELDS));
+      edit.setProblem(applyServerErrors(error, setError, FIELDS, "activity"));
     }
   });
 
@@ -106,11 +110,7 @@ export function ActivityForm({ activity, defaults, contacts, deals, onSubmit, on
       noValidate
       aria-label={activity ? "Edit activity" : "Log activity"}
     >
-      {formError && (
-        <p className="form-error" role="alert">
-          {formError}
-        </p>
-      )}
+      <SaveConflict problem={edit.problem} onReload={edit.reload} />
       <div className="field">
         <span className="field__label" id={typeLabelId}>
           Type

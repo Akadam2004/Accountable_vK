@@ -17,7 +17,7 @@ beforeEach(() => {
     "GET /organizations": [northwind, harbor],
     "GET /contacts": [grace],
     "GET /organizations/1/delete-impact": { contacts: 1, deals: 2 },
-    "DELETE /organizations/1": undefined,
+    "DELETE /organizations/1?version=2": undefined,
     "POST /contacts": (body) => ({ ...grace, id: 20, ...(body as object) }),
     "POST /deals": (body) => ({ ...rollout, id: 21, ...(body as object) }),
   });
@@ -35,6 +35,13 @@ function openPage(id: number) {
 }
 
 describe("OrganizationPage", () => {
+  it("ends the details with who added it and who last changed it (spec R5)", async () => {
+    openPage(1);
+    const details = await screen.findByRole("region", { name: "Details" });
+    expect(within(details).getByText("Added by Alex Morgan, 10 Jan 2026")).toBeInTheDocument();
+    expect(within(details).getByText("Last changed by Jordan Blake, 28 Nov 2026")).toBeVisible();
+  });
+
   it("shows the details, its contacts and its deals", async () => {
     openPage(1);
     expect(await screen.findByRole("heading", { level: 1, name: "Northwind Ltd" })).toBeVisible();

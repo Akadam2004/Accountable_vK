@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { API_URL } from "./fixtures";
+import { API_URL, standInToken } from "./fixtures";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS_SHORT = [
@@ -56,14 +56,26 @@ export function money(amount: number): string {
   return `$${Math.round(amount).toLocaleString("en-US")}`;
 }
 
-/** Reads figures from the API, to compare with the screen. */
+/**
+ * The API, signed in as the stand-in: to read figures to compare with the screen, and to
+ * make changes as someone else would.
+ */
 export function api(page: Page) {
+  async function call<T>(method: string, path: string, data?: unknown): Promise<T> {
+    const token = await standInToken(page.request);
+    const response = await page.request.fetch(`${API_URL}/api${path}`, {
+      method,
+      data,
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok()) throw new Error(`${method} ${path}: ${response.status()}`);
+    return (response.status() === 204 ? undefined : await response.json()) as T;
+  }
   return {
-    async get<T>(path: string): Promise<T> {
-      const response = await page.request.get(`${API_URL}/api${path}`);
-      if (!response.ok()) throw new Error(`GET ${path}: ${response.status()}`);
-      return (await response.json()) as T;
-    },
+    get: <T>(path: string) => call<T>("GET", path),
+    post: <T>(path: string, data: unknown) => call<T>("POST", path, data),
+    patch: <T>(path: string, data: unknown) => call<T>("PATCH", path, data),
+    delete: (path: string) => call<void>("DELETE", path),
   };
 }
 

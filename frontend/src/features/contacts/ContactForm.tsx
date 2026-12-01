@@ -1,5 +1,4 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import * as fields from "../../lib/fields";
@@ -7,6 +6,7 @@ import { applyServerErrors } from "../../lib/formErrors";
 import { STATUSES, STATUS_NAMES, type Status } from "../../lib/stages";
 import { Button } from "../../ui/Button";
 import { Field } from "../../ui/Field";
+import { SaveConflict, useEdit } from "../../ui/SaveConflict";
 import { SidePanel } from "../../ui/SidePanel";
 import { useToast } from "../../ui/Toaster";
 import { useOrganizations } from "../organizations/api";
@@ -24,12 +24,18 @@ const schema = z.object({
 type Values = z.input<typeof schema>;
 const FIELDS = ["name", "job_title", "organization_id", "email", "phone", "status"] as const;
 
+type Editable = Pick<
+  Contact,
+  "id" | "version" | "name" | "job_title" | "organization_id" | "email" | "phone" | "status"
+>;
+
 type Props = {
-  contact?: Pick<Contact, "name" | "job_title" | "organization_id" | "email" | "phone" | "status">;
+  contact?: Editable;
   /** For a new contact, such as one added from an organization's page. */
   defaults?: { organization_id?: number | null; status?: Status };
   organizations: { id: number; name: string }[];
-  onSubmit: (input: ContactInput) => Promise<unknown>;
+  /** An edit sends the version it started from (spec 2.1h). */
+  onSubmit: (input: ContactInput, version?: number) => Promise<unknown>;
   onCancel: () => void;
 };
 
@@ -56,33 +62,30 @@ function startingValues(contact: Props["contact"], defaults: Props["defaults"] =
 }
 
 export function ContactForm({ contact, defaults, organizations, onSubmit, onCancel }: Props) {
-  const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<Values, unknown, ContactInput>({
     resolver: zodResolver(schema),
     defaultValues: startingValues(contact, defaults),
   });
+  const edit = useEdit(contact, "/contacts", (latest) => reset(startingValues(latest)));
 
   const submit = handleSubmit(async (input) => {
-    setFormError(null);
+    edit.setProblem(null);
     try {
-      await onSubmit(input);
+      await onSubmit(input, edit.version);
     } catch (error) {
-      setFormError(applyServerErrors(error, setError, FIELDS));
+      edit.setProblem(applyServerErrors(error, setError, FIELDS, "contact"));
     }
   });
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      {formError && (
-        <p className="form-error" role="alert">
-          {formError}
-        </p>
-      )}
+      <SaveConflict problem={edit.problem} onReload={edit.reload} />
       <Field id="contact-name" label="Name" required error={errors.name?.message}>
         {(control) => (
           <input className="input" autoComplete="off" {...control} {...register("name")} />
@@ -172,8 +175,8 @@ export function ContactFormPanel({ open, onOpenChange, contact, defaults }: Pane
         defaults={defaults}
         organizations={organizations.data ?? []}
         onCancel={() => onOpenChange(false)}
-        onSubmit={async (input) => {
-          await save.mutateAsync({ id: contact?.id, input });
+        onSubmit={async (input, version) => {
+          await save.mutateAsync({ id: contact?.id, version, input });
           toast("Contact saved");
           onOpenChange(false);
         }}

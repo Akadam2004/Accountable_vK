@@ -21,7 +21,7 @@ beforeEach(() => {
     "GET /contacts": [grace, sam],
     "PATCH /deals/3": (body) => ({ ...rollout, ...(body as object) }),
     "GET /deals/5/delete-impact": { activities_deleted: 1, stage_changes: 3, activities_kept: 2 },
-    "DELETE /deals/5": undefined,
+    "DELETE /deals/5?version=1": undefined,
   });
 });
 

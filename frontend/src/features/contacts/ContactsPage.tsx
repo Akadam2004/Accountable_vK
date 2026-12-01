@@ -104,6 +104,7 @@ export function ContactsPage() {
           kind="contact"
           id={deleting.contact.id}
           name={deleting.contact.name}
+          version={deleting.contact.version}
           open={deleting.open}
           onOpenChange={(open) => setDeleting((current) => current && { ...current, open })}
         />

@@ -7,7 +7,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { NavLink } from "react-router";
-import { formatLongDate } from "../lib/dates";
+import { formatLongDate, parseISODate, todayISO } from "../lib/dates";
 import { Logo } from "../ui/Logo";
 import { Tooltip } from "../ui/Tooltip";
 
@@ -55,7 +55,7 @@ export function Sidebar({ rail }: { rail: boolean }) {
       </ul>
       {!rail && (
         <p className="sidebar__today" data-testid="today">
-          {formatLongDate(new Date())}
+          {formatLongDate(parseISODate(todayISO()))}
         </p>
       )}
     </nav>

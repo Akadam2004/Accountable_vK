@@ -1,6 +1,4 @@
-import os
-import subprocess
-import sys
+import shutil
 from collections import Counter
 from datetime import date, datetime, timedelta
 from itertools import pairwise
@@ -8,12 +6,12 @@ from itertools import pairwise
 import pytest
 from sqlalchemy import func, insert, select
 
-from backend import db
-from backend.config import REPO_ROOT
+from backend import config, db
+from backend import seed as seed_module
 from backend.crm.dashboard import window_start
 from backend.crm.stages import STAGE_RANK, STAGES, is_late
 from backend.seed import seed
-from backend.seed_data import RECENT_ACTIVITIES, RECENT_STAGE_CHANGES
+from backend.seed_data import RECENT_ACTIVITIES, RECENT_STAGE_CHANGES, TEAMMATES
 
 # The mockup's day, and the month edges that could break a 12-month window.
 SEED_DAYS = [
@@ -26,10 +24,12 @@ SEED_DAYS = [
 NOON = datetime(2026, 11, 30, 12, 0)
 
 
-def seeded(engine, today):
-    db.create_schema(engine)
+RECORDS = (db.organizations, db.contacts, db.deals, db.activities)
+
+
+def seeded(engine, today, with_teammates=False):
     with engine.begin() as conn:
-        counts = seed(conn, today)
+        counts = seed(conn, today, with_teammates=with_teammates)
     return counts
 
 
@@ -184,7 +184,6 @@ def test_the_recent_activity_matches_the_mockup(engine):
 
 def test_nothing_is_dated_after_the_moment_it_runs(engine):
     """Seeded at 3am, today's 9:12 and 8:40 entries move to just before 3am, in order."""
-    db.create_schema(engine)
     now = datetime(2026, 11, 30, 3, 0)
     with engine.begin() as conn:
         seed(conn, date(2026, 11, 30), now)
@@ -199,49 +198,117 @@ def test_nothing_is_dated_after_the_moment_it_runs(engine):
     assert newest[0]["occurred_at"] == datetime(2026, 11, 30, 2, 59)
 
 
-def test_the_same_today_gives_the_same_data(tmp_path):
-    first = db.make_engine(f"sqlite:///{tmp_path / 'one.db'}")
-    second = db.make_engine(f"sqlite:///{tmp_path / 'two.db'}")
-    seeded(first, date(2027, 3, 31))
-    seeded(second, date(2027, 3, 31))
-    for table in (db.organizations, db.contacts, db.deals, db.activities):
+def test_the_same_today_gives_the_same_data(migrated_file, tmp_path):
+    engines = []
+    for name in ("one.db", "two.db"):
+        shutil.copy(migrated_file, tmp_path / name)
+        engines.append(db.make_engine(f"sqlite:///{tmp_path / name}"))
+    first, second = engines
+    seeded(first, date(2027, 3, 31), with_teammates=True)
+    seeded(second, date(2027, 3, 31), with_teammates=True)
+    for table in (db.users, *RECORDS):
         assert rows(first, table) == rows(second, table)
 
 
-def test_reseeding_replaces_everything(engine):
-    seeded(engine, date(2026, 11, 30))
+def test_reseeding_replaces_everything_users_included(engine):
+    seeded(engine, date(2026, 11, 30), with_teammates=True)
     with engine.begin() as conn:
         conn.execute(
-            insert(db.organizations).values(name="Extra Ltd", created_at=NOON, updated_at=NOON)
+            insert(db.organizations).values(
+                name="Extra Ltd", name_lower="extra ltd", created_at=NOON, updated_at=NOON
+            )
         )
+        conn.execute(insert(db.users).values(auth_id="someone-real", email="real@company.com"))
     assert count(engine, db.organizations) == 21
 
     with engine.begin() as conn:
-        seed(conn, date(2026, 11, 30))
+        seed(conn, date(2026, 11, 30), with_teammates=True)
     assert count(engine, db.organizations) == 20
     assert count(engine, db.contacts) == 40
     assert count(engine, db.deals) == 60
     assert all(o["name"] != "Extra Ltd" for o in rows(engine, db.organizations))
+    assert [u["email"] for u in rows(engine, db.users)] == [t.email for t in TEAMMATES]
 
 
-def test_the_seed_command_restores_the_data(tmp_path):
-    url = f"sqlite:///{tmp_path / 'command.db'}"
-    engine = db.make_engine(url)
-    db.create_schema(engine)  # an empty database
+class TestTheTeammates:
+    """Spec C24 and 2.6."""
 
-    result = subprocess.run(
-        [sys.executable, "-m", "backend.seed"],
-        cwd=REPO_ROOT,
-        env={**os.environ, "DATABASE_URL": url},
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=False,  # so a failure shows the command's own error
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == (
+    def test_a_local_copy_has_four_made_up_teammates(self, engine):
+        seeded(engine, date(2026, 11, 30), with_teammates=True)
+        people = rows(engine, db.users)
+        assert [p["display_name"] for p in people] == [
+            "Alex Morgan",
+            "Jordan Blake",
+            "Maya Collins",
+            "Theo Ward",
+        ]
+        assert all(p["email"].endswith("@example.com") for p in people)
+
+    def test_each_added_and_last_changed_some_of_every_kind_of_record(self, engine):
+        seeded(engine, date(2026, 11, 30), with_teammates=True)
+        everyone = {p["id"] for p in rows(engine, db.users)}
+        for table in RECORDS:
+            records = rows(engine, table)
+            assert {r["created_by"] for r in records} == everyone, table.name
+            assert {r["updated_by"] for r in records} == everyone, table.name
+
+    def test_some_records_have_been_changed_by_someone_else_since(self, engine):
+        seeded(engine, date(2026, 11, 30), with_teammates=True)
+        for table in (db.organizations, db.contacts, db.deals):
+            changed = [r for r in rows(engine, table) if r["version"] > 1]
+            assert changed, table.name
+            assert all(r["updated_at"] > r["created_at"] for r in changed)
+            assert any(r["updated_by"] != r["created_by"] for r in changed)
+
+    def test_each_stage_change_was_made_by_one_of_them(self, engine):
+        seeded(engine, date(2026, 11, 30), with_teammates=True)
+        everyone = {p["id"] for p in rows(engine, db.users)}
+        changes = [a for a in rows(engine, db.activities) if a["type"] == "stage_change"]
+        assert {a["created_by"] for a in changes} == everyone
+
+    def test_a_deal_was_last_changed_by_whoever_moved_it_last(self, engine):
+        seeded(engine, date(2026, 11, 30), with_teammates=True)
+        changes = [a for a in rows(engine, db.activities) if a["type"] == "stage_change"]
+        for deal in rows(engine, db.deals):
+            moves = sorted(
+                (a for a in changes if a["deal_id"] == deal["id"]),
+                key=lambda a: (a["occurred_at"], a["id"]),
+            )
+            if moves:
+                assert deal["updated_by"] == moves[-1]["created_by"]
+            assert deal["version"] == 1 + len(moves)
+
+    def test_without_them_no_one_is_known(self, engine):
+        seeded(engine, date(2026, 11, 30))
+        assert count(engine, db.users) == 0
+        for table in RECORDS:
+            assert all(r["created_by"] is None for r in rows(engine, table)), table.name
+            assert all(r["updated_by"] is None for r in rows(engine, table)), table.name
+
+
+def test_every_name_has_its_lower_case_copy(engine):
+    seeded(engine, date(2026, 11, 30))
+    for table in (db.organizations, db.contacts, db.deals):
+        assert all(r["name_lower"] == r["name"].lower() for r in rows(engine, table))
+
+
+def test_the_seed_command_uses_the_local_file_even_with_database_url_set(
+    tmp_path, monkeypatch, capsys
+):
+    """`npm run seed` never touches the database in DATABASE_URL, such as Supabase (spec N2).
+    It brings the local file up to date first, then replaces everything in it."""
+    local = tmp_path / "local.db"
+    elsewhere = tmp_path / "elsewhere.db"
+    monkeypatch.setattr(config, "local_database_url", lambda: f"sqlite:///{local}")
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{elsewhere}")
+
+    seed_module.main()
+
+    assert capsys.readouterr().out.strip() == (
         "Sample data restored: 20 organizations, 40 contacts, 60 deals, 80 activities."
     )
+    engine = db.make_engine(f"sqlite:///{local}")
     assert count(engine, db.organizations) == 20
-    assert count(engine, db.deals) == 60
+    assert count(engine, db.users) == 4
+    assert not elsewhere.exists()
     engine.dispose()

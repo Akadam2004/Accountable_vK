@@ -30,8 +30,9 @@ export function ConfirmDialog({
         <AlertDialog.Overlay className="overlay overlay--centre" />
         <AlertDialog.Content className="confirm" onCloseAutoFocus={onCloseAutoFocus}>
           <AlertDialog.Title className="confirm__title">{title}</AlertDialog.Title>
-          <AlertDialog.Description className="confirm__description">
-            {description}
+          {/* A div, so the description can hold a refused delete's message and Reload. */}
+          <AlertDialog.Description asChild>
+            <div className="confirm__description">{description}</div>
           </AlertDialog.Description>
           <div className="confirm__actions">
             <AlertDialog.Cancel asChild>

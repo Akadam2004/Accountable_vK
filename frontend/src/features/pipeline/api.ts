@@ -5,7 +5,7 @@ import { todayISO } from "../../lib/dates";
 import type { Stage } from "../../lib/stages";
 import { useToast } from "../../ui/Toaster";
 import type { Deal, DealDetail } from "../deals/api";
-import { moveDeal, undoMove, type PendingMove } from "./pipeline";
+import { cardAbove, moveDeal, undoMove, type PendingMove } from "./pipeline";
 
 export const MOVE_FAILED = "Couldn't save the move. The deal is back where it was.";
 
@@ -34,8 +34,8 @@ export function useMoveDeal() {
   const mutation = useMutation({
     mutationKey: MOVE_KEY,
     scope: { id: "move-deal" },
-    mutationFn: ({ id, stage, index }: Move) =>
-      post<DealDetail>(`/deals/${id}/move`, { stage, index }),
+    mutationFn: ({ id, stage, afterId }: Move) =>
+      post<DealDetail>(`/deals/${id}/move`, { stage, after_id: afterId }),
     // A refresh already on its way would bring back the old order, so stop it, keeping the move.
     onMutate: () =>
       queryClient.cancelQueries({ queryKey: ["deals"], exact: true }, { revert: false }),
@@ -53,9 +53,11 @@ export function useMoveDeal() {
   return useCallback(
     (id: number, stage: Stage, index: number) => {
       const previous = queryClient.getQueryData<Deal[]>(["deals"]);
-      if (previous)
-        queryClient.setQueryData(["deals"], moveDeal(previous, id, stage, index, todayISO()));
-      const move: Move = { seq: nextSeq.current++, id, stage, index, previous };
+      const moved = previous && moveDeal(previous, id, stage, index, todayISO());
+      if (moved) queryClient.setQueryData(["deals"], moved);
+      // The card above it on the board as it looks after the move (spec A4).
+      const afterId = moved ? cardAbove(moved, id) : null;
+      const move: Move = { seq: nextSeq.current++, id, stage, index, afterId, previous };
       pending.current = [...pending.current, move];
       mutation.mutate(move);
     },

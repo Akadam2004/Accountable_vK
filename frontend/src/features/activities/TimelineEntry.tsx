@@ -36,6 +36,41 @@ function followUpText(date: string, done: boolean, overdue: boolean, today: stri
   return `Follow up ${when}`;
 }
 
+type Other = { href: string; name: string | null } | null;
+
+/** The type, when it happened, who added it (spec R4, U7) and the other record it's linked to. */
+function EntryMeta({
+  activity,
+  today,
+  other,
+}: {
+  activity: Activity;
+  today: string;
+  other: Other;
+}) {
+  return (
+    <p className="timeline__meta">
+      <span>{TYPE_NAMES[activity.type]}</span>
+      <span aria-hidden="true">·</span>
+      <time dateTime={activity.occurred_at}>{formatWhen(activity.occurred_at, today)}</time>
+      {activity.created_by_name && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="timeline__by">{activity.created_by_name}</span>
+        </>
+      )}
+      {other && (
+        <>
+          <span aria-hidden="true">·</span>
+          <Link className="link" to={other.href}>
+            {other.name}
+          </Link>
+        </>
+      )}
+    </p>
+  );
+}
+
 type Props = {
   activity: Activity;
   /** The page the timeline is on, so the entry links to the other record. */
@@ -92,19 +127,7 @@ export function TimelineEntry({
             </div>
           )}
         </div>
-        <p className="timeline__meta">
-          <span>{TYPE_NAMES[activity.type]}</span>
-          <span aria-hidden="true">·</span>
-          <time dateTime={activity.occurred_at}>{formatWhen(activity.occurred_at, today)}</time>
-          {other && (
-            <>
-              <span aria-hidden="true">·</span>
-              <Link className="link" to={other.href}>
-                {other.name}
-              </Link>
-            </>
-          )}
-        </p>
+        <EntryMeta activity={activity} today={today} other={other || null} />
         {activity.follow_up_date && (
           <div className="timeline__follow-up">
             <label className="timeline__done">

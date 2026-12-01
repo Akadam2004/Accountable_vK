@@ -335,7 +335,7 @@ def test_it_changes_after_a_deal_is_moved_to_won(fixed_today, seeded_client):
     before, _ = current(seeded_client)
     deals = seeded_client.get("/api/deals").json()
     proposal = next(d for d in deals if d["name"] == "Annual contract")
-    seeded_client.post(f"/api/deals/{proposal['id']}/move", json={"stage": "won", "index": 0})
+    seeded_client.post(f"/api/deals/{proposal['id']}/move", json={"stage": "won", "after_id": None})
 
     after, expected = current(seeded_client)
     assert actual_figures(after) == expected
@@ -364,3 +364,26 @@ def test_it_changes_after_a_follow_up_is_added(fixed_today, seeded_client):
     assert actual_figures(after) == expected
     assert len(after["follow_ups"]["overdue"]) == len(before["follow_ups"]["overdue"]) + 1
     assert len(after["follow_ups"]["upcoming"]) == len(before["follow_ups"]["upcoming"]) + 1
+
+
+def test_follow_ups_and_recent_activity_carry_who_added_each_one(fixed_today, seeded_client):
+    """Spec D6 and D7: the sample data's teammates, and the stand-in for a new one."""
+    teammates = {"Alex Morgan", "Jordan Blake", "Maya Collins", "Theo Ward"}
+    dashboard = seeded_client.get("/api/dashboard").json()
+    follow_ups = [a for group in dashboard["follow_ups"].values() for a in group]
+    assert {a["created_by_name"] for a in follow_ups} <= teammates
+    assert {a["created_by_name"] for a in dashboard["recent"]} <= teammates
+
+    contact = seeded_client.get("/api/contacts").json()[0]
+    seeded_client.post(
+        "/api/activities",
+        json={
+            "type": "call",
+            "description": "Chase",
+            "occurred_at": "2026-11-30T11:59",
+            "follow_up_date": "2026-12-01",
+            "contact_id": contact["id"],
+        },
+    )
+    dashboard = seeded_client.get("/api/dashboard").json()
+    assert dashboard["recent"][0]["created_by_name"] == "Alex Morgan"

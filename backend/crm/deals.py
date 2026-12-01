@@ -9,10 +9,15 @@ from sqlalchemy import and_, case, delete, func, insert, select, update
 from sqlalchemy.engine import Connection
 
 from backend import clock, db, errors
-from backend.crm import activities, contacts, organizations, stages
-from backend.crm.fields import Dollars, Name, Percent
+from backend.crm import activities, contacts, history, organizations, stages
+from backend.crm.fields import Dollars, Name, Percent, search_name
+from backend.sign_in import CurrentUser
+from backend.users import User
 
 NOT_FOUND = activities.DEAL_NOT_FOUND
+# Postgres's advisory lock for the pipeline: any number, the same for every change that
+# places a deal in a column.
+PIPELINE_LOCK = 4_812_307
 CLOSED_AFTER_TODAY = "A won or lost deal can't close after today."
 CLOSED_NEEDS_DATE = "A won or lost deal needs the day it closed."
 
@@ -32,6 +37,7 @@ class DealIn(BaseModel):
 
 
 class DealPatch(BaseModel):
+    version: int  # the version the edit started from (spec 2.1h)
     name: Name | MISSING = MISSING  # absent means unchanged; null is refused
     stage: Stage | MISSING = MISSING
     value: Dollars | MISSING = MISSING
@@ -43,7 +49,8 @@ class DealPatch(BaseModel):
 
 class MoveIn(BaseModel):
     stage: Stage
-    index: int
+    # The card it was dropped straight after, or null for the top of the column (spec A4).
+    after_id: int | None
 
 
 class DealOut(BaseModel):
@@ -61,6 +68,9 @@ class DealOut(BaseModel):
     contact_name: str | None
     created_at: datetime
     updated_at: datetime
+    created_by_name: str | None
+    updated_by_name: str | None
+    version: int
 
 
 class LinkedOrganization(BaseModel):
@@ -83,6 +93,7 @@ class DealDetail(DealOut):
 # ---------- Queries ----------
 
 deals = db.deals
+RECORD = history.Kind(deals, "deal", NOT_FOUND)
 
 
 def stage_order():
@@ -91,11 +102,12 @@ def stage_order():
 
 def _with_names():
     c, o = db.contacts, db.organizations
-    return (
+    query = (
         select(deals, o.c.name.label("organization_name"), c.c.name.label("contact_name"))
         .outerjoin(o, o.c.id == deals.c.organization_id)
         .outerjoin(c, c.c.id == deals.c.contact_id)
     )
+    return history.with_people(query, deals)
 
 
 def list_deals(conn: Connection) -> list[dict]:
@@ -126,6 +138,24 @@ def get_deal(conn: Connection, deal_id: int) -> dict | None:
         ).first()
         result["contact"] = dict(contact._mapping) if contact else None
     return result
+
+
+def pipeline_lock(dialect_name: str):
+    """The statement that takes the pipeline's lock, held until the transaction ends, or None.
+
+    Every change that places a deal in a column takes it first, so two people moving cards
+    at once can't leave two deals at the same place (spec 3.2, P6). SQLite writes one change
+    at a time anyway, so it gets none.
+    """
+    if dialect_name != "postgresql":
+        return None
+    return select(func.pg_advisory_xact_lock(PIPELINE_LOCK))
+
+
+def _lock_pipeline(conn: Connection) -> None:
+    statement = pipeline_lock(conn.dialect.name)
+    if statement is not None:
+        conn.execute(statement)
 
 
 def _column(conn: Connection, stage: str, leave_out: int | None = None) -> list[int]:
@@ -164,10 +194,11 @@ def _check_close_date(stage: str, close_date: date | None) -> None:
         raise errors.field_error("close_date", CLOSED_AFTER_TODAY)
 
 
-def create_deal(conn: Connection, data: dict) -> dict:
+def create_deal(conn: Connection, data: dict, user: User) -> dict:
     """A new deal goes at the bottom of its column, with its stage's probability unless
     one was sent, and today's close date when it's created at Won or Lost with none sent.
     Creating a deal isn't a stage change, so it adds no entry (spec 2.2.6)."""
+    _lock_pipeline(conn)
     _check_links(conn, data)
     stage = data["stage"]
     if data.get("probability") is None:
@@ -175,27 +206,27 @@ def create_deal(conn: Connection, data: dict) -> dict:
     if stage in stages.CLOSED_STAGES and data.get("close_date") is None:
         data["close_date"] = clock.today()
     _check_close_date(stage, data["close_date"])
-    now = clock.now()
     new_id = conn.execute(
         insert(deals)
         .values(
             **data,
+            name_lower=search_name(data["name"]),
             position=len(_column(conn, stage)),
             furthest_stage=stages.initial_furthest(stage),
-            created_at=now,
-            updated_at=now,
+            **history.added(user),
         )
         .returning(deals.c.id)
     ).scalar_one()
     return _found(get_deal(conn, new_id))
 
 
-def update_deal(conn: Connection, deal_id: int, data: dict) -> dict | None:
-    """Applies the stage rules to the fields that were sent (spec 2.2). A deal that
-    changes stage goes to the bottom of its new column."""
-    deal = _row(conn, deal_id)
-    if deal is None:
-        return None
+def update_deal(conn: Connection, deal_id: int, version: int, data: dict, user: User) -> dict:
+    """An edit, made from `version`. Applies the stage rules to the fields that were sent
+    (spec 2.2). A deal that changes stage goes to the bottom of its new column."""
+    if "stage" in data:
+        _lock_pipeline(conn)
+    history.check_version(conn, RECORD, deal_id, version)
+    deal = conn.execute(select(deals).where(deals.c.id == deal_id)).one()
     _check_links(conn, data)
     sent = set(data)
     if "probability" in data and data["probability"] is None:
@@ -204,6 +235,8 @@ def update_deal(conn: Connection, deal_id: int, data: dict) -> dict | None:
         sent.discard("probability")
 
     fields = dict(data)
+    if "name" in data:
+        fields["name_lower"] = search_name(data["name"])
     new_stage = data.get("stage", deal.stage)
     now = clock.now()
     entry = None
@@ -216,28 +249,34 @@ def update_deal(conn: Connection, deal_id: int, data: dict) -> dict | None:
     if "stage" in data or "close_date" in data:
         _check_close_date(new_stage, fields.get("close_date", deal.close_date))
     if entry:
-        activities.add_stage_change(conn, deal_id, *entry, at=now)
-    conn.execute(update(deals).where(deals.c.id == deal_id).values(**fields, updated_at=now))
+        activities.add_stage_change(conn, deal_id, *entry, at=now, by=user.id)
+    conn.execute(
+        update(deals).where(deals.c.id == deal_id).values(**fields, **history.changed(deals, user))
+    )
     if new_stage != deal.stage:
         _number(conn, _column(conn, deal.stage))
-    return get_deal(conn, deal_id)
+    return _found(get_deal(conn, deal_id))
 
 
-def move_deal(conn: Connection, deal_id: int, stage: str, index: int) -> dict | None:
-    """A pipeline move to `index` in `stage`'s column (spec A4). Both columns are
-    renumbered, and a change of stage applies the stage rules and adds the entry."""
+def move_deal(
+    conn: Connection, deal_id: int, stage: str, after_id: int | None, user: User
+) -> dict | None:
+    """A pipeline move into `stage`'s column, straight after the deal `after_id`, or at the
+    top when it's None (spec A4, 2.2.5). Both columns are renumbered, and a change of stage
+    applies the stage rules and adds the entry. Only the moved deal counts as changed (U7)."""
+    _lock_pipeline(conn)
     deal = _row(conn, deal_id)
     if deal is None:
         return None
     now = clock.now()
-    fields: dict = {"updated_at": now}
+    fields = history.changed(deals, user)
     if stage != deal.stage:
         changes, entry = stages.stage_change(deal._mapping, stage, clock.today(), set())
         fields.update(changes)
         if entry:
-            activities.add_stage_change(conn, deal_id, *entry, at=now)
+            activities.add_stage_change(conn, deal_id, *entry, at=now, by=user.id)
     conn.execute(update(deals).where(deals.c.id == deal_id).values(**fields))
-    _number(conn, stages.place(_column(conn, stage, leave_out=deal_id), deal_id, index))
+    _number(conn, stages.place(_column(conn, stage, leave_out=deal_id), deal_id, after_id))
     if stage != deal.stage:
         _number(conn, _column(conn, deal.stage))
     return get_deal(conn, deal_id)
@@ -263,16 +302,16 @@ def delete_impact(conn: Connection, deal_id: int) -> dict:
     }
 
 
-def delete_deal(conn: Connection, deal_id: int) -> bool:
-    deal = _row(conn, deal_id)
-    if deal is None:
-        return False
+def delete_deal(conn: Connection, deal_id: int, version: int) -> None:
+    # Deleting renumbers its column, so it takes the pipeline's lock too.
+    _lock_pipeline(conn)
+    history.check_version(conn, RECORD, deal_id, version)
+    stage = conn.execute(select(deals.c.stage).where(deals.c.id == deal_id)).scalar_one()
     # First the activities that would be left with no link, then the deal.
     # ON DELETE SET NULL unlinks the rest.
     conn.execute(delete(db.activities).where(_only_linked_here(deal_id)))
     conn.execute(delete(deals).where(deals.c.id == deal_id))
-    _number(conn, _column(conn, deal.stage))
-    return True
+    _number(conn, _column(conn, stage))
 
 
 # ---------- Routes ----------
@@ -292,8 +331,8 @@ def list_route(conn: db.Conn):
 
 
 @router.post("", response_model=DealDetail, status_code=201)
-def create_route(body: DealIn, conn: db.Conn):
-    return create_deal(conn, body.model_dump())
+def create_route(body: DealIn, user: CurrentUser, conn: db.Conn):
+    return create_deal(conn, body.model_dump(), user)
 
 
 @router.get("/{deal_id}", response_model=DealDetail)
@@ -302,13 +341,14 @@ def get_route(deal_id: int, conn: db.Conn):
 
 
 @router.patch("/{deal_id}", response_model=DealDetail)
-def update_route(deal_id: int, body: DealPatch, conn: db.Conn):
-    return _found(update_deal(conn, deal_id, body.model_dump(exclude_unset=True)))
+def update_route(deal_id: int, body: DealPatch, user: CurrentUser, conn: db.Conn):
+    data = body.model_dump(exclude_unset=True, exclude={"version"})
+    return update_deal(conn, deal_id, body.version, data, user)
 
 
 @router.post("/{deal_id}/move", response_model=DealDetail)
-def move_route(deal_id: int, body: MoveIn, conn: db.Conn):
-    return _found(move_deal(conn, deal_id, body.stage, body.index))
+def move_route(deal_id: int, body: MoveIn, user: CurrentUser, conn: db.Conn):
+    return _found(move_deal(conn, deal_id, body.stage, body.after_id, user))
 
 
 @router.get("/{deal_id}/delete-impact")
@@ -319,6 +359,5 @@ def delete_impact_route(deal_id: int, conn: db.Conn) -> dict:
 
 
 @router.delete("/{deal_id}", status_code=204)
-def delete_route(deal_id: int, conn: db.Conn) -> None:
-    if not delete_deal(conn, deal_id):
-        raise HTTPException(404, NOT_FOUND)
+def delete_route(deal_id: int, version: int, conn: db.Conn) -> None:
+    delete_deal(conn, deal_id, version)

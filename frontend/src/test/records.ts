@@ -15,7 +15,22 @@ export function pinToday() {
   vi.setSystemTime(new Date(2026, 10, 30, 10, 0));
 }
 
-const stamps = { created_at: "2026-01-10T09:00:00", updated_at: "2026-01-10T09:00:00" };
+/** Added by Alex Morgan, the stand-in, and not changed since (spec 2.1b). */
+const stamps = {
+  created_at: "2026-01-10T09:00:00",
+  updated_at: "2026-01-10T09:00:00",
+  created_by_name: "Alex Morgan",
+  updated_by_name: "Alex Morgan",
+  version: 1,
+};
+
+/** Added by Alex Morgan, then changed by Jordan Blake. */
+const changedByJordan = {
+  ...stamps,
+  updated_at: "2026-11-28T15:20:00",
+  updated_by_name: "Jordan Blake",
+  version: 2,
+};
 
 export const northwind: Organization = {
   id: 1,
@@ -26,7 +41,7 @@ export const northwind: Organization = {
   contact_count: 1,
   deal_count: 2,
   open_value: 48500,
-  ...stamps,
+  ...changedByJordan,
 };
 
 export const harbor: Organization = {
@@ -162,6 +177,9 @@ export const moved: Activity = {
   ...links,
   from_stage: "qualified",
   to_stage: "proposal",
+  // Whoever moved the deal (spec 2.2.4).
+  created_by_name: "Maya Collins",
+  updated_by_name: "Maya Collins",
 };
 
 export const northwindDetail: OrganizationDetail = {

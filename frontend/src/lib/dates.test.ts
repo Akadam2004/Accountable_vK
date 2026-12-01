@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   daysFrom,
   formatDate,
@@ -6,9 +6,12 @@ import {
   formatWhen,
   isLate,
   isOverdue,
+  nowISO,
   parseISODate,
   parseISODateTime,
   relativeDay,
+  setTeamTimeZone,
+  todayISO,
   toISODate,
 } from "./dates";
 
@@ -86,5 +89,34 @@ describe.each(["America/Los_Angeles", "Pacific/Auckland"])("in %s", (zone) => {
     expect(isOverdue({ follow_up_date: "2026-11-24", done: true }, today)).toBe(false);
     expect(isOverdue({ follow_up_date: "2026-11-30", done: false }, today)).toBe(false);
     expect(isOverdue({ follow_up_date: null, done: false }, today)).toBe(false);
+  });
+});
+
+describe("the team's day (spec C23)", () => {
+  // 3am in London: the 30th on a computer set to Tokyo, but still the 29th in New York.
+  const MOMENT = new Date("2026-11-30T03:00:00Z");
+
+  afterEach(() => setTeamTimeZone(null));
+
+  it("is New York's, with New York as the team's zone, on a computer set to Tokyo", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    vi.useFakeTimers({ toFake: ["Date"], now: MOMENT });
+    setTeamTimeZone("America/New_York");
+    expect(todayISO()).toBe("2026-11-29");
+    expect(nowISO()).toBe("2026-11-29T22:00");
+  });
+
+  it("is the browser's with no team zone", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    vi.useFakeTimers({ toFake: ["Date"], now: MOMENT });
+    expect(todayISO()).toBe("2026-11-30");
+    expect(nowISO()).toBe("2026-11-30T12:00");
+  });
+
+  it("is the browser's for a zone this browser doesn't know", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    vi.useFakeTimers({ toFake: ["Date"], now: MOMENT });
+    setTeamTimeZone("Nowhere/Atlantis");
+    expect(todayISO()).toBe("2026-11-30");
   });
 });

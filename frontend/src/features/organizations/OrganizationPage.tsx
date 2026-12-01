@@ -10,6 +10,7 @@ import { DataTable } from "../../ui/DataTable";
 import { DeleteRecordDialog } from "../../ui/DeleteRecordDialog";
 import { Panel } from "../../ui/Panel";
 import { RecordHeader, RecordProblem } from "../../ui/RecordHeader";
+import { RecordHistory } from "../../ui/RecordHistory";
 import { StageBadge } from "../../ui/StageBadge";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { ContactFormPanel } from "../contacts/ContactForm";
@@ -68,18 +69,20 @@ export function OrganizationPage() {
   const [addingOpen, setAddingOpen] = useState(false);
 
   if (organization.isPending) return <p className="muted loading">Loading the organization.</p>;
-  if (organization.isError) {
+  // While the edit form is open it says when someone else has deleted the organization
+  // (spec 2.1h), so the page stays behind it until it closes.
+  const org = organization.isError && !editing ? undefined : organization.data;
+  if (!org) {
     const missing = organization.error instanceof ApiError && organization.error.status === 404;
     return (
       <RecordProblem
-        message={missing ? "That organization doesn't exist." : organization.error.message}
+        message={missing ? "That organization doesn't exist." : (organization.error?.message ?? "")}
         back="/organizations"
         backLabel="Back to organizations"
       />
     );
   }
 
-  const org = organization.data;
   const add = (kind: "contact" | "deal") => {
     setAdding(kind);
     setAddingOpen(true);
@@ -141,6 +144,7 @@ export function OrganizationPage() {
                 <dd>{org.notes ?? <span className="muted">None</span>}</dd>
               </div>
             </dl>
+            <RecordHistory record={org} />
           </Panel>
         </div>
         <div className="record__main">
@@ -213,6 +217,7 @@ export function OrganizationPage() {
         kind="organization"
         id={org.id}
         name={org.name}
+        version={org.version}
         open={deleting}
         onOpenChange={setDeleting}
       />

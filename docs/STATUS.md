@@ -25,9 +25,25 @@ From this folder:
 npm run dev
 ```
 
-The first time, this installs what's missing, which takes a minute or two. When it prints `Accountable is running at http://localhost:5173`, open that address in your browser. Press Ctrl+C in the terminal to stop it.
+The first time, this installs what's missing, which takes a minute or two. When it prints `Accountable is running at http://localhost:5173`, open that address in your browser and press "Sign in as Alex Morgan": this copy runs on your computer with sample data, needs no password and no internet connection, and never touches Supabase. Press Ctrl+C in the terminal to stop it.
 
 If something is missing or a port is taken, `npm run dev` says what's wrong and how to fix it.
+
+### 3. Run the built app against Supabase (optional)
+
+The shared copy runs on Render, with its data in Supabase, and everyone signs in with their own email and password. `npm start` runs that built app on this computer the way Render runs it, at `http://localhost:8000`. What you do in it is real: it uses the same database as Render.
+
+It needs three settings in a file called `.env` in this folder, which git ignores:
+
+```
+DATABASE_URL=postgresql://postgres.<project>:<password>@<region>.pooler.supabase.com:5432/postgres
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+`DATABASE_URL` is the session pooler's connection string from the Connect dialog in Supabase's dashboard. The other two are in the project's API settings. The project needs JWT signing keys turned on, which new projects have. People are added in Supabase's dashboard, under Authentication: there's no sign-up page.
+
+The first `npm start` on an empty project makes the tables and adds the sample data, without the made-up teammates. `npm start` says which setting is missing, and stops, if one is.
 
 ### Other commands
 
@@ -43,14 +59,13 @@ If something is missing or a port is taken, `npm run dev` says what's wrong and 
 
 - On GitHub, each push to any branch runs the checks in GitHub Actions (`.github/workflows/ci.yml`): a gitleaks scan, then `npm run check:quick`. The end-to-end tests don't run there, so run `npm run check` on your computer before you merge.
 
-Your data is kept in `data/accountable.db`. There are no database migrations yet: if a later change adds a column, run `npm run seed` to rebuild the database with the sample data.
+Your data on this computer is kept in `data/accountable.db`. The database is changed by migrations (`backend/migrations/`), which run when the API starts, so a copy made before a change is brought up to date with its records kept. `npm run seed` always resets that local file, never Supabase.
 
 ## Left for later
 
 - **The walk-through by hand.** Success criterion 11 asks for a person to use Accountable end to end in a real browser with the console open. The build drove every step of the walk-through in `docs/changes/mvp/plan.md` through Google Chrome by script, at 1440px and 1280px, with a clean console throughout, but nobody has yet done it by hand.
 - **Windows.** `npm run dev` is written to work on Windows (no shell syntax, `uv` run through the shell, Ctrl+C reaching the whole console), but it has only been run on a Mac.
 - **Tooltips between neighbouring marks.** Moving the mouse straight from one chart mark to the next can take one more small movement before the new tooltip appears. That's how Radix tooltips treat a pointer travelling towards an open tooltip.
-- **Migrations**, when Supabase arrives (see the risks in `docs/changes/mvp/plan.md`).
 
 ## Review findings: the MVP
 
@@ -167,3 +182,43 @@ What went wrong on each change, kept so that `docs/IMPROVE.md` can tell when a m
   - **Supabase's Data API (C22, N16):** every table, Alembic's included, has its privileges revoked from `anon` and `authenticated` as well as row-level security with no policies. Database functions are covered too.
   - **`render.yaml` (N17):** Python comes from `.python-version`, uv from `uv.lock`, and Render deploys only once CI checks pass (`autoDeployTrigger: checksPass`). A setting added later has to be entered in Render by hand.
   - **Other docs:** the Security pass in `docs/REVIEW.md` checks open routes, closed tables and the content security policy. `docs/TECH_STACK.md` describes the stack as it will be at merge.
+- `docs/changes/multi-user/plan.md` written: the build in three phases (sign-in and the database, search, the user menu), split into parts by file, with the risks and the tests that prove each spec item. Its four open points were settled with the project owner before the build, all as the plan suggested, so deleting a deal takes the pipeline lock too (`docs/specs/platform.md` 3.2).
+- Build phase 1 of `multi-user`, sign-in and the database, following its plan. What the build changed in the plan is under "Found during the build: phase 1" in it.
+  - **Database (part A):**
+    - Alembic migrations, run in code with no `alembic.ini` (`backend/migrate.py`, `backend/migrations/`). `0001` is the four tables as they were. `0002` adds `users`, who added and last changed each record, its `version`, and the lower-case names for search.
+    - A local database made before migrations is marked as being at `0001`, then brought up to date with its records and links kept. Checked on a copy of a real `data/accountable.db`.
+    - On SQLite, the migrations and the sample data run in one transaction with the foreign keys off. Rebuilding a table would otherwise clear every link to it, and SQLite's Python driver would otherwise commit each table change at once.
+    - On Postgres, every table is closed to Supabase's Data API. Postgres addresses name psycopg 3, ask for SSL, keep at most 10 connections and check each before use.
+  - **Sign-in (part B):**
+    - The API checks every token against Supabase's published keys: RS256, ES256 or EdDSA only, with `iss`, `aud`, `role`, `sub`, expiry and anonymous sign-ins checked.
+    - Every route under `/api` needs a sign-in apart from the health check, the test reset and the stand-in sign-in. A test checks this against every route the API has.
+    - `GET /api/me` gives the person and the team's time zone.
+    - Stand-in sign-in is on only with `ACCOUNTABLE_STAND_IN=1`, and the API refuses to start with it on Postgres or as the built app.
+    - The built app stops at start when a setting is missing, naming it, and when Supabase publishes no signing keys.
+  - **Shared records (part C):**
+    - Every create and change records who made it, taken from the sign-in.
+    - An edit or delete sends the version it started from. One made from an old version is refused with "Jordan Blake changed this deal after you opened it…", or with a 404 when the record has gone.
+    - A move names the card it was dropped below (`after_id`), and changes that place a deal in a column take an advisory lock on Postgres.
+  - **Sample data (part D):**
+    - A local copy gets four made-up teammates who added and changed the records between them: Alex Morgan (the stand-in), Jordan Blake, Maya Collins and Theo Ward.
+    - The built app's first start adds the sample data without them.
+    - `npm run seed` always uses the local file.
+  - **Signing in (part E):**
+    - The sign-in screen, and the gate that shows it at any address until someone signs in.
+    - The Supabase and stand-in sessions: kept in local storage, followed by other tabs, and ended by a 401 or a failed renewal.
+    - The token on every API call, and the team's day from `/api/me`.
+    - A build takes only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the environment, fails naming either one that's missing, and leaves the stand-in code out.
+  - **Records on screen (part F):**
+    - Record pages end with "Added by Alex Morgan, 12 Mar 2026", and "Last changed by…" once the record has changed. Timelines, follow-ups and recent activity show who added each entry.
+    - A refused save or delete keeps the form or dialog open, saying who changed the record, with Reload. When the record has been deleted, it says so.
+    - A record page stays behind its open edit form, so that message isn't lost when the refresh finds the record gone.
+  - **Built app and commands (part G):**
+    - `npm start` builds the frontend and runs the built app at `http://localhost:8000` against Supabase, with the settings from `.env`. FastAPI serves the built frontend, with the security headers.
+    - `npm run dev` turns on stand-in sign-in and takes the Supabase settings out.
+    - `render.yaml` describes the Render service. Its region (`singapore`) and time zone (`Asia/Kolkata`) are still to be confirmed.
+  - **Tests (part H):**
+    - The end-to-end tests start signed in as the stand-in, or signed out when a test asks.
+    - New end-to-end specs: `sign-in.spec.ts`, `build.spec.ts` and `sharing.spec.ts`.
+    - ui-check signs in as the stand-in and checks the sign-in screen too.
+  - **Unit tests under a second:** three dashboard follow-up tests waited 1.5s in real time for a ticked follow-up to leave. They now jump the clock past that moment and take about 150ms. The slowest unit test now takes under 0.5s.
+  - `npm run check` passes: 359 backend tests (97% coverage), 322 frontend unit tests and 113 end-to-end tests.

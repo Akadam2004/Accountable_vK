@@ -10,6 +10,7 @@ import { DataTable } from "../../ui/DataTable";
 import { DeleteRecordDialog } from "../../ui/DeleteRecordDialog";
 import { Panel } from "../../ui/Panel";
 import { RecordHeader, RecordProblem } from "../../ui/RecordHeader";
+import { RecordHistory } from "../../ui/RecordHistory";
 import { StageBadge } from "../../ui/StageBadge";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { TimelinePanel } from "../activities/Timeline";
@@ -40,18 +41,20 @@ export function ContactPage() {
   const [deleting, setDeleting] = useState(false);
 
   if (contact.isPending) return <p className="muted loading">Loading the contact.</p>;
-  if (contact.isError) {
+  // While the edit form is open it says when someone else has deleted the contact
+  // (spec 2.1h), so the page stays behind it until it closes.
+  const person = contact.isError && !editing ? undefined : contact.data;
+  if (!person) {
     const missing = contact.error instanceof ApiError && contact.error.status === 404;
     return (
       <RecordProblem
-        message={missing ? "That contact doesn't exist." : contact.error.message}
+        message={missing ? "That contact doesn't exist." : (contact.error?.message ?? "")}
         back="/contacts"
         backLabel="Back to contacts"
       />
     );
   }
 
-  const person = contact.data;
   return (
     <>
       <RecordHeader
@@ -116,6 +119,7 @@ export function ContactPage() {
                 <dd>{person.phone ?? <span className="muted">None</span>}</dd>
               </div>
             </dl>
+            <RecordHistory record={person} />
           </Panel>
           <Panel title={`Deals (${person.deals.length})`} titleId="deals-title">
             <DataTable
@@ -140,6 +144,7 @@ export function ContactPage() {
         kind="contact"
         id={person.id}
         name={person.name}
+        version={person.version}
         open={deleting}
         onOpenChange={setDeleting}
       />

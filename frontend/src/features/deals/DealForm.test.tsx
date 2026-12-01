@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
 import { DealForm } from "./DealForm";
+import { grace, northwind, rollout, rolloutDetail } from "../../test/records";
+import { describeSavingAnEdit } from "../../test/savingAnEdit";
+import { DealFormPanel } from "./DealForm";
 
 const ORGANIZATIONS = [
   { id: 1, name: "Northwind Ltd" },
@@ -60,6 +63,7 @@ describe("DealForm", () => {
         probability: 60,
         value: 55000,
       }),
+      undefined, // A new deal has no version yet.
     );
   });
 
@@ -78,6 +82,8 @@ describe("DealForm", () => {
   it("labels a won deal's date Closed on", () => {
     setup({
       deal: {
+        id: 3,
+        version: 1,
         name: "Pilot",
         stage: "won",
         value: 29000,
@@ -135,6 +141,8 @@ describe("DealForm", () => {
   it("won't save a won deal closed after today, but lets an open deal expect to close later", async () => {
     const { onSubmit, user } = setup({
       deal: {
+        id: 3,
+        version: 1,
         name: "Pilot",
         stage: "proposal",
         value: 29000,
@@ -158,12 +166,15 @@ describe("DealForm", () => {
     await user.click(screen.getByRole("button", { name: "Save deal" }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ stage: "negotiation", close_date: "2026-12-01" }),
+      1, // The version the edit started from (spec 2.1h).
     );
   });
 
   it("won't save a won deal with its date cleared", async () => {
     const { onSubmit, user } = setup({
       deal: {
+        id: 3,
+        version: 1,
         name: "Pilot",
         stage: "won",
         value: 29000,
@@ -200,4 +211,16 @@ describe("DealForm", () => {
     expect(screen.getByLabelText(/^Stage/)).toHaveValue("qualified");
     expect(screen.getByLabelText("Probability")).toHaveValue("25");
   });
+});
+
+describeSavingAnEdit({
+  noun: "deal",
+  path: "/deals/3",
+  version: rollout.version,
+  field: /^Name/,
+  theirs: "Their rollout",
+  latest: { ...rolloutDetail, name: "Their rollout", version: 2 },
+  saveButton: "Save deal",
+  routes: { "GET /organizations": [northwind], "GET /contacts": [grace] },
+  render: () => renderWithProviders(<DealFormPanel open onOpenChange={vi.fn()} deal={rollout} />),
 });

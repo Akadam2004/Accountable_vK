@@ -32,9 +32,9 @@ beforeEach(() => {
     "PATCH /activities/11": (body) => ({ ...call, ...(body as object) }),
     "PATCH /activities/12": (body) => ({ ...note, ...(body as object) }),
     "GET /activities/12/delete-impact": {},
-    "DELETE /activities/12": undefined,
+    "DELETE /activities/12?version=1": undefined,
     "GET /contacts/7/delete-impact": { activities_deleted: 2 },
-    "DELETE /contacts/7": undefined,
+    "DELETE /contacts/7?version=1": undefined,
   });
 });
 
@@ -52,6 +52,13 @@ function openPage(id: number) {
 const timeline = () => screen.getByRole("list", { name: "Timeline" });
 
 describe("ContactPage", () => {
+  it("ends the details with who added it, and nothing about a change it hasn't had (spec R5)", async () => {
+    openPage(7);
+    const details = await screen.findByRole("region", { name: "Details" });
+    expect(within(details).getByText("Added by Alex Morgan, 10 Jan 2026")).toBeInTheDocument();
+    expect(within(details).queryByText(/Last changed/)).toBeNull();
+  });
+
   it("shows the details, the deals and the timeline", async () => {
     openPage(7);
     expect(await screen.findByRole("heading", { level: 1, name: "Grace Liu" })).toBeVisible();

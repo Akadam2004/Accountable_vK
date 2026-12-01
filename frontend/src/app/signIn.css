@@ -1,0 +1,33 @@
+/* The sign-in screen (spec 4.6 Sign-in): one 400px panel, centred on the page background. */
+.sign-in {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background: var(--page);
+}
+.sign-in__panel {
+  width: 400px;
+  max-width: 100%;
+  display: grid;
+  gap: 16px;
+}
+.sign-in__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 8px;
+}
+.sign-in__form {
+  display: grid;
+  gap: 16px;
+}
+.sign-in__submit {
+  width: 100%;
+}
+.sign-in__help {
+  font-size: 13px;
+}

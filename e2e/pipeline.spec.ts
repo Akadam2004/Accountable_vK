@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { dragTo, hoverSlowly, isoDate, rows } from "./helpers";
+import { api, dragTo, hoverSlowly, isoDate, rows, type ApiDeal } from "./helpers";
 
 const MONTHS_SHORT = [
   "Jan",
@@ -135,8 +135,8 @@ test("drag a card into Won: it lands where dropped, leaves the open totals, and 
   await page.waitForLoadState("networkidle");
   await page.reload();
   await expect.poll(async () => (await namesIn(page, "won"))[0]).toBe("Route planning");
-  const deal = await page.request.get("http://127.0.0.1:8001/api/deals").then((r) => r.json());
-  const moved = deal.find((d: { name: string }) => d.name === "Route planning");
+  const deals = await api(page).get<ApiDeal[]>("/deals");
+  const moved = deals.find((d) => d.name === "Route planning");
   expect(moved).toMatchObject({ stage: "won", probability: 100, close_date: isoDate() });
 });
 

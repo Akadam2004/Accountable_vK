@@ -14,7 +14,7 @@ beforeEach(() => {
     "POST /organizations": (body) => ({ ...harbor, id: 9, ...(body as object) }),
     "PATCH /organizations/1": (body) => ({ ...northwind, ...(body as object) }),
     "GET /organizations/1/delete-impact": { contacts: 1, deals: 2 },
-    "DELETE /organizations/1": undefined,
+    "DELETE /organizations/1?version=2": undefined,
   });
 });
 
@@ -119,7 +119,8 @@ describe("OrganizationsPage", () => {
 
     expect(await screen.findByText("Organization deleted")).toBeInTheDocument();
     expect(changes(requests)).toEqual([
-      { method: "DELETE", path: "/organizations/1", body: undefined },
+      // The version on screen (spec 2.1h).
+      { method: "DELETE", path: "/organizations/1?version=2", body: undefined },
     ]);
   });
 
