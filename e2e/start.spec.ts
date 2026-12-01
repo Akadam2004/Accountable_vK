@@ -106,7 +106,16 @@ test("every request goes to 127.0.0.1 and the three fonts load from the app", as
 
 test("unknown addresses show the not-found page", async ({ page }) => {
   await page.goto("/no-such-page");
-  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
-  await page.getByRole("link", { name: "Go to the dashboard" }).click();
+  const heading = page.getByRole("heading", { level: 1, name: "Page not found" });
+  await expect(heading).toBeVisible();
+  // The way out is the primary action, at the right of the header row (spec 4.4).
+  const link = page.getByRole("link", { name: "Go to the dashboard" });
+  const header = heading.locator("xpath=ancestor::header[1]");
+  await expect(header.getByRole("link", { name: "Go to the dashboard" })).toBeVisible();
+  const titleBox = (await heading.boundingBox())!;
+  const linkBox = (await link.boundingBox())!;
+  expect(linkBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
+  expect(linkBox.height).toBe(36);
+  await link.click();
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
 });

@@ -209,10 +209,17 @@
   cursor: default;
   overflow: hidden;
   white-space: nowrap;
+  container-type: inline-size;
   font-family: var(--mono);
   font-size: 12px;
   font-weight: 600;
   border-radius: 2px;
+}
+/* A value that wouldn't fit whole in its part isn't shown, rather than cut off (spec D3). */
+@container (max-width: 56px) {
+  .strip__label {
+    display: none;
+  }
 }
 .strip__part:first-child {
   border-radius: 6px 2px 2px 6px;
@@ -381,10 +388,6 @@
 .follow-ups__foot {
   margin-top: auto;
   padding-top: 16px;
-}
-.follow-ups__foot .btn--ghost {
-  padding: 0;
-  height: auto;
 }
 
 /* Recent activity */

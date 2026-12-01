@@ -12,9 +12,9 @@ export function PipelineStrip({ pipeline }: { pipeline: Dashboard["pipeline"] })
       .filter((s) => s[row] > 0)
       .map((s) => {
         const colours = STAGE_COLOURS[s.stage];
-        const share = pipeline.value > 0 ? s[row] / pipeline.value : 0;
-        // Only parts wide enough carry their value inside, and the name starts with what's seen.
-        const shown = row === "value" && share >= 0.1 ? formatMoneyShort(s[row]) : null;
+        // Only parts wide enough carry their value inside: CSS hides it when it wouldn't fit
+        // whole, so it's never cut off. The name starts with what's seen.
+        const shown = row === "value" ? formatMoneyShort(s[row]) : null;
         const details = `${STAGE_NAMES[s.stage]}: ${formatMoney(s[row])} ${row === "value" ? "value" : "expected"}, ${s.count} ${s.count === 1 ? "deal" : "deals"} at ${s.probability}%`;
         return (
           <Tooltip
@@ -37,7 +37,7 @@ export function PipelineStrip({ pipeline }: { pipeline: Dashboard["pipeline"] })
               aria-label={shown ? `${shown}, ${details}` : details}
               style={{ flex: `${s[row]} 1 0`, background: colours.pill, color: colours.pillText }}
             >
-              {shown}
+              {shown && <span className="strip__label">{shown}</span>}
             </button>
           </Tooltip>
         );

@@ -81,6 +81,23 @@ test("the figures match the data from the API", async ({ page }) => {
   expect(expected.openExpected).toBe(314650);
 });
 
+test("at 1280px wide the Value bar shows a part's amount whole or not at all (spec D3)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const parts = page.locator(".strip__bar:not(.strip__bar--expected) .strip__part");
+  await expect(parts.first()).toBeVisible();
+  const cutOff = await parts.evaluateAll((buttons) =>
+    buttons.filter((button) => {
+      const label = button.querySelector<HTMLElement>(".strip__label");
+      if (!label || getComputedStyle(label).display === "none") return false;
+      return label.getBoundingClientRect().right > button.getBoundingClientRect().right;
+    }),
+  );
+  expect(cutOff).toHaveLength(0);
+});
+
 test("hovering a headline figure shows the full amount", async ({ page }) => {
   await page.goto("/");
   await hoverSlowly(page, page.getByTestId("revenue-average").locator(".money"));
@@ -255,6 +272,16 @@ test("recent activity shows the 10 newest, each linking to its record", async ({
   await items.first().getByRole("link").click();
   const title = newest[0].deal_name ?? newest[0].contact_name!;
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+});
+
+test("Log activity under the follow-ups is a 36px secondary button (spec D6, 4.5)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Log activity" });
+  await expect(button).toBeVisible();
+  expect((await button.boundingBox())!.height).toBe(36);
+  expect(await button.evaluate((el) => el.classList.contains("btn--secondary"))).toBe(true);
 });
 
 test("Log activity on the dashboard adds a follow-up", async ({ page }) => {

@@ -89,10 +89,10 @@ Money shows with its currency as `$48,500` in full in tables, forms and the dash
 - The content area has 32px padding and a maximum width of 1440px, except the pipeline, which uses the full width with 24px padding.
 - The dashboard sits on a 12-column grid with 16px gaps.
 - A top bar runs across the top of the content area on every page, 64px high, on the page background with no line under it: the search (S1), 400px wide, on the left, and the user menu's button (U9) at the right end. It takes the place of the content area's top padding, its sides line up with the content's, and on the pipeline it spans the full width.
-- Each page starts, under the top bar, with a header row: title on the left and the primary action ("Add deal") on the right. Every page has it, including record pages, the pipeline and "Page not found".
+- Each page starts, under the top bar, with a header row: title on the left and the primary action ("Add deal") on the right. Every page has it, including record pages, the pipeline and "Page not found", whose primary action is "Go to the dashboard". A record page's header row holds its title and badges, with the way back above it: its Edit and Delete sit at the top of its details panel (`records.md`), not in the header row.
 - The sign-in screen has no sidebar and no top bar (4.6 in `users.md`).
 - Panels have 12px rounded corners, 24px padding, no outline, and a very soft shadow (`--shadow`: `0 1px 2px` in Midnight at 6%, or black at 40% in dark mode). Spacing follows a 4px grid.
-- Any other address shows "Page not found" with a link to the dashboard.
+- Any other address shows "Page not found", with "Go to the dashboard" as a button at the right of its header row.
 
 ### 4.5 Components
 

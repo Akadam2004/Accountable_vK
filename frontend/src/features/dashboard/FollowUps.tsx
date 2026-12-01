@@ -275,9 +275,7 @@ export function FollowUps({ followUps, today, onLog }: Props) {
         ) : null,
       )}
       <div className="follow-ups__foot">
-        <Button variant="ghost" onClick={onLog}>
-          Log activity
-        </Button>
+        <Button onClick={onLog}>Log activity</Button>
       </div>
     </aside>
   );

@@ -97,6 +97,7 @@ What went wrong on each change, kept so that `docs/IMPROVE.md` can tell when a m
 | A file the plan said wouldn't change, changed without updating the plan (`Funnel.tsx`) | `dark-mode`, found by the review | Once so far |
 | A colour pair in use with no contrast test: toast text on `--inverse` | `dark-mode`, review nit | Once so far |
 | Tests that restate the code: `stages.test.ts` checks for strings such as `var(--won)` | `dark-mode`, review nit | Once so far. `docs/STANDARDS.md` already asks for tests not tied to implementation specifics. |
+| A label cut off at a promised width: the open pipeline's Value bar showed a part's amount whenever the part held 10% of the value, so at 1280px the smallest one lost its K | `multi-user`, found by ui-check | Once so far. The label now shows only when it fits whole, decided by CSS from the part's own width, with an end-to-end test at 1280px. |
 
 ## Done
 
@@ -234,3 +235,12 @@ What went wrong on each change, kept so that `docs/IMPROVE.md` can tell when a m
   - **Theme:** the mode toggle has left every header row. System is the default and follows the device's setting, changing with it while the page is open. A Light or Dark choice made before is kept, and a choice still works when the browser won't store it. The inline theme script is now `frontend/public/theme.js`, so the built app's console is empty under its content security policy, checked with `npm start` against Supabase.
   - **Fixed after ui-check:** with the mouse, menu rows no longer draw the keyboard's focus ring, and picking a theme no longer leaves the button's tooltip open. The theme choices are a group named "Theme" for screen readers.
   - `npm run check` passes: 372 backend tests (97% coverage), 363 frontend unit tests and 131 end-to-end tests. The slowest unit test takes 0.7s.
+- Fixed after the `multi-user` ui-check, which ran `npm run check` (all passing) and then every page signed in, in light and dark:
+  - **Open pipeline Value bar (D3):** at 1280px wide the smallest part's amount was cut off ("$67.5" without its K). A part now shows its amount only when the whole amount fits, otherwise nothing, whatever the width. `docs/specs/dashboard.md` D3 says so, and a new end-to-end test checks it at 1280px.
+  - **Not a bug:** ui-check also reported a 401 in the console and "Your session has ended. Sign in again." on the sign-in screen. Its browser held a stand-in token from an earlier `npm run dev`, and the API makes a new one each time it starts, so the old one was refused, which is what U3 asks for. With the browser's storage cleared, the first load shows the sign-in screen with an empty console and no such line. Nothing changed.
+  - **Then the three findings that differed from the spec:**
+    - "Log activity" under the follow-ups is now a 36px secondary button, as D6 and 4.5 say. It had been a text link, using a quiet button style that 4.5 doesn't list.
+    - Record-page panel titles are now 18px / 600 like every other section title (4.3). One CSS rule had made them 16px. An end-to-end test checks all three kinds of record page, and fails with the rule back.
+    - "Page not found" now has its header row with "Go to the dashboard" as the primary action at the right (4.4), and `docs/specs/design.md` says so.
+  - **Decided by the person, option A:** a record page keeps Edit and Delete at the top of its details panel (`docs/specs/records.md`), and its header row holds the title and badges with the way back above it. `docs/specs/design.md` 4.4 now says so, instead of asking for a primary action at the right of every record page's header row. No code changed. The "not found" screen a record page shows when its record is missing (`RecordProblem`) was not changed.
+  - The empty states' "Add" buttons still use the quiet button style that 4.5 doesn't list. They weren't in the ui-check's findings, and 4.5 describes their "add action" without a style, so they were left alone.
