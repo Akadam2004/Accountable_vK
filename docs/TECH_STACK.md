@@ -42,7 +42,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run format` fixes the formatting
 - `npm run seed` resets the database to the sample data
 
-`npm install` also sets up a git pre-commit hook with lefthook (`lefthook.yml`), which formats the staged files and checks lint, types and gitleaks. GitHub Actions (`.github/workflows/ci.yml`) runs `npm run check` on every push to any branch, after a gitleaks scan of every commit.
+`npm install` also sets up a git pre-commit hook with lefthook (`lefthook.yml`), which formats the staged files and checks lint, types and gitleaks. GitHub Actions (`.github/workflows/ci.yml`) runs `npm run check:quick` on every push to any branch, after a gitleaks scan of every commit. It leaves out the end-to-end tests, which run only in `npm run check` on your own computer.
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

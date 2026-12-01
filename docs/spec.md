@@ -181,8 +181,7 @@ Whenever a deal's stage changes, whether by drag or in the edit form:
 
 - **N11 CI:** GitHub Actions runs one job, `check`, on every push to any branch, with no secrets:
   - First it scans every commit on every branch with gitleaks, redacting what it finds, so a leaked secret fails the run straight away.
-  - Then it runs `npm run check` on Ubuntu, with the Google Chrome already on GitHub's runner.
-  - If `npm run check` fails, it uploads Playwright's HTML report with the run.
+  - Then it runs `npm run check:quick` on Ubuntu: every check in N9 but the end-to-end tests. Those run only in `npm run check` on a developer's computer, which is run before every merge.
 - **N12 Subagents:** Claude Code has two project subagents, each running on Sonnet, that report what they find and change nothing:
   - `reviewer` reviews a branch, a commit or a range with `docs/REVIEW.md` and reports its findings by severity. It has the read tools and a shell, and a hook of its own lets the shell run only commands that read, such as `git diff`, `git log`, `git show` and `grep`. Anything else is blocked, including `$( )`, backticks and redirects into a file.
   - `ui-check` opens each page of the running app with the Playwright MCP server, in light and dark mode, and reports anything broken, off-brand (against the `brand` skill) or different from this spec. Its screenshots go in `.playwright-mcp/`, which git ignores. It has the read tools and the browser tools it needs to look, with no tools that edit files and none for dragging, uploading or running arbitrary code. It doesn't save forms or change data.

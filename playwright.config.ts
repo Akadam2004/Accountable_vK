@@ -12,11 +12,9 @@ export default defineConfig({
   testDir: "e2e",
   workers: 1,
   fullyParallel: false,
-  retries: process.env.CI ? 1 : 0,
   // A stray test.only would quietly skip every other test, so refuse it.
   forbidOnly: true,
-  // In CI, an HTML report too, which the workflow uploads when the run fails.
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  reporter: "list",
   timeout: 30_000,
   expect: { timeout: 5_000 },
   use: {
