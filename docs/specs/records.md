@@ -1,0 +1,55 @@
+# Spec: Records
+
+Part of the spec for Accountable. Read `docs/spec.md` first: it has the summary of the whole product, the rules for IDs and the index of the area files.
+
+This file holds what the four records share. Each record's own rules, table columns, page and API are in its area file: `organizations.md`, `contacts.md`, `deals.md` and `activities.md`.
+
+Related: `platform.md` (the database, 3.2, and the API's errors, A10), `design.md` (tables, search, forms, the delete dialog and empty states, 4.5).
+
+## 2.1 Records
+
+**2.1a** The four records, with required fields in bold:
+
+| Record | Fields (required in bold) | Links |
+|---|---|---|
+| Organization | **name**, website, industry, notes | has many contacts and deals |
+| Contact | **name**, email, phone, job title, status (lead, qualified or customer; lead by default) | optional organization |
+| Deal | **name**, **stage**, **value** (whole US dollars, 0 or more), probability (0 to 100), close date, position in its column, furthest stage | optional organization, optional main contact |
+| Activity | **type** (note, call or email), **description**, **date**, follow-up date, done | a contact, a deal, or both (at least one) |
+
+**2.1b** Every record also has `created_at` and `updated_at`, set when it's created and when it's changed.
+
+Field rules:
+
+- **2.1c** Website and email are checked for a sensible format only when they're filled in.
+- **2.1d** Industry is free text, with the industries already in use offered as suggestions.
+
+The field rules for one record are in its area file: 2.1e and 2.1g in `deals.md`, and 2.1f in `activities.md`.
+
+## 2.3 Deletes
+
+**2.3a** Deleting always asks first, in a dialog that names the record and says what happens to what it's linked to, with the counts, for example: "Delete Northwind Ltd? Its 4 contacts and 2 deals will be kept, with no organization."
+
+What each delete does is in that record's area file: 2.3b in `organizations.md`, 2.3c in `contacts.md`, 2.3d in `deals.md` and 2.3e in `activities.md`.
+
+## 2.4 Sections
+
+**Organizations, Contacts and Deals** tables:
+
+- **T1** A search box that matches as you type (case-insensitive, on the text columns), sortable columns (click a heading to sort ascending, again for descending, with empty values last both ways), an "Add" button, and Edit and Delete on each row.
+- **T2** Clicking a row's name opens the record.
+- **T6** The search, sort and filter are kept in the URL, so a refresh keeps them.
+
+Each table's columns are in its area file (T3 to T5), and so is each record page (R1 to R4).
+
+## 3.3 API
+
+| ID | Method and path | Purpose |
+|---|---|---|
+| A6 | `GET /{kind}/{id}/delete-impact` | The counts for the delete dialog |
+
+## 4.6 Screens
+
+**Tables:** header row (title, Add button), a toolbar (search and, on Contacts, the status filter as a segmented control), then the table panel. A count under the table: "40 contacts".
+
+**Record pages:** a two-column layout. The left column (about 360px) holds a details panel with the fields as label and value pairs, and Edit and Delete at the top; below it the linked records. The right column holds the timeline panel: a "Log activity" button that opens a short inline form (type as three toggle buttons, description, date defaulting to now, optional follow-up date), then the entries on a vertical line, each with a round icon (note, phone, mail, or an arrow in the stage colour for stage changes). Overdue follow-ups on the timeline show their date in `--raspberry-text`.

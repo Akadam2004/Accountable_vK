@@ -21,7 +21,7 @@ Working offline:
 
 Accessible colours:
 
-- The brand colours are used as-is for fills. Text, thin chart lines and icons use the darker shades listed in `docs/spec.md` (section 4.2), so they meet WCAG AA contrast. White text on Cerulean or Raspberry is used only at 14px semibold or bigger.
+- The brand colours are used as-is for fills. Text, thin chart lines and icons use the darker shades listed in `docs/specs/design.md` (section 4.2), so they meet WCAG AA contrast. White text on Cerulean or Raspberry is used only at 14px semibold or bigger.
 - Dark mode keeps the same fills and uses lighter text shades instead, also in section 4.2, so its text meets the same contrast rules on the dark surfaces. Every colour is a CSS custom property in `frontend/src/styles/tokens.css`, with a value for each mode, so switching mode needs no library.
 
 Data rules that shape the database:

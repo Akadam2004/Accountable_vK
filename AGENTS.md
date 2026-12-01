@@ -4,7 +4,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands today.
+Read `docs/spec.md` first. It's a short summary of the whole product as it stands today, with an index of the area files in `docs/specs/`, one per product area (such as `docs/specs/deals.md`), which hold the detail. Then read only the area files the current change touches, found from the index.
 
 - `docs/STANDARDS.md`: how code is written in this repo. Follow it in every change
 - `docs/TECH_STACK.md`: the stack
@@ -13,7 +13,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today.
 
 Each change has a folder, `docs/changes/<branch name>/`, holding its `intent.md` (what the change is for) and `plan.md` (how it's built). Read only the folder for the current branch (`git branch --show-current`). The other folders are records of past changes, such as `docs/changes/mvp/` for the first build: don't read them or work from them.
 
-A change updates `docs/spec.md` on its branch, so that once it's merged the spec still describes the whole product, with the change in it.
+A change keeps the spec up to date in the same change, on its branch: it updates every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary or the index changes, so that once it's merged the spec still describes the whole product, with the change in it. A new area gets its own file in `docs/specs/` and a row in the index. Each ID lives in one file and is never reused or renumbered.
 
 Update `docs/STATUS.md` when you finish a piece of work
 

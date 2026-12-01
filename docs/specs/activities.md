@@ -1,0 +1,31 @@
+# Spec: Activities
+
+Part of the spec for Accountable. Read `docs/spec.md` first: it has the summary of the whole product, the rules for IDs and the index of the area files.
+
+Related: `records.md` (an activity's fields in 2.1a, the delete dialog, and the timeline panel on the record pages in 4.6), `deals.md` (the stage changes that add entries, 2.2), `contacts.md` and `deals.md` (the pages that show a timeline), `dashboard.md` (follow-ups and recent activity, D6, D7 and D9).
+
+## Decisions
+
+- **C5. Stage changes are system activities.** The "Moved from Proposal to Negotiation" entries appear by themselves. They are activities of a fourth, system type, `stage_change`, linked only to the deal. They can't be edited or deleted on their own, and they go when the deal is deleted.
+
+## 2.1 Records
+
+Field rules:
+
+- **2.1f** Activities logged from a contact page start linked to that contact, and from a deal page to that deal and its main contact. Either link can be changed or cleared, as long as one remains.
+
+## 2.3 Deletes
+
+- **2.3e Activity:** just the activity.
+
+## 2.4 Sections
+
+Record pages:
+
+- **R4** Timeline: newest first by date. Each entry shows its type icon, description, date, links to the other record when it has both, its follow-up date and done state, and Edit and Delete, except for stage changes.
+
+## 3.3 API
+
+| ID | Method and path | Purpose |
+|---|---|---|
+| A5 | `GET /activities?contact_id=&deal_id=`, `POST /activities`, `PATCH/DELETE /activities/{id}` | Timelines and logging; stage changes refuse PATCH and DELETE with 409 |
