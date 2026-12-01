@@ -86,7 +86,7 @@ Each area's endpoints are in its area file: A1 in `organizations.md`, A2 in `con
 | ID | Method and path | Purpose |
 |---|---|---|
 | A8 | `GET /health` | `{"ok": true}` when the API is running |
-| A9 | `POST /_test/reset` | Restores the sample data for the end-to-end tests. It exists only when the tests start the API with `ACCOUNTABLE_TEST_RESET=1`, needs no sign-in (U1), and returns 404 otherwise |
+| A9 | `POST /_test/reset` | Restores the sample data for the end-to-end tests. It exists only when the tests start the API with `ACCOUNTABLE_TEST_RESET=1`, needs no sign-in (U1), and returns 404 otherwise. The API won't start with it on as the built app, since it wipes the database |
 
 **A10** Errors return `{"detail": "..."}` in plain English: 401 when nobody is signed in, 404 for a missing record, 422 for a bad field (with an `errors` list giving each field's message), and 409 for an edit or delete of a stage change, or for an edit or delete of a record someone else has changed since it was opened, saying who (2.1h).
 

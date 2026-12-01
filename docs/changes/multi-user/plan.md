@@ -269,6 +269,19 @@ Changes to this plan that the build turned up.
     - The theme choices are now a group named "Theme" for screen readers.
 - **Tests:** `e2e/helpers.ts` gains `menuButton` and `pickTheme`. `e2e/keyboard.spec.ts` now expects Tab to reach the search, then the menu's button, then the page. `e2e/build.spec.ts` checks the built page has no inline script and loads `theme.js` before its title. `.claude/agents/ui-check.md` picks the theme from the menu.
 
+### Found during the build: after ui-check
+
+Fixes made once the three phases were built, after `npm run check` and the `multi-user` ui-check. Each changed files the plan hadn't listed, or listed for another reason.
+
+- **Open pipeline Value bar (D3):** `frontend/src/features/dashboard/PipelineStrip.tsx` now shows every part's amount in a `.strip__label` span, and `dashboard.css` hides it when it wouldn't fit whole (a container query on the part's own width), so it's never cut off. A part no longer needs 10% of the value to show it. `e2e/dashboard.spec.ts` checks it at 1280px.
+- **"Log activity" (D6, 4.5):** `FollowUps.tsx` uses the default 36px secondary button, and `dashboard.css` loses the ghost button's overrides.
+- **Record panel titles (4.3):** one rule in `frontend/src/ui/ui.css` made them 16px, and it's gone, so they're 18px / 600. `e2e/page-layout.spec.ts` (new) checks all three kinds of record page.
+- **"Page not found" (4.4):** `NotFoundPage.tsx` uses `PageHeader` with "Go to the dashboard" as the primary action at the right. `e2e/start.spec.ts` checks where it sits and its height.
+- **After the review:**
+  - `backend/main.py`, `backend/web.py` and their tests: the built app answers 404 to any method at an unknown `/api` address (A13), doesn't publish `/docs`, `/redoc` or `/openapi.json` (U1), and the API won't start with `ACCOUNTABLE_TEST_RESET=1` as the built app (A9).
+  - `backend/tests/test_sign_in.py` pins that unknown keys make at most one fetch in 30 seconds, which PyJWT already does.
+  - `docs/specs/users.md` and `platform.md` say so.
+
 ### Files that stay as they are
 
 These shouldn't need to change. If one does, update this plan first.

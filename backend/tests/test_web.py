@@ -59,6 +59,25 @@ def test_an_unknown_address_under_api_is_a_json_404(built_app):
     assert response.json() == {"detail": "Not Found"}
 
 
+@pytest.mark.parametrize("method", ["post", "put", "patch", "delete"])
+def test_any_method_to_an_unknown_address_under_api_is_a_404(built_app, method):
+    """Spec A13: the stand-in sign-in, with it off, is a 404 whatever the method."""
+    response = getattr(built_app, method)("/api/_stand-in/sign-in")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Not Found"}
+
+
+def test_the_page_is_only_served_to_get(built_app):
+    response = built_app.post("/deals/12")
+    assert response.status_code == 405
+    assert response.headers["Allow"] == "GET, HEAD"
+
+
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_the_built_app_doesnt_publish_its_own_description(built_app, path):
+    assert built_app.get(path).text == PAGE
+
+
 def test_the_api_still_answers(built_app):
     assert built_app.get("/api/health").json() == {"ok": True}
     assert built_app.get("/api/me").status_code == 401
@@ -76,6 +95,10 @@ def test_every_response_carries_the_security_headers(built_app, path):
     assert policy["connect-src"] == f"'self' {SUPABASE_URL}"
     assert policy["frame-ancestors"] == "'none'"
     assert policy["style-src"] == "'self' 'unsafe-inline'"
+
+
+def test_an_api_that_isnt_the_built_app_still_publishes_its_description(client):
+    assert client.get("/openapi.json").status_code == 200
 
 
 def test_an_api_that_isnt_the_built_app_sends_neither_the_headers_nor_the_page(dist, client):

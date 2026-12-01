@@ -14,6 +14,7 @@ from backend import config
 from backend.config import REPO_ROOT
 
 DIST = REPO_ROOT / "frontend" / "dist"
+METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 
 
 def security_headers(supabase_url: str | None) -> dict[str, str]:
@@ -59,8 +60,12 @@ def serve_built_frontend(app: FastAPI) -> None:
         response.headers.update(headers)
         return response
 
-    @app.get("/{path:path}", include_in_schema=False)
-    def built_frontend(path: str) -> FileResponse:
+    # Every method, so that a POST to an address under `/api` that isn't a route is a 404
+    # like a GET, not a 405 (spec A13).
+    @app.api_route("/{path:path}", methods=METHODS, include_in_schema=False)
+    def built_frontend(path: str, request: Request) -> FileResponse:
         if path == "api" or path.startswith("api/"):
             raise HTTPException(404, "Not Found")
+        if request.method not in ("GET", "HEAD"):
+            raise HTTPException(405, "Method Not Allowed", headers={"Allow": "GET, HEAD"})
         return FileResponse(_built_file(path, dist))

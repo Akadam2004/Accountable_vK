@@ -13,6 +13,10 @@ STAND_IN_REFUSED = (
     "Stand-in sign-in (ACCOUNTABLE_STAND_IN=1) lets anyone in without a password, so the API "
     "runs with it only on a local SQLite file, and never as the built app."
 )
+TEST_RESET_REFUSED = (
+    "The test reset (ACCOUNTABLE_TEST_RESET=1) wipes the database without a sign-in, so the "
+    "API never runs with it as the built app."
+)
 
 
 def check_settings(database_url: str) -> None:
@@ -25,6 +29,8 @@ def check_settings(database_url: str) -> None:
         )
     if config.stand_in_enabled() and (not db.is_sqlite(database_url) or config.serves_frontend()):
         raise StartupError(STAND_IN_REFUSED)
+    if config.test_reset_enabled() and config.serves_frontend():
+        raise StartupError(TEST_RESET_REFUSED)
 
 
 def create_app(database_url: str | None = None) -> FastAPI:
@@ -48,7 +54,15 @@ def create_app(database_url: str | None = None) -> FastAPI:
         yield
         engine.dispose()
 
-    app = FastAPI(title="Accountable", lifespan=lifespan)
+    # The built app is public, so it doesn't publish its own description at /docs, /redoc
+    # and /openapi.json (spec U1).
+    app = FastAPI(
+        title="Accountable",
+        lifespan=lifespan,
+        docs_url=None if built_app else "/docs",
+        redoc_url=None if built_app else "/redoc",
+        openapi_url=None if built_app else "/openapi.json",
+    )
     app.state.gate = sign_in.Gate.from_settings()
     errors.register(app)
 

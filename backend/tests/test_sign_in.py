@@ -108,6 +108,18 @@ class TestTheKeys:
         assert me(anonymous_client, make_token(rotated.algorithm)).status_code == 200
         assert jwks.fetches == 2
 
+    def test_unknown_keys_make_at_most_one_fetch_in_a_while(
+        self, anonymous_client, make_token, jwks
+    ):
+        """Someone with no account can't make the API ask Supabase for its keys on every
+        request, by naming keys that don't exist."""
+        assert me(anonymous_client, make_token("ES256")).status_code == 200
+        assert jwks.fetches == 1
+        for name in ("one", "two", "three"):
+            token = make_token("ES256", headers={"kid": name})
+            assert me(anonymous_client, token).status_code == 401
+        assert jwks.fetches == 2
+
 
 class TestTheStandIn:
     """Spec C18 and A13."""
@@ -157,6 +169,11 @@ class TestStartingUp:
     def test_stand_in_as_the_built_app_is_refused(self, monkeypatch, database_url):
         app = self.built_app(monkeypatch, database_url, ACCOUNTABLE_STAND_IN="1")
         with pytest.raises(StartupError, match="never as the built app"):
+            self.start(app)
+
+    def test_the_test_reset_as_the_built_app_is_refused(self, monkeypatch, database_url):
+        app = self.built_app(monkeypatch, database_url, ACCOUNTABLE_TEST_RESET="1")
+        with pytest.raises(StartupError, match="never runs with it as the built app"):
             self.start(app)
 
     @pytest.mark.parametrize(

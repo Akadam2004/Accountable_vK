@@ -14,7 +14,7 @@ Related: `records.md` (the `created_by` and `updated_by` fields, 2.1b, and who a
 
 ## 2.8 Sign-in and users
 
-- **U1** The API refuses by default: every route under `/api` answers 401 with "Sign in to continue." without a valid sign-in, apart from three that are open on purpose. They are the health check (A8), which Render calls and which says only that the API is running, and the test reset (A9) and the stand-in sign-in (A13), which exist only under the tests and `npm run dev`. The built frontend's own files are open too, since they hold no data. Signed out, every address shows the sign-in screen, and after signing in the page that was asked for shows.
+- **U1** The API refuses by default: every route under `/api` answers 401 with "Sign in to continue." without a valid sign-in, apart from three that are open on purpose. They are the health check (A8), which Render calls and which says only that the API is running, and the test reset (A9) and the stand-in sign-in (A13), which exist only under the tests and `npm run dev`. The built frontend's own files are open too, since they hold no data. The built app doesn't publish the API's own description (`/docs`, `/redoc` and `/openapi.json`), which lists every route, so those addresses show the app's page like any other. Signed out, every address shows the sign-in screen, and after signing in the page that was asked for shows.
 - **U2** The sign-in screen asks for an email and a password, both required ("Enter your email." and "Enter your password."), with a "Sign in" button. A wrong email or password shows "That email and password don't match." and keeps the email. If Supabase can't be reached, it shows "Couldn't reach the sign-in service. Check your internet connection and try again." While it checks, the button reads "Signing in" and can't be pressed again. There's no sign-up and no password reset: people are added in Supabase's dashboard, and a line under the form says "Need an account? Ask whoever looks after Accountable for your team."
 - **U3** Staying signed in: a reload or a new tab stays signed in (C19), and the session is renewed in the background while the app is open. If it can't be renewed, or the API answers 401, the sign-in screen shows at the same address with the line "Your session has ended. Sign in again.", and signing in goes back to the same page.
 - **U4** "Sign out", in the user menu, ends this browser's session only. It asks Supabase for its local scope by name, since Supabase's JavaScript client otherwise signs the person out on every device. The browser forgets the session even when Supabase can't be reached, clears every record held in the page's memory, and shows the sign-in screen. Other tabs in the same browser follow at once.
@@ -29,7 +29,7 @@ Related: `records.md` (the `created_by` and `updated_by` fields, 2.1b, and who a
 | ID | Method and path | Purpose |
 |---|---|---|
 | A11 | `GET /me` | The signed-in person: id, name, email and initials, with the team's time zone (C23), or none when `TZ` isn't set and the browser is on the same computer as the API |
-| A13 | `POST /_stand-in/sign-in` | Signs in as the stand-in user and returns a session. It exists only when the API runs with stand-in sign-in on (C18), needs no sign-in (U1), and returns 404 otherwise |
+| A13 | `POST /_stand-in/sign-in` | Signs in as the stand-in user and returns a session. It exists only when the API runs with stand-in sign-in on (C18), needs no sign-in (U1), and returns 404 otherwise, with any method, in the built app too |
 
 ## 3.6 Sign-in
 
@@ -44,7 +44,7 @@ The API checks each token itself, against the project's public signing keys, whi
 - it names a user (`sub`);
 - it isn't an anonymous sign-in (`is_anonymous`).
 
-The API keeps the keys, and fetches them again when a token names a key it doesn't have, so a key rotated in Supabase works without a restart. It takes the person's id, email and name from the token, and keeps their `users` row (C17) up to date from them. A token that fails any check gets 401. The unit tests check all this with signing keys they make themselves, so they never touch Supabase.
+The API keeps the keys, and fetches them again when a token names a key it doesn't have, so a key rotated in Supabase works without a restart, though at most once every 30 seconds, so naming keys that don't exist can't make the API ask Supabase on every request. It takes the person's id, email and name from the token, and keeps their `users` row (C17) up to date from them. A token that fails any check gets 401. The unit tests check all this with signing keys they make themselves, so they never touch Supabase.
 
 The check belongs to the `/api` router itself, so a route added later needs a sign-in without asking for one. The open routes in U1 are named one by one, and a test lists every route the API has and checks that each answers 401 without a sign-in, apart from those.
 
