@@ -183,6 +183,9 @@ Whenever a deal's stage changes, whether by drag or in the edit form:
   - First it scans every commit on every branch with gitleaks, redacting what it finds, so a leaked secret fails the run straight away.
   - Then it runs `npm run check` on Ubuntu, with the Google Chrome already on GitHub's runner.
   - If `npm run check` fails, it uploads Playwright's HTML report with the run.
+- **N12 Subagents:** Claude Code has two project subagents, each running on Sonnet, that report what they find and change nothing:
+  - `reviewer` reviews a branch, a commit or a range with `docs/REVIEW.md` and reports its findings by severity. It has the read tools and a shell, and a hook of its own lets the shell run only commands that read, such as `git diff`, `git log`, `git show` and `grep`. Anything else is blocked, including `$( )`, backticks and redirects into a file.
+  - `ui-check` opens each page of the running app with the Playwright MCP server, in light and dark mode, and reports anything broken, off-brand (against the `brand` skill) or different from this spec. Its screenshots go in `.playwright-mcp/`, which git ignores. It has the read tools and the browser tools it needs to look, with no tools that edit files and none for dragging, uploading or running arbitrary code. It doesn't save forms or change data.
 
 ### 2.6 Sample data
 
@@ -246,7 +249,7 @@ The code is grouped by business area, not by technical layer, so each area can g
 - **Frontend** (`frontend/src/`): `app/` is the shell and routes, `ui/` the brand components used across screens, `lib/` the shared code that isn't visual, `styles/` the colour tokens for both modes (3.5), the fonts and the base styles, and `features/<area>/` everything for one area: its pages, forms, components, API hooks and logic. A feature can use another feature's exports (the pipeline opens the deal form). Code moves into `ui/` or `lib/` once a second feature needs it.
 - **API paths stay flat** (`/api/deals`, and later `/api/invoices`). They don't mirror the folders.
 - **Server data:** after any change, every query refreshes, except the record that was just deleted.
-- **The one command** is `scripts/dev.mjs`, written with Node's built-ins only, because it runs before `npm install`. `scripts/check.mjs` runs the checks in N9. `lefthook.yml` and `.claude/hooks/` hold the hooks in N10, and `.github/workflows/ci.yml` is the CI in N11. The commands are npm scripts in the root `package.json`, so they work the same on Mac, Linux and Windows.
+- **The one command** is `scripts/dev.mjs`, written with Node's built-ins only, because it runs before `npm install`. `scripts/check.mjs` runs the checks in N9. `lefthook.yml` and `.claude/hooks/` hold the hooks in N10, `.github/workflows/ci.yml` is the CI in N11, and `.claude/agents/` holds the subagents in N12, with the reviewer's hook in `.claude/hooks/`. The commands are npm scripts in the root `package.json`, so they work the same on Mac, Linux and Windows.
 
 ### 3.5 Colour mode
 
