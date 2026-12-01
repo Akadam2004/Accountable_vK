@@ -2,7 +2,7 @@
 
 Part of the spec for Accountable. Read `docs/spec.md` first: it has the summary of the whole product, the rules for IDs and the index of the area files.
 
-Related: `deals.md` (each stage's usual probability, 2.1e, and the furthest stage behind the funnel, C4), `activities.md` (follow-ups and logging an activity), `design.md` (colours, type, components and words), `colour-mode.md` (the charts in dark mode).
+Related: `deals.md` (each stage's usual probability, 2.1e, and the furthest stage behind the funnel, C4), `activities.md` (follow-ups and logging an activity), `users.md` (who added an activity, U7, and the user menu in the top bar), `search.md` (the search in the top bar), `design.md` (colours, type, components and words), `colour-mode.md` (the charts in dark mode).
 
 ## 2.4 Sections
 
@@ -13,8 +13,8 @@ Related: `deals.md` (each stage's usual probability, 2.1e, and the furthest stag
 - **D3** Open pipeline: one bar split by open stage, each part sized by its value, and under it a shorter bar on the same scale split by expected revenue (the sum of value × probability over open deals). The totals sit at the right of each bar. A key under them gives each stage's deal count, usual probability and expected revenue.
 - **D4** Funnel: the value of deals that reached each stage, New through Won, for deals created in the last 12 months, drawn as one bar per stage joined by bands, with the share that carried on to the next stage.
 - **D5** Bar chart: deals closed per month for the last 12 months, won above a centre line and lost below it.
-- **D6** Follow-ups: a column down the right of the page with the number overdue as a Raspberry badge in its heading. Activities with a follow-up date that aren't done, in three groups (Overdue, Today and Coming up), soonest first, each with a "Mark done" checkbox. A "Log activity" button under the list opens the activity form in a side panel.
-- **D7** Recent activity: the 10 newest activities of any type, across the full width in two columns, each linking to its contact or deal.
+- **D6** Follow-ups: a column down the right of the page with the number overdue as a Raspberry badge in its heading. Activities with a follow-up date that aren't done, in three groups (Overdue, Today and Coming up), soonest first, each with a "Mark done" checkbox and the name of who added it (U7). A "Log activity" button under the list opens the activity form in a side panel.
+- **D7** Recent activity: the 10 newest activities of any type, across the full width in two columns, each linking to its contact or deal and showing who added it (U7).
 - **D8** The 12 months: every figure for the last 12 months covers this calendar month and the 11 before it. Closed deals count by close date, from the first day of the earliest month up to today, and the funnel counts deals by the day they were created.
 - **D9** Mark done: the box pulses while the change saves and ticks once it's saved (N4). The follow-up then stays in the list, struck through, for about a second and fades out, and a toast says "Marked done: Call Dana about the revised quote" with an Undo that brings it back. Keyboard focus moves to the next follow-up. If the save fails, the box stays unticked and the error shows.
 
@@ -30,8 +30,10 @@ Related: `deals.md` (each stage's usual probability, 2.1e, and the furthest stag
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
+│ [⌕ Search organizations, contacts and deals]                    (AM) │
+│                                                                      │
 │ Dashboard                                                            │
-│ Good morning. Here's where... (Serif) All amounts in US dollars  [☾] │
+│ Good morning. Here's where... (Serif)      All amounts in US dollars │
 ├─────────────────────────────────────────────┬────────────────────────┤
 │ Revenue won in the last 12 months  Won this │ Follow-ups  [4 overdue]│
 │ $664,000  (hero)                   month    │ Overdue                │

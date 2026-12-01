@@ -4,7 +4,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it has the summary 
 
 This file holds the look of every screen. Each screen's own design (4.6) is in its area file.
 
-Related: `colour-mode.md` (the decisions behind dark mode, C14 to C16, and how the mode is applied, 3.5).
+Related: `colour-mode.md` (the decisions behind dark mode, C14 to C16, and how the mode is applied, 3.5), `users.md` (the sign-in screen and what the user menu does, U9), `search.md` (what the search in the top bar does).
 
 ## Decisions
 
@@ -31,7 +31,7 @@ Every colour is a token with a value for each mode (3.5). The full brand colours
 | `--panel` | `#FFFFFF` | `#000000` | Panels, cards, tables, fields |
 | `--raised` | `#FFFFFF` | `#0B2A35` | Dialogs, the form side panel, tooltips, menus and popovers (C16) |
 | `--strip` | `#E6ECEE` | `#0A3341` | Pipeline columns, avatar circles |
-| `--hover` | `#F7FAFA` | `#0B1D23` | Hovered table rows, closed-deal rows and secondary buttons |
+| `--hover` | `#F7FAFA` | `#0B1D23` | Hovered table rows, closed-deal rows and secondary buttons, and the highlighted row in menus and search results |
 | `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | Text, headings |
 | `--ink-muted` | `#4F6E79` | `#8FA8B0` | Secondary text, column headings, axis labels |
 | `--line` | `#E1E8EA` | `#1C3640` | Table row dividers and chart gridlines only (panels have no outline) |
@@ -88,19 +88,21 @@ Money shows with its currency as `$48,500` in full in tables, forms and the dash
 - On the pipeline page the sidebar is a 72px icon rail: the logo and the five icons, each with its name as a tooltip and as its accessible label.
 - The content area has 32px padding and a maximum width of 1440px, except the pipeline, which uses the full width with 24px padding.
 - The dashboard sits on a 12-column grid with 16px gaps.
-- Each page starts with a header row: title on the left, the primary action ("Add deal") on the right, and the mode toggle (4.5) at the far right. Every page has it, including record pages, the pipeline and "Page not found".
+- A top bar runs across the top of the content area on every page, 64px high, on the page background with no line under it: the search (S1), 400px wide, on the left, and the user menu's button (U9) at the right end. It takes the place of the content area's top padding, its sides line up with the content's, and on the pipeline it spans the full width.
+- Each page starts, under the top bar, with a header row: title on the left and the primary action ("Add deal") on the right. Every page has it, including record pages, the pipeline and "Page not found".
+- The sign-in screen has no sidebar and no top bar (4.6 in `users.md`).
 - Panels have 12px rounded corners, 24px padding, no outline, and a very soft shadow (`--shadow`: `0 1px 2px` in Midnight at 6%, or black at 40% in dark mode). Spacing follows a 4px grid.
 - Any other address shows "Page not found" with a link to the dashboard.
 
 ### 4.5 Components
 
 - **Buttons:** primary is Sea Green with Midnight text; secondary is `--panel` with `--ink` text; destructive is `--raspberry-strong` with white text and only appears in delete dialogs. All are 36px high with 8px corners.
-- **Mode toggle:** an icon button at the far right of every page's header row. In light mode it shows a moon and is named "Switch to dark mode"; in dark mode a sun, named "Switch to light mode". The name is also its tooltip. It's 36px square with 8px corners and an `--ink-muted` icon, with no fill until it's hovered, like the row actions.
+- **User menu:** at the right end of the top bar (U9). Its button is a 36px circle on `--strip` with the person's initials in `--ink`, 13px / 600, and a `--field-line` ring when hovered. The menu is a `--raised` panel (C16), 240px wide, with 8px corners and `--shadow-pop`, opening under the button and lined up with its right edge. It holds three groups, set apart by 8px of space rather than lines: the name (14px / 600) with the email under it (12px, `--ink-muted`); the "Theme" label (12px / 600, `--ink-muted`) and its three choices, each a 36px row with a Lucide icon (sun, moon or monitor) and a tick at the right of the current one; then "Sign out" with its icon. The highlighted row has `--hover`.
 - **Stage badge:** a pill in the stage colour with its name, used in tables, record pages, the deals list and the pipeline column headers.
 - **Status badge:** Lead in `--cerulean-strong`, Qualified in Marigold, Customer in Sea Green.
 - **Late badge:** "Late" on `--raspberry-strong` with white bold text, plus the date in `--raspberry-text`.
 - **Tables:** a panel, 44px rows, row dividers in `--line`, a sort arrow next to the sorted heading, numbers right-aligned in JetBrains Mono. Row actions (Edit, Delete) are icon buttons with labels for screen readers, always visible but quiet until the row is hovered or focused.
-- **Search:** a field with a search icon at the top left of each table, placeholder "Search deals".
+- **Search:** a field with a search icon at the top left of each table, placeholder "Search deals". The same field sits in the top bar, placeholder "Search organizations, contacts and deals", with its results under it (S1, 4.6 in `search.md`).
 - **Forms:** open in a side panel 480px wide from the right, on `--raised`, so the table stays in view. Labels sit above fields; required fields are marked "Required" next to the label rather than with an asterisk. Save is the primary button; Cancel and Escape close it. Errors appear under the field in `--raspberry-text`.
 - **Delete dialog:** centred, on `--raised`, title "Delete Northwind Ltd?", the plain-English consequences from 2.3, and the buttons "Cancel" and "Delete organization". Focus starts on Cancel.
 - **Toasts:** bottom right, on `--inverse` (Midnight, or Sea Mist in dark mode) with `--on-inverse` text, and failures on `--raspberry-strong` with white text. They're used for "Deal saved", "Contact deleted" and for failures ("Couldn't save the move. The deal is back where it was."). A toast can carry one action, such as the Undo after Mark done (D9).
@@ -110,8 +112,8 @@ Money shows with its currency as `$48,500` in full in tables, forms and the dash
 
 ### 4.6 Screens
 
-Each screen is in its own area file: the dashboard in `dashboard.md`, the tables and record pages in `records.md`, and the pipeline in `pipeline.md`.
+Each screen is in its own area file: the dashboard in `dashboard.md`, the tables and record pages in `records.md`, the pipeline in `pipeline.md`, the sign-in screen in `users.md`, and the search results in `search.md`.
 
 ### 4.7 Words
 
-Plain business English, short labels, no exclamation marks. Buttons say what they do: "Add contact", "Save deal", "Log activity", "Mark done", "Delete deal", "Switch to dark mode". Dates read as "12 Mar 2026" in tables. On the dashboard, follow-up dates read "Today", "Tomorrow" or "In 3 days", and overdue ones "24 Nov, 6 days late". On a timeline they read "Follow up in 3 days", or "Follow-up due 3 days ago" when overdue. Both have the full date in a tooltip. When an activity happened reads "Today, 9:12", "Yesterday, 16:05" or "Fri 27 Nov". Money always carries its `$`.
+Plain business English, short labels, no exclamation marks. Buttons say what they do: "Add contact", "Save deal", "Log activity", "Mark done", "Delete deal", "Sign in", "Sign out". Who added a record reads "Added by Alex Morgan, 12 Mar 2026", and who last changed it "Last changed by Jordan Blake, 28 Nov 2026", or "Added 12 Mar 2026" when no one is known. On a timeline and on the dashboard, who added an activity is just their name. When a save is refused because someone else changed the record (2.1h), the form says "Jordan Blake changed this deal after you opened it. Reload to see their changes, then make yours again.", and when someone else has deleted it, "This deal has been deleted." Dates read as "12 Mar 2026" in tables. On the dashboard, follow-up dates read "Today", "Tomorrow" or "In 3 days", and overdue ones "24 Nov, 6 days late". On a timeline they read "Follow up in 3 days", or "Follow-up due 3 days ago" when overdue. Both have the full date in a tooltip. When an activity happened reads "Today, 9:12", "Yesterday, 16:05" or "Fri 27 Nov". Money always carries its `$`.

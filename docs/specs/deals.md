@@ -2,7 +2,7 @@
 
 Part of the spec for Accountable. Read `docs/spec.md` first: it has the summary of the whole product, the rules for IDs and the index of the area files.
 
-Related: `records.md` (a deal's fields in 2.1a, the field rules, the delete dialog, and what every table and record page share), `pipeline.md` (moving deals on the board, A4), `activities.md` (stage-change entries, C5, and the timeline), `design.md` (the stage colours, C3, and the Late badge), `dashboard.md` (the figures deals feed).
+Related: `records.md` (a deal's fields in 2.1a, the field rules, the delete dialog, and what every table and record page share, including who added it, R5), `users.md` (who changed it, U7), `pipeline.md` (moving deals on the board, A4), `activities.md` (stage-change entries, C5, and the timeline), `design.md` (the stage colours, C3, and the Late badge), `dashboard.md` (the figures deals feed).
 
 ## Decisions
 
@@ -25,8 +25,8 @@ Whenever a deal's stage changes, whether by drag or in the edit form:
 - **2.2.1** Its probability becomes the new stage's usual one (see C6 for the edit form).
 - **2.2.2** If the new stage is Won or Lost, its close date becomes today. In the edit form the date fills in with today when Won or Lost is picked, and can be typed over before saving, as the probability can (C6).
 - **2.2.3** Its `furthest_stage` is updated.
-- **2.2.4** A `stage_change` activity is added, dated now, reading "Moved from Proposal to Negotiation".
-- **2.2.5** It goes to the bottom of its new column, unless it was dropped at a particular place.
+- **2.2.4** A `stage_change` activity is added, dated now, reading "Moved from Proposal to Negotiation", with the person who changed the stage as who added it (U7).
+- **2.2.5** It goes to the bottom of its new column, unless it was dropped at a particular place: at the top of the column, or straight after a particular card. If that card has left the column in the meantime, it goes to the bottom.
 
 **2.2.6** Creating a deal isn't a stage change. It adds no stage-change entry, and its `furthest_stage` starts at its own stage, or at New for a deal created at Lost.
 

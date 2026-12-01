@@ -2,7 +2,7 @@
 
 Part of the spec for Accountable. Read `docs/spec.md` first: it has the summary of the whole product, the rules for IDs and the index of the area files.
 
-Related: `deals.md` (what a stage change does, 2.2, and the deal form), `design.md` (the stage colours, C3 and C13, the sidebar's icon rail and the pipeline's padding in 4.4, and the Late badge), `platform.md` (saving moves, N4, and moving cards by keyboard, N6).
+Related: `deals.md` (what a stage change does, 2.2, and the deal form), `design.md` (the stage colours, C3 and C13, the sidebar's icon rail and the pipeline's padding in 4.4, and the Late badge), `platform.md` (saving moves, N4, and moving cards by keyboard, N6), `search.md` and `users.md` (the search and the user menu in the top bar).
 
 ## Decisions
 
@@ -17,7 +17,7 @@ Related: `deals.md` (what a stage change does, 2.2, and the deal form), `design.
 - **P3** Each open column's header shows the stage as a pill, the number of deals, the total value, the expected revenue, and a thin bar showing the column's share of the open value. Won and Lost show their count and value only.
 - **P4** Cards in open columns show the deal name, organization, value, close date, probability (with a short bar in the stage colour) and expected revenue. Late cards carry the Late badge and their date in Raspberry text.
 - **P5** Won and Lost list their deals as compact rows (name, organization, value and close date), in their column order like any other column (the sample data starts them newest first). The first 10 show, and "Show all 24" expands the list. Rows are dragged and dropped like cards.
-- **P6** Drag a card to any place in any column. The figures update straight away, the move is saved in the background, and if the save fails the card goes back and a message says so. Moves are saved one after another, in the order they were made, so a failed move undoes only itself.
+- **P6** Drag a card to any place in any column. The figures update straight away, the move is saved in the background, and if the save fails the card goes back and a message says so. Moves are saved one after another, in the order they were made, so a failed move undoes only itself. Moves by two people at the same time are saved one after the other (3.2), and each lands after the card it was dropped below (2.2.5), even if the column has changed since the board was loaded.
 - **P7** A "+" in each column header opens the new deal form with that stage set. The new card goes at the bottom of the column.
 - **P8** Clicking a card, or pressing Enter on it, opens the deal page.
 
@@ -25,7 +25,7 @@ Related: `deals.md` (what a stage change does, 2.2, and the deal form), `design.
 
 | ID | Method and path | Purpose |
 |---|---|---|
-| A4 | `POST /deals/{id}/move` with `{stage, index}` | Pipeline move to a place in a column |
+| A4 | `POST /deals/{id}/move` with `{stage, after_id}` | Pipeline move to a place in a column: straight after the deal `after_id`, or at the top when it's null (2.2.5) |
 
 ## 4.6 Screens
 
@@ -33,7 +33,8 @@ Related: `deals.md` (what a stage change does, 2.2, and the deal form), `design.
 
 ```
 ┌──┬─────────────────────────────────────────────────────────────────────┐
-│▣ │ Pipeline [Open pipeline] [Expected revenue] [Late, 3] [Add deal] [☾]│
+│▣ │ [⌕ Search organizations, contacts and deals]                   (AM) │
+│  │ Pipeline [Open pipeline] [Expected revenue] [Late, 3]    [Add deal] │
 │  ├──────────┬──────────┬──────────┬───────────┬─────────┬──────────────┤
 │▤ │(New) 6 + │(Qual) 5 +│(Prop) 4 +│(Negot) 3 +│(Won) 24+│(Lost) 18 +   │
 │  │$74K      │$140K     │$165K     │$253K      │$664K    │$412K         │
