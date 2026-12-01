@@ -137,13 +137,20 @@ describe("App", () => {
     expect(within(sidebar).queryByTestId("today")).toBeNull();
   });
 
-  it.each(PAGES)("puts the mode toggle in the header at %s (spec 4.4)", async (path, title) => {
-    await openAt(path);
-    const heading = await screen.findByRole("heading", { level: 1, name: title });
-    const toggles = screen.getAllByRole("button", { name: "Switch to dark mode" });
-    expect(toggles).toHaveLength(1);
-    expect(toggles[0].closest("header")).toContainElement(heading);
-  });
+  it.each(PAGES)(
+    "puts the user menu at the right end of the top bar at %s, and nothing for the theme in the header (spec 4.4, U9)",
+    async (path, title) => {
+      await openAt(path);
+      const heading = await screen.findByRole("heading", { level: 1, name: title });
+      const bar = screen.getByTestId("top-bar");
+      const menu = await within(bar).findByRole("button", { name: "AM, menu for Alex Morgan" });
+      expect(bar.lastElementChild).toBe(menu);
+      expect(screen.getAllByRole("button", { name: "AM, menu for Alex Morgan" })).toHaveLength(1);
+      expect(
+        within(heading.closest("header")!).queryByRole("button", { name: /mode|theme/i }),
+      ).toBeNull();
+    },
+  );
 
   it.each(PAGES)(
     "puts the top bar, with the search, over the page at %s (spec 4.4, S1)",

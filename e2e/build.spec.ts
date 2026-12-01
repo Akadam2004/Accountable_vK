@@ -45,6 +45,14 @@ test("a build signs in with Supabase only, and leaves the stand-in out (spec C18
     expect(bundle).toContain("Need an account? Ask whoever looks after Accountable for your team.");
     expect(bundle).toContain("current-password");
     expect(bundle).toContain(FAKE_SETTINGS.SUPABASE_URL);
+
+    // The page has no inline script, which the content security policy would block: the theme
+    // is set by theme.js, loaded from the app's own address at the top of the head (3.5, 3.7).
+    const page = readFileSync(path.join(outDir, "index.html"), "utf8");
+    expect(page.match(/<script>/g)).toBeNull();
+    expect(page).toContain('<script src="/theme.js"></script>');
+    expect(page.indexOf('<script src="/theme.js"></script>')).toBeLessThan(page.indexOf("<title>"));
+    expect(readFileSync(path.join(outDir, "theme.js"), "utf8")).toContain("accountable-theme");
   } finally {
     rmSync(outDir, { recursive: true, force: true });
   }

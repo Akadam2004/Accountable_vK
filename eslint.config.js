@@ -22,6 +22,11 @@ export default defineConfig(
     languageOptions: { globals: globals.browser },
   },
   {
+    // Plain scripts the page loads as they are, such as the theme script (spec 3.5).
+    files: ["frontend/public/*.js"],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     files: ["e2e/**", "scripts/**", ".claude/hooks/**", "*.{js,ts}", "frontend/*.ts"],
     languageOptions: { globals: globals.node },
   },

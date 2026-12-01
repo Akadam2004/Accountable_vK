@@ -2,7 +2,6 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import type { Stage } from "../../lib/stages";
 import { Button } from "../../ui/Button";
-import { ModeToggle } from "../../ui/ModeToggle";
 import { useDeals } from "../deals/api";
 import { DealFormPanel } from "../deals/DealForm";
 import { Board } from "./Board";
@@ -27,7 +26,6 @@ export function PipelinePage() {
           >
             Add deal
           </Button>
-          <ModeToggle />
         </div>
       </header>
       {deals.isPending ? (

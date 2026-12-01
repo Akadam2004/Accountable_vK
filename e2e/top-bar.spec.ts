@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { api } from "./helpers";
+import { api, menuButton } from "./helpers";
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -28,7 +28,7 @@ async function pages(page: Page): Promise<[string, string][]> {
   ];
 }
 
-test("every page has the 64px top bar over its header row, with the 400px search at the left (spec 4.4)", async ({
+test("every page has the 64px top bar over its header row, with the 400px search at the left and the user menu at the right end (spec 4.4, U9)", async ({
   page,
 }) => {
   for (const [path, title] of await pages(page)) {
@@ -54,6 +54,15 @@ test("every page has the 64px top bar over its header row, with the 400px search
       page.getByTestId("top-bar").locator("xpath=following-sibling::*[1]"),
     );
     expect(content.y, path).toBe(bar.y + bar.height);
+
+    // The user menu's button sits at the right end of the bar, in the middle of its height, and
+    // the header row holds nothing for the theme (U9).
+    const menu = await boxOf(menuButton(page));
+    expect(menu.x + menu.width, path).toBeCloseTo(bar.x + bar.width, 0);
+    expect(menu.y + menu.height / 2, path).toBeCloseTo(bar.y + bar.height / 2, 0);
+    await expect(
+      heading.locator("xpath=ancestor::header[1]").getByRole("button", { name: /mode|theme/i }),
+    ).toHaveCount(0);
   }
 });
 

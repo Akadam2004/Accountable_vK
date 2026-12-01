@@ -14,11 +14,11 @@ You check Accountable in the browser, page by page, against the brand skill (loa
 2. Open the app at the address you were given, or `http://localhost:5173` (`npm run dev`, spec N1). If it doesn't load, report that the app isn't running and stop. You can't start it.
 3. `npm run dev` signs in as a stand-in user, with no password (spec C18, U8). If the app opens on the sign-in screen, check that screen first, as a page in its own right (spec 4.6 Sign-in in `docs/specs/users.md`), then press "Sign in as Alex Morgan". If it opens already signed in, check the sign-in screen once at the end instead, by opening a new tab after clearing the `accountable-stand-in` key from local storage with `browser_evaluate`, and sign in again before you finish.
 4. Resize the window to 1440 × 900. Where the spec promises something at a smaller width, such as 1280px, look at that width too.
-5. Note which mode the app is in from its mode toggle, so you can leave it that way at the end.
+5. Note which theme is ticked in the user menu (the round button with the initials at the right end of the top bar: Light, Dark or System), so you can leave it that way at the end.
 
 ## Each page
 
-Check every page in light mode, then switch with the mode toggle and check every page in dark mode. For each page:
+Check every page in light mode, then pick Dark in the user menu and check every page in dark mode. Unless the caller asked otherwise, also pick System once and note which mode it shows: it follows the device's own setting, which you can't change from the browser. For each page:
 
 1. Go to it and wait for its content, such as its heading or table, rather than for a set time.
 2. Take a full-page screenshot. **Always pass a filename that starts with `.playwright-mcp/`**, such as `.playwright-mcp/ui-check/pipeline-dark.png`. A filename without that folder is saved in the project root, where `git add .` would commit it. Look at the screenshot.

@@ -1,6 +1,9 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+import { installDevice, resetDevice } from "./device";
+
+installDevice();
 
 afterEach(() => {
   cleanup();
@@ -9,6 +12,7 @@ afterEach(() => {
   // The colour mode lives on the page and in storage, so it would carry into the next test.
   document.documentElement.removeAttribute("data-theme");
   localStorage.clear();
+  resetDevice();
 });
 
 class ResizeObserverStub {

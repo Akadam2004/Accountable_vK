@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { API_URL, standInToken } from "./fixtures";
+import { API_URL, expect, standInToken } from "./fixtures";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS_SHORT = [
@@ -174,4 +174,15 @@ export async function hoverSlowly(page: Page, target: Locator) {
 /** Opens every page in dark mode, as if the toggle had been used before (spec 3.5). */
 export async function useDarkMode(page: Page) {
   await page.addInitScript(() => localStorage.setItem("accountable-theme", "dark"));
+}
+
+/** The user menu's button at the right end of the top bar (spec U9). */
+export const menuButton = (page: Page) =>
+  page.getByRole("button", { name: "AM, menu for Alex Morgan" });
+
+/** Picks Light, Dark or System from the user menu, which then closes (spec M1). */
+export async function pickTheme(page: Page, theme: "Light" | "Dark" | "System") {
+  await menuButton(page).click();
+  await page.getByRole("menu").getByRole("menuitemradio", { name: theme }).click();
+  await expect(page.getByRole("menu")).toBeHidden();
 }

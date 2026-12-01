@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { api, dragTo, hoverSlowly, isoDate, rows, type ApiDeal } from "./helpers";
+import { api, dragTo, hoverSlowly, isoDate, menuButton, rows, type ApiDeal } from "./helpers";
 
 const MONTHS_SHORT = [
   "Jan",
@@ -274,11 +274,11 @@ test("at 1280px wide all six columns are visible with no sideways scroll", async
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
   expect(sideways).toBe(false);
-  // The header fits too, with the mode toggle at its right.
+  // The header fits too, and so does the user menu's button at the right end of the top bar.
   const header = page.locator(".pipeline__head");
   expect(await header.evaluate((h) => h.scrollWidth <= h.clientWidth)).toBe(true);
-  const toggle = await page.getByRole("button", { name: "Switch to dark mode" }).boundingBox();
-  expect(toggle!.x + toggle!.width).toBeLessThanOrEqual(1280);
+  const menu = await menuButton(page).boundingBox();
+  expect(menu!.x + menu!.width).toBeLessThanOrEqual(1280);
   // Won and Lost are a little narrower than the open columns.
   const open = (await page.locator(".column--new").boundingBox())!.width;
   const won = (await page.locator(".column--won").boundingBox())!.width;

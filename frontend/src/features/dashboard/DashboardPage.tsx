@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { ModeToggle } from "../../ui/ModeToggle";
 import { useToast } from "../../ui/Toaster";
 import { SidePanel } from "../../ui/SidePanel";
 import { ActivityForm } from "../activities/ActivityForm";
@@ -64,7 +63,6 @@ export function DashboardPage() {
         </div>
         <div className="header-actions">
           <p className="dashboard__usd">All amounts in US dollars</p>
-          <ModeToggle />
         </div>
       </header>
       {dashboard.isPending ? (

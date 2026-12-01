@@ -211,7 +211,7 @@ The lead, not a part, keeps `docs/STATUS.md`, this plan, and any spec file the b
 
 **Part K: user menu and theme** (browser)
 
-- `frontend/src/app/UserMenu.tsx`, `frontend/src/app/userMenu.css` (new): the round button with the person's initials, named "Menu for Alex Morgan", which is also its tooltip (U9).
+- `frontend/src/app/UserMenu.tsx`, `frontend/src/app/userMenu.css` (new): the round button with the person's initials, named "AM, menu for Alex Morgan", with the tooltip "Menu for Alex Morgan" (U9).
   - It's built on Radix's DropdownMenu, already in `radix-ui`, which gives the arrow keys, Enter, Space and Escape with focus returned to the button.
   - Inside: the person's name and email, "Theme" as a radio group of Light, Dark and System with a tick by the current one (M1), then "Sign out" (U4). The look is in 4.5.
 - `frontend/src/lib/colourMode.ts`: `light`, `dark` or `system`. No choice, or any other value, means System. On System it follows `prefers-color-scheme` and changes with it while the page is open (M5, 3.5).
@@ -253,6 +253,21 @@ Changes to this plan that the build turned up.
   - Each result row takes the focus when pressed with the mouse (`tabIndex={-1}`), and the results close when the focus leaves the search and its results. Holding the focus in the box with `preventDefault` on the panel's mouse down would have needed a handler on the listbox, which jsx-a11y's rules then want focusable. Enter opens a row that has the focus.
   - The no-matches line shows in the panel and is also what the live region announces, so the end-to-end tests find it as a paragraph.
 - **Part S:** the top bar is a `div`, not a `header`: each page's header row is its `header`, which the tests use to find the header row. `e2e/search.spec.ts` closes the results with a click on the sidebar, since the panel lies over the header row. ui-check found "Page not found" starting 48px lower than every other page, from its own top padding, so that padding is gone and `e2e/top-bar.spec.ts` checks every page starts straight under the bar.
+
+### Found during the build: phase 3
+
+- **Part K:**
+  - The menu button is named "AM, menu for Alex Morgan", with the tooltip "Menu for Alex Morgan". Axe failed the name U9 gave it under WCAG 2.5.3 (label in name): the visible "AM" has to be part of the name, so that "click AM" works by voice. Agreed with the person, and U9 updated.
+  - The menu opens with `modal={false}`. Radix's modal menu hides the rest of the page from screen readers while its controls can still take the focus, which axe reports (`aria-hidden-focus`). The WAI-ARIA menu button pattern leaves the page as it is.
+  - `colourMode.ts` exports `currentChoice()`, `choose(choice)`, `subscribe(listener)` and `followDevice()`. `frontend/src/main.tsx` calls `followDevice()` once at start.
+  - `frontend/src/test/device.ts` (new) is the `matchMedia` stand-in that `setup.ts` installs and resets. `colourMode.test.ts` also runs `public/theme.js` itself, so the script and the app can't drift apart.
+  - The tick by the current theme is in `--sea-green-text`, which `tokens.test.ts` already checks on `--raised` and `--hover`.
+  - From ui-check:
+    - Radix focuses a menu row as the mouse points at it, so a pointed-at row drew the keyboard's focus ring as well as its `--hover` fill.
+    - A theme picked with the mouse sent the focus back to the button, which then showed its ring and opened its tooltip.
+    - The menu now notes when the mouse is in use. A row then shows only its fill, and the focus isn't sent back to the button. With the keyboard, both work as before, and Escape still returns the focus to the button.
+    - The theme choices are now a group named "Theme" for screen readers.
+- **Tests:** `e2e/helpers.ts` gains `menuButton` and `pickTheme`. `e2e/keyboard.spec.ts` now expects Tab to reach the search, then the menu's button, then the page. `e2e/build.spec.ts` checks the built page has no inline script and loads `theme.js` before its title. `.claude/agents/ui-check.md` picks the theme from the menu.
 
 ### Files that stay as they are
 
@@ -571,7 +586,7 @@ Changed CRM tests (C):
   - When storage is blocked, the choice still works and nothing goes to the console (M3).
   - Any other stored value means System (3.5).
 - `UserMenu.test.tsx` (K):
-  - The button shows "AM" and is named "Menu for Alex Morgan", with that tooltip (U9).
+  - The button shows "AM" and is named "AM, menu for Alex Morgan", with the tooltip "Menu for Alex Morgan" (U9).
   - The menu shows the name and email, Light, Dark and System with a tick by the current one, and Sign out (U9, M1).
   - Picking a theme applies it and closes the menu (M1).
   - The arrow keys, Enter, Space and Escape work, and Escape returns focus to the button (U9, N6).

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { names, rows } from "./helpers";
+import { menuButton, names, rows } from "./helpers";
 
 /** Presses Tab (or Shift+Tab) until `target` has focus, then checks the focus ring shows. */
 async function tabTo(page: Page, target: Locator, { back = false, max = 300 } = {}) {
@@ -23,7 +23,7 @@ async function expectVisibleFocus(target: Locator) {
   expect(ring).toEqual({ style: "solid", width: "2px", color: "rgb(14, 115, 150)" });
 }
 
-test("Tab reaches the search in the top bar first, then the page (spec 4.4, N6)", async ({
+test("Tab reaches the search in the top bar first, then the user menu, then the page (spec 4.4, N6)", async ({
   page,
 }) => {
   await page.goto("/deals");
@@ -36,6 +36,11 @@ test("Tab reaches the search in the top bar first, then the page (spec 4.4, N6)"
   while (!(await inContent())) await page.keyboard.press("Tab");
   await expect(search).toBeFocused();
   await expectVisibleFocus(search);
+
+  // Then the user menu's button at the right end of the bar (U9).
+  await page.keyboard.press("Tab");
+  await expect(menuButton(page)).toBeFocused();
+  await expectVisibleFocus(menuButton(page));
 
   // Then the page itself, starting with its header row.
   await page.keyboard.press("Tab");

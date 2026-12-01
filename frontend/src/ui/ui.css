@@ -30,22 +30,18 @@
   margin-bottom: 24px;
   min-height: 40px;
 }
-/* The right-hand side of a header row: the primary action, then the mode toggle. */
+/* The right-hand side of a header row: the primary action. */
 .header-actions {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-/* A heading with the mode toggle at its right. The toggle overhangs the heading's line by 1px
-   above and below rather than making the row taller, so nothing below it moves. */
+/* A heading with what goes beside it, such as a record's badges. */
 .title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-.title-row > .mode-toggle {
-  margin-block: -2px;
 }
 
 /* Buttons */
@@ -120,14 +116,6 @@
 }
 .icon-btn--danger:hover {
   color: var(--raspberry-text);
-}
-/* The icon buttons' hover fill is the page colour, which wouldn't show on the page itself. */
-.mode-toggle {
-  width: 36px;
-  height: 36px;
-}
-.mode-toggle:hover {
-  background: var(--panel);
 }
 
 /* Badges */

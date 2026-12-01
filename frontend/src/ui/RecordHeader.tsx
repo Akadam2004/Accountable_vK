@@ -1,9 +1,8 @@
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { ModeToggle } from "./ModeToggle";
 
-/** A record page's title and the mode toggle, with the way back to its list above them. */
+/** A record page's title, with the way back to its list above it. */
 export function RecordHeader({
   back,
   backLabel,
@@ -26,7 +25,6 @@ export function RecordHeader({
           <h1>{title}</h1>
           {badges}
         </div>
-        <ModeToggle />
       </div>
     </header>
   );
@@ -46,7 +44,6 @@ export function RecordProblem({
     <div className="not-found">
       <header className="title-row">
         <h1>{message}</h1>
-        <ModeToggle />
       </header>
       <p>
         <Link to={back} className="link">
