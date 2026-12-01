@@ -13,6 +13,8 @@ Read `docs/spec.md` first. It's a short summary of the whole product as it stand
 
 Each change has a folder, `docs/changes/<branch name>/`, holding its `intent.md` (what the change is for) and `plan.md` (how it's built). Read only the folder for the current branch (`git branch --show-current`). The other folders are records of past changes, such as `docs/changes/mvp/` for the first build: don't read them or work from them.
 
+A change keeps its `plan.md` true as well: a file it touches that the plan doesn't list is added to the plan, under "Found during the build", in the same change, including a fix made after ui-check or a review.
+
 A change keeps the spec up to date in the same change, on its branch: it updates every area file in `docs/specs/` that it affects, and `docs/spec.md` when the summary or the index changes, so that once it's merged the spec still describes the whole product, with the change in it. A new area gets its own file in `docs/specs/` and a row in the index. Each ID lives in one file and is never reused or renumbered.
 
 Update `docs/STATUS.md` when you finish a piece of work
