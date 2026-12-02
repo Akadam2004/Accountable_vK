@@ -80,6 +80,30 @@ describe("UserMenu", () => {
     expect(button).toBeVisible();
   });
 
+  it("doesn't start a second export of all data while the first is on its way (spec E6)", async () => {
+    const saved = captureSavedFiles();
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => (arrive = resolve));
+    const requests = stubApi({
+      "GET /me": alex,
+      "GET /export": async () => {
+        await held;
+        return fileReply("PK", "accountable-2026-12-02.zip", "application/zip");
+      },
+    });
+    const { menu, user } = await openMenu();
+    await user.click(within(menu).getByRole("menuitem", { name: "Export all data" }));
+    await user.click(screen.getByRole("button", { name: "AM, menu for Alex Morgan" }));
+    await user.click(
+      within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Export all data" }),
+    );
+    arrive();
+
+    expect(await screen.findByText("Exported all data")).toBeVisible();
+    expect(saved).toEqual(["accountable-2026-12-02.zip"]);
+    expect(requests.filter((r) => r.path === "/export")).toHaveLength(1);
+  });
+
   it("shows the reason when exporting all data fails", async () => {
     const saved = captureSavedFiles();
     stubApi({ "GET /me": alex });

@@ -22,7 +22,7 @@ Related: `records.md` (the fields exported, 2.1a, who added and changed a record
   - Activities: ID, Type, Description, Date, Follow-up date, Done, Contact, Contact ID, Deal, Deal ID, Organization, From stage, To stage. Organization is the deal's organization, or the contact's when there's no deal, as on the dashboard.
 - **E4 Format:** UTF-8 with a byte-order mark, so Excel reads accents right; commas between values, quotes where a value needs them, and CRLF line ends (RFC 4180). Amounts and probabilities are whole numbers (`125000`, `75`). Dates are `2026-03-12`, and times are `2026-03-12 09:12` in the team's time (C23). Stages, statuses and types are the words the app shows ("Negotiation", "Lead", "Stage change"), done is Yes or No, and an empty field is empty.
 - **E5 Formulas:** text is written as C28 says.
-- **E6 While it exports:** the Export button reads "Exporting" and can't be pressed again until the file arrives. Then the file downloads and a toast says "Exported 40 contacts" ("Exported 1 contact"), or "Exported all data" for E2. If it fails, an error toast gives the reason, and nothing downloads.
+- **E6 While it exports:** the Export button reads "Exporting" and can't be pressed again until the file arrives, and picking "Export all data" again does nothing until its file arrives. Then the file downloads and a toast says "Exported 40 contacts" ("Exported 1 contact"), or "Exported all data" for E2. If it fails, an error toast gives the reason, and nothing downloads.
 - **E7 Who:** anyone signed in can export (U1), as everyone can do everything until there are roles.
 
 ## 3.3 API

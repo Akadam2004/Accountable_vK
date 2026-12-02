@@ -199,7 +199,7 @@ def download(content: bytes, media_type: str, extension: str, name: str) -> Resp
 @router.post("/{kind}")
 def rows_route(kind: str, body: ExportIn, conn: db.Conn) -> Response:
     # Activities are only ever exported with the rest, in the .zip.
-    if kind not in ("organizations", "contacts", "deals"):
+    if kind == "activities" or kind not in KINDS:
         raise HTTPException(404, NOT_FOUND)
     spec = KINDS[kind]
     csv_bytes = csv_file(spec.columns, records_by_id(conn, spec, body.ids))

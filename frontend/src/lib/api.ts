@@ -80,7 +80,7 @@ export async function download(
   const disposition = response.headers.get("Content-Disposition") ?? "";
   return {
     blob: await response.blob(),
-    filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? "accountable-export",
+    filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? "",
   };
 }
 
