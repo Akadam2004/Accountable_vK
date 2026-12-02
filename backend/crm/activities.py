@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import MISSING, AfterValidator, BaseModel, BeforeValidator
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.engine import Connection
 
 from backend import db, errors
@@ -114,13 +114,24 @@ def newest_first():
 
 
 def list_activities(
-    conn: Connection, contact_id: int | None = None, deal_id: int | None = None
+    conn: Connection,
+    contact_id: int | None = None,
+    deal_id: int | None = None,
+    organization_id: int | None = None,
 ) -> list[dict]:
     query = _with_names()
     if contact_id is not None:
         query = query.where(acts.c.contact_id == contact_id)
     if deal_id is not None:
         query = query.where(acts.c.deal_id == deal_id)
+    if organization_id is not None:
+        # The joins give one row per activity, so one linked both ways still shows once.
+        query = query.where(
+            or_(
+                db.contacts.c.organization_id == organization_id,
+                db.deals.c.organization_id == organization_id,
+            )
+        )
     return [_row(r) for r in conn.execute(query.order_by(*newest_first()))]
 
 
@@ -222,8 +233,15 @@ def _found(record: dict | None) -> dict:
 
 
 @router.get("", response_model=list[ActivityOut])
-def list_route(conn: db.Conn, contact_id: int | None = None, deal_id: int | None = None):
-    return list_activities(conn, contact_id=contact_id, deal_id=deal_id)
+def list_route(
+    conn: db.Conn,
+    contact_id: int | None = None,
+    deal_id: int | None = None,
+    organization_id: int | None = None,
+):
+    return list_activities(
+        conn, contact_id=contact_id, deal_id=deal_id, organization_id=organization_id
+    )
 
 
 @router.post("", response_model=ActivityOut, status_code=201)

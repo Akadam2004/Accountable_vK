@@ -3,6 +3,7 @@ on each call (spec N5)."""
 
 import statistics
 import time
+from functools import partial
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,15 +11,26 @@ from fastapi.testclient import TestClient
 LIMIT_SECONDS = 0.100
 
 
-def median_of_five_warm_calls(client, path) -> float:
-    assert client.get(path).status_code == 200, path  # warm up
+def median_of_five_warm_sends(send, label) -> float:
+    """`send` makes one call and returns its response."""
+    assert send().status_code == 200, label  # warm up
     timings = []
     for _ in range(5):
         start = time.perf_counter()
-        response = client.get(path)
+        response = send()
         timings.append(time.perf_counter() - start)
-        assert response.status_code == 200, path
+        assert response.status_code == 200, label
     return statistics.median(timings)
+
+
+def median_of_five_warm_calls(client, path) -> float:
+    return median_of_five_warm_sends(partial(client.get, path), path)
+
+
+def slow_calls(calls: dict) -> dict[str, float]:
+    """The label and median milliseconds of each call that isn't under the limit."""
+    medians = {label: median_of_five_warm_sends(send, label) for label, send in calls.items()}
+    return {label: round(m * 1000, 1) for label, m in medians.items() if m >= LIMIT_SECONDS}
 
 
 @pytest.fixture
@@ -60,9 +72,16 @@ def signed_in(seeded_client, make_token):
 
 
 def test_every_get_endpoint_answers_in_under_100ms(signed_in, paths):
-    slow = {}
-    for path in paths:
-        median = median_of_five_warm_calls(signed_in, path)
-        if median >= LIMIT_SECONDS:
-            slow[path] = round(median * 1000, 1)
+    slow = slow_calls({path: partial(signed_in.get, path) for path in paths})
+    assert slow == {}, f"median milliseconds over the limit: {slow}"
+
+
+def test_exporting_every_contact_and_all_data_answer_in_under_100ms(signed_in):
+    ids = [c["id"] for c in signed_in.get("/api/contacts").json()]
+    slow = slow_calls(
+        {
+            "every contact": partial(signed_in.post, "/api/export/contacts", json={"ids": ids}),
+            "all data": partial(signed_in.get, "/api/export"),
+        }
+    )
     assert slow == {}, f"median milliseconds over the limit: {slow}"

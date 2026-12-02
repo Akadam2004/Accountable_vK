@@ -13,6 +13,7 @@ import { RecordHeader, RecordProblem } from "../../ui/RecordHeader";
 import { RecordHistory } from "../../ui/RecordHistory";
 import { StageBadge } from "../../ui/StageBadge";
 import { StatusBadge } from "../../ui/StatusBadge";
+import { TimelinePanel } from "../activities/Timeline";
 import { ContactFormPanel } from "../contacts/ContactForm";
 import { DealFormPanel } from "../deals/DealForm";
 import { CloseDate } from "../deals/DealsPage";
@@ -190,6 +191,12 @@ export function OrganizationPage() {
               emptyText="No deals with this organization yet."
             />
           </Panel>
+          <TimelinePanel
+            context="organization"
+            id={org.id}
+            organization={{ id: org.id, name: org.name }}
+            defaults={{}}
+          />
         </div>
       </div>
 

@@ -4,7 +4,7 @@ This file describes Accountable as it is today, in short: the problem it solves 
 
 The look follows the `brand` skill and section 4 (`docs/specs/design.md`). The stack is in `docs/TECH_STACK.md`.
 
-Each requirement has an ID. The decisions are **C1** to **C26**. The other requirements carry a bold tag such as **2.1c**, **D1**, **T2**, **R3**, **P4**, **N5**, **M2**, **U3**, **S1** or **A6**. Sections that hold one requirement or a design (2.6, 3.1, 3.2, 3.4 to 3.7 and 4.1 to 4.7) use their section number. Code, tests and past plans cite these IDs, so they aren't reused or renumbered. A new requirement takes the next free ID in its section.
+Each requirement has an ID. The decisions are **C1** to **C28**. The other requirements carry a bold tag such as **2.1c**, **D1**, **T2**, **R3**, **P4**, **N5**, **M2**, **U3**, **S1**, **E1** or **A6**. Sections that hold one requirement or a design (2.6, 3.1, 3.2, 3.4 to 3.7 and 4.1 to 4.7) use their section number. Code, tests and past plans cite these IDs, so they aren't reused or renumbered. A new requirement takes the next free ID in its section.
 
 Each ID lives in one area file, and the index says which. The one exception is 4.6, the screens, which is split by screen so that each sits in its own area's file. A new requirement goes in the area file it belongs to, and a new area gets its own file in `docs/specs/` and a row in the index.
 
@@ -30,7 +30,7 @@ Accountable is a business management system: a sales CRM that will grow into a f
 | Deals | The potential sales, each with its stage, value, close date and timeline |
 | Pipeline | The deals as cards on a board, one column per stage, moved by dragging |
 
-**On every page:** a top bar with a search that finds any organization, contact or deal, and a menu under your initials for the theme (light, dark or system) and signing out.
+**On every page:** a top bar with a search that finds any organization, contact or deal, and a menu under your initials for the theme (light, dark or system), exporting all data and signing out.
 
 **Four kinds of record** (fields in 2.1):
 
@@ -63,8 +63,7 @@ The copy that `npm run dev` starts runs on Mac, Linux and Windows with no intern
 - Reports beyond the dashboard
 - Tags or custom fields
 - Changing the pipeline stages
-- Importing or exporting data
-- A timeline for an organization
+- Importing data
 
 ## Index
 
@@ -73,11 +72,11 @@ One file per product area, in `docs/specs/`. Each keeps the spec's section numbe
 | Area file | What it covers | IDs |
 |---|---|---|
 | [`dashboard.md`](specs/dashboard.md) | The dashboard: revenue won, the charts, the open pipeline, follow-ups and recent activity | D1 to D9, A7, 4.6 (Dashboard) |
-| [`organizations.md`](specs/organizations.md) | Organizations: their table, their page, deleting one and their API | 2.3b, T3, R1, A1 |
+| [`organizations.md`](specs/organizations.md) | Organizations: their table, their page, deleting one and their API | 2.3b, T3, R1, R6, A1 |
 | [`contacts.md`](specs/contacts.md) | Contacts: their table and status filter, their page, deleting one and their API | 2.3c, T4, R2, A2 |
 | [`deals.md`](specs/deals.md) | Deals: probability, the close date, stage changes, the furthest stage, the main contact, their table, their page, deleting one and their API | C4, C6, C7, C10, 2.1e, 2.1g, 2.2.1 to 2.2.6, 2.3d, T5, R3, A3 |
 | [`pipeline.md`](specs/pipeline.md) | The pipeline board: its columns, cards and summary, and moving deals by drag or keyboard | C11, P1 to P8, A4, 4.6 (Pipeline) |
-| [`activities.md`](specs/activities.md) | Activities: notes, calls, emails and stage-change entries, what they're linked to, the timeline and their API | C5, 2.1f, 2.3e, R4, A5 |
+| [`activities.md`](specs/activities.md) | Activities: notes, calls, emails and stage-change entries, what they're linked to, the timeline and their API | C5, 2.1f, 2.1i, 2.3e, R4, A5 |
 | [`records.md`](specs/records.md) | What the four records share: their fields, who added and changed them, the field rules, saves that can't overwrite someone else's, the delete dialog, the tables and the record pages | C26, 2.1a to 2.1d, 2.1h, 2.3a, T1, T2, T6, R5, A6, 4.6 (Tables, Record pages) |
 | [`users.md`](specs/users.md) | Sign-in and users: the sign-in screen, staying signed in and signing out, names and initials, recording who added and changed each record, the stand-in user, and the user menu | C17 to C19, U1 to U9, A11, A13, 3.6, 4.6 (Sign-in) |
 | [`search.md`](specs/search.md) | The search in the top bar, across organizations, contacts and deals | C20, S1 to S6, A12, 4.6 (Search results) |
@@ -85,6 +84,7 @@ One file per product area, in `docs/specs/`. Each keeps the spec's section numbe
 | [`colour-mode.md`](specs/colour-mode.md) | Light, dark and System: choosing the theme in the user menu, following the device, remembering the choice, and how the mode is applied | C14 to C16, M1 to M5, 3.5 |
 | [`design.md`](specs/design.md) | The look of every screen: fonts, colours and contrast, stage colours, type, layout and the top bar, components and words | C1 to C3, C13, 4.1 to 4.5, 4.7 |
 | [`platform.md`](specs/platform.md) | How it runs and how it's built: start and reset, offline, saving, speed, keyboard, errors, tests, checks, hooks, CI and subagents; the libraries, the database and its migrations, the API's conventions and the code layout | C8, C25, N1 to N12, 3.1, 3.2, 3.3 (A8 to A10), 3.4 |
+| [`export.md`](specs/export.md) | Export: the Export button on each table, Export all data, what's in the files and the export API | C27, C28, E1 to E7, A14, A15 |
 | [`deploy.md`](specs/deploy.md) | The built app: Supabase, Render, `npm start`, the settings, the security headers, and keeping Supabase's Data API away from the tables | C21 to C23, N13 to N17, 3.7 |
 
 A change to what's on screen usually touches `design.md` too, a change to the database, the API or how the app runs or is tested usually touches `platform.md`, and a change to how the built app runs on Render or Supabase touches `deploy.md`.

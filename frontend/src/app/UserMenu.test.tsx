@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MODE_KEY } from "../lib/colourMode";
 import { session } from "../lib/session";
-import { stubApi } from "../test/api";
+import { fileReply, stubApi } from "../test/api";
 import { renderWithProviders } from "../test/render";
+import { captureSavedFiles } from "../test/savedFiles";
 import type { Me } from "./me";
 import { UserMenu } from "./UserMenu";
 
@@ -55,7 +56,61 @@ describe("UserMenu", () => {
     expect(themes[2].querySelector("svg.lucide-check")).not.toBeNull();
     expect(themes[0].querySelector("svg.lucide-check")).toBeNull();
 
-    expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.map((item) => item.textContent)).toEqual(["Export all data", "Sign out"]);
+    expect(items[0].querySelector("svg.lucide-download")).not.toBeNull();
+  });
+
+  it("exports all data with the keyboard, then shows it did (spec E2, E6)", async () => {
+    const saved = captureSavedFiles();
+    stubApi({
+      "GET /me": alex,
+      "GET /export": fileReply("PK", "accountable-2026-12-02.zip", "application/zip"),
+    });
+    const { button, user } = await openMenu();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitemradio", { name: "Light" })).toHaveFocus();
+    await user.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Export all data" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByText("Exported all data")).toBeVisible();
+    expect(saved).toEqual(["accountable-2026-12-02.zip"]);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(button).toBeVisible();
+  });
+
+  it("doesn't start a second export of all data while the first is on its way (spec E6)", async () => {
+    const saved = captureSavedFiles();
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => (arrive = resolve));
+    const requests = stubApi({
+      "GET /me": alex,
+      "GET /export": async () => {
+        await held;
+        return fileReply("PK", "accountable-2026-12-02.zip", "application/zip");
+      },
+    });
+    const { menu, user } = await openMenu();
+    await user.click(within(menu).getByRole("menuitem", { name: "Export all data" }));
+    await user.click(screen.getByRole("button", { name: "AM, menu for Alex Morgan" }));
+    await user.click(
+      within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Export all data" }),
+    );
+    arrive();
+
+    expect(await screen.findByText("Exported all data")).toBeVisible();
+    expect(saved).toEqual(["accountable-2026-12-02.zip"]);
+    expect(requests.filter((r) => r.path === "/export")).toHaveLength(1);
+  });
+
+  it("shows the reason when exporting all data fails", async () => {
+    const saved = captureSavedFiles();
+    stubApi({ "GET /me": alex });
+    const { menu, user } = await openMenu();
+    await user.click(within(menu).getByRole("menuitem", { name: "Export all data" }));
+    expect(await screen.findByText("Not found.")).toBeVisible();
+    expect(saved).toEqual([]);
   });
 
   it("applies a theme picked from it at once, and closes (M1)", async () => {

@@ -62,6 +62,6 @@ Record pages:
 
 ## 4.6 Screens
 
-**Tables:** header row (title, Add button), a toolbar (search and, on Contacts, the status filter as a segmented control), then the table panel. A count under the table: "40 contacts".
+**Tables:** header row (title, the Export button and the Add button), a toolbar (search and, on Contacts, the status filter as a segmented control), then the table panel. A count under the table: "40 contacts".
 
 **Record pages:** a two-column layout. The left column (about 360px) holds a details panel with the fields as label and value pairs, and Edit and Delete at the top, ending with who added the record and who last changed it (R5) in `--ink-muted` 12px; below it the linked records. The right column holds the timeline panel: a "Log activity" button that opens a short inline form (type as three toggle buttons, description, date defaulting to now, optional follow-up date), then the entries on a vertical line, each with a round icon (note, phone, mail, or an arrow in the stage colour for stage changes) and the name of who added it beside its date. Overdue follow-ups on the timeline show their date in `--raspberry-text`.

@@ -10,6 +10,16 @@ export class Reply {
 
 type Route = object | undefined | ((body: unknown) => unknown);
 
+/** A reply that is a file, such as an export, with the name its `Content-Disposition` gives. */
+export function fileReply(content: string, filename: string, type = "text/csv"): Response {
+  return new Response(content, {
+    headers: {
+      "Content-Type": type,
+      "Content-Disposition": `attachment; filename="${filename}"`,
+    },
+  });
+}
+
 export type Request = { method: string; path: string; body: unknown };
 
 /**
@@ -29,6 +39,7 @@ export function stubApi(routes: Record<string, Route>): Request[] {
     if (!(key in routes)) return Response.json({ detail: "Not found." }, { status: 404 });
     const route = routes[key];
     const reply = await (typeof route === "function" ? route(body) : route);
+    if (reply instanceof Response) return reply;
     if (reply instanceof Reply) {
       return reply.body === undefined
         ? new Response(null, { status: reply.status })

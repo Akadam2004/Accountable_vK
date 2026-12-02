@@ -4,7 +4,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it has the summary 
 
 This file holds signing in and out, who's who, recording who added and changed each record, the stand-in user for this computer and the tests, and the user menu.
 
-Related: `records.md` (the `created_by` and `updated_by` fields, 2.1b, and who added a record on its page, R5), `colour-mode.md` (the theme in the user menu, M1), `deploy.md` (the Supabase settings, and the security headers that protect the session, 3.7), `sample-data.md` (the made-up teammates, C24), `design.md` (the top bar, 4.4, and the user menu's look, 4.5).
+Related: `records.md` (the `created_by` and `updated_by` fields, 2.1b, and who added a record on its page, R5), `colour-mode.md` (the theme in the user menu, M1), `deploy.md` (the Supabase settings, and the security headers that protect the session, 3.7), `sample-data.md` (the made-up teammates, C24), `design.md` (the top bar, 4.4, and the user menu's look, 4.5), `export.md` ("Export all data" in the user menu, E2).
 
 ## Decisions
 
@@ -22,7 +22,7 @@ Related: `records.md` (the `created_by` and `updated_by` fields, 2.1b, and who a
 - **U6** Each person's name and email come from their sign-in (C17), so a name changed in Supabase shows once their session next renews or they sign in again. Someone removed from Supabase can't sign in again, and the sign-in they already have stops working when its access token expires, within an hour on Supabase's default settings. What they added still shows their name.
 - **U7** Who added and who changed: the API records the signed-in person as who added each organization, contact, deal and activity, and as who last changed it on every change, including a pipeline move and marking a follow-up done. It takes the person from the session (C19), never from the request's fields. Links cleared by a delete (2.3), and other deals' places shifting when a card is moved, don't count as changes.
 - **U8** Stand-in sign-in (C18): when it's on, the sign-in screen shows, in place of the email and password, the line "This copy runs on this computer with sample data. No password needed." and one button, "Sign in as Alex Morgan". It needs no internet connection. Signing out comes back to this screen.
-- **U9** The user menu: a round button with the signed-in person's initials, at the right end of the top bar on every page (4.4), named "AM, menu for Alex Morgan" for screen readers and voice control, starting with the initials it shows (WCAG 2.5.3, label in name), with the tooltip "Menu for Alex Morgan". It opens a menu with the person's name and email, then "Theme" with three choices, Light, Dark and System, with a tick by the current one (M1), then "Sign out" (U4). Picking a theme applies it at once and closes the menu. Arrow keys move through the menu, Enter or Space picks, and Escape closes it and returns focus to the button.
+- **U9** The user menu: a round button with the signed-in person's initials, at the right end of the top bar on every page (4.4), named "AM, menu for Alex Morgan" for screen readers and voice control, starting with the initials it shows (WCAG 2.5.3, label in name), with the tooltip "Menu for Alex Morgan". It opens a menu with the person's name and email, then "Theme" with three choices, Light, Dark and System, with a tick by the current one (M1), then "Export all data" (E2), then "Sign out" (U4). Picking a theme applies it at once and closes the menu. Arrow keys move through the menu, Enter or Space picks, and Escape closes it and returns focus to the button.
 
 ## 3.3 API
 

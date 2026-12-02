@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { useDarkMode } from "./helpers";
+import { menuButton, useDarkMode } from "./helpers";
 
 /** Axe's WCAG 2 A and AA rules, which include field labels and colour contrast. */
 async function violations(page: Page) {
@@ -101,6 +101,26 @@ function checkEveryScreen() {
     await page.getByRole("link", { name: "Peter Lang" }).click();
     await page.getByRole("button", { name: "Log activity" }).click();
     await expect(page.getByRole("form", { name: "Log activity" })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test("an organization's page with its timeline, and with its activity form open, has no violations", async ({
+    page,
+  }) => {
+    await page.goto("/organizations");
+    await page.getByRole("link", { name: "Northwind Ltd" }).click();
+    await expect(page.getByTestId("timeline-entry").first()).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+
+    await page.getByRole("button", { name: "Log activity" }).click();
+    await expect(page.getByRole("form", { name: "Log activity" })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test("with the user menu open there are no violations", async ({ page }) => {
+    await page.goto("/deals");
+    await menuButton(page).click();
+    await expect(page.getByRole("menuitem", { name: "Export all data" })).toBeVisible();
     expect(await violations(page)).toEqual([]);
   });
 }

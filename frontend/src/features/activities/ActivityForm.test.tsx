@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "../../test/render";
@@ -8,16 +8,23 @@ import { call } from "../../test/records";
 import { describeSavingAnEdit } from "../../test/savingAnEdit";
 
 const CONTACTS = [
-  { id: 7, name: "Grace Liu" },
-  { id: 8, name: "Peter Lang" },
+  { id: 7, name: "Grace Liu", organization_id: 1 },
+  { id: 8, name: "Peter Lang", organization_id: 2 },
 ];
-const DEALS = [{ id: 3, name: "Warehouse rollout" }];
+const DEALS = [
+  { id: 3, name: "Warehouse rollout", organization_id: 1 },
+  { id: 4, name: "Harbor renewal", organization_id: 2 },
+];
 
-function setup(defaults: { contact_id?: number | null; deal_id?: number | null }) {
+function setup(
+  defaults: { contact_id?: number | null; deal_id?: number | null },
+  organization?: { id: number; name: string },
+) {
   const onSubmit = vi.fn().mockResolvedValue(undefined);
   renderWithProviders(
     <ActivityForm
       defaults={defaults}
+      organization={organization}
       contacts={CONTACTS}
       deals={DEALS}
       onSubmit={onSubmit}
@@ -40,6 +47,37 @@ describe("ActivityForm", () => {
     setup({ deal_id: 3, contact_id: 7 });
     expect(screen.getByLabelText("Contact")).toHaveValue("7");
     expect(screen.getByLabelText("Deal")).toHaveValue("3");
+  });
+
+  it("lists the organization's own contacts and deals first on its page (spec 2.1i)", () => {
+    setup({}, { id: 1, name: "Northwind Ltd" });
+    for (const [label, ours, others] of [
+      ["Contact", "Grace Liu", "Peter Lang"],
+      ["Deal", "Warehouse rollout", "Harbor renewal"],
+    ]) {
+      const picker = screen.getByLabelText(label);
+      const groups = within(picker).getAllByRole("group");
+      expect(groups.map((g) => g.getAttribute("label"))).toEqual([
+        "Northwind Ltd",
+        "Everyone else",
+      ]);
+      expect(within(groups[0]).getByRole("option")).toHaveTextContent(ours);
+      expect(within(groups[1]).getByRole("option")).toHaveTextContent(others);
+      expect(picker).toHaveValue("");
+    }
+  });
+
+  it("lists everyone in one list when no organization is given", () => {
+    setup({});
+    expect(within(screen.getByLabelText("Contact")).queryAllByRole("group")).toHaveLength(0);
+  });
+
+  it("starts an organization's form with no link, and asks for one on save", async () => {
+    const { onSubmit, user } = setup({}, { id: 1, name: "Northwind Ltd" });
+    await user.type(screen.getByLabelText(/^Description/), "Called.");
+    await user.click(screen.getByRole("button", { name: "Log activity" }));
+    expect(screen.getByLabelText("Contact")).toHaveAccessibleDescription(NEEDS_A_LINK);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("shows the error when both links are cleared", async () => {

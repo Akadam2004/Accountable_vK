@@ -55,7 +55,7 @@ const ACTIVITIES: Activity[] = [
 
 const noop = () => {};
 
-function setup(context: "contact" | "deal" = "contact") {
+function setup(context: "contact" | "deal" | "organization" = "contact") {
   renderWithProviders(
     <Timeline
       activities={ACTIVITIES}
@@ -126,5 +126,23 @@ describe("Timeline", () => {
       "/contacts/7",
     );
     expect(within(entries[1]).queryByRole("link")).toBeNull();
+  });
+
+  it("links to the contact and the deal on an organization's timeline", () => {
+    const entries = setup("organization");
+    expect(within(entries[0]).getByRole("link", { name: "Grace Liu" })).toHaveAttribute(
+      "href",
+      "/contacts/7",
+    );
+    expect(within(entries[0]).getByRole("link", { name: "Warehouse rollout" })).toHaveAttribute(
+      "href",
+      "/deals/3",
+    );
+    // A stage change is on the deal only.
+    expect(
+      within(entries[1])
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Warehouse rollout"]);
   });
 });

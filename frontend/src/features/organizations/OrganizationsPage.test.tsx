@@ -26,6 +26,12 @@ async function setup() {
 }
 
 describe("OrganizationsPage", () => {
+  it("has Export in the header row before Add (spec E1)", async () => {
+    await setup();
+    const buttons = within(screen.getByRole("banner")).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Export", "Add organization"]);
+  });
+
   it("lists each organization with its figures, linking to its page", async () => {
     const { table } = await setup();
     const row = screen.getByRole("link", { name: "Northwind Ltd" }).closest("tr")!;

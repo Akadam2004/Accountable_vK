@@ -35,6 +35,12 @@ async function setup(route = "/deals") {
 const rowOf = (name: string) => screen.getByRole("link", { name }).closest("tr")!;
 
 describe("DealsPage", () => {
+  it("has Export in the header row before Add (spec E1)", async () => {
+    await setup();
+    const buttons = within(screen.getByRole("banner")).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Export", "Add deal"]);
+  });
+
   it("shows each deal's stage, value, probability and close date", async () => {
     await setup();
     const row = rowOf("Warehouse rollout");

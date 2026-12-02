@@ -3,7 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it } from "vitest";
 import { changes, Reply, stubApi, type Request } from "../../test/api";
-import { grace, harbor, northwind, northwindDetail, pinToday, rollout } from "../../test/records";
+import {
+  call,
+  grace,
+  harbor,
+  northwind,
+  northwindDetail,
+  pinToday,
+  rollout,
+} from "../../test/records";
 import { renderWithProviders } from "../../test/render";
 import { OrganizationPage } from "./OrganizationPage";
 
@@ -16,6 +24,9 @@ beforeEach(() => {
     "GET /organizations/2": { ...harbor, contacts: [], deals: [] },
     "GET /organizations": [northwind, harbor],
     "GET /contacts": [grace],
+    "GET /deals": [rollout],
+    "GET /activities?organization_id=1": [call],
+    "GET /activities?organization_id=2": [],
     "GET /organizations/1/delete-impact": { contacts: 1, deals: 2 },
     "DELETE /organizations/1?version=2": undefined,
     "POST /contacts": (body) => ({ ...grace, id: 20, ...(body as object) }),
@@ -69,6 +80,36 @@ describe("OrganizationPage", () => {
     expect(screen.getAllByText("None")).toHaveLength(3);
     expect(screen.getByText("No contacts at this organization yet.")).toBeVisible();
     expect(screen.getByText("No deals with this organization yet.")).toBeVisible();
+  });
+
+  it("ends its right column with the timeline, after Deals (spec R6)", async () => {
+    openPage(1);
+    const timeline = await screen.findByRole("region", { name: "Timeline" });
+    const deals = screen.getByRole("region", { name: "Deals (2)" });
+    expect(deals.compareDocumentPosition(timeline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const entry = await within(timeline).findByTestId("timeline-entry");
+    expect(within(entry).getByRole("link", { name: "Grace Liu" })).toBeVisible();
+    expect(within(entry).getByRole("link", { name: "Warehouse rollout" })).toBeVisible();
+  });
+
+  it("logs an activity from the organization with no contact or deal picked", async () => {
+    const user = openPage(1);
+    await user.click(await screen.findByRole("button", { name: "Log activity" }));
+    const form = screen.getByRole("form", { name: "Log activity" });
+    expect(within(form).getByLabelText("Contact")).toHaveValue("");
+    expect(within(form).getByLabelText("Deal")).toHaveValue("");
+    expect(
+      within(within(form).getByLabelText("Contact")).getByRole("group", { name: "Northwind Ltd" }),
+    ).toBeVisible();
+  });
+
+  it("says so when the organization has no activity", async () => {
+    openPage(2);
+    expect(
+      await screen.findByText(
+        "No activity yet. Log a call, email or note with one of its contacts or deals.",
+      ),
+    ).toBeVisible();
   });
 
   it("adds a contact who starts at this organization", async () => {

@@ -106,6 +106,21 @@ test("on the Deals page, with only the keyboard: search, sort, add, and open and
   await expect(rows(page)).toHaveCount(61);
 });
 
+test("Export on the Deals page is reached and pressed with the keyboard", async ({ page }) => {
+  await page.goto("/deals");
+  await expect(rows(page)).toHaveCount(60);
+  const exportButton = page.getByRole("button", { name: "Export", exact: true });
+  await tabTo(page, exportButton);
+  const downloading = page.waitForEvent("download");
+  await page.keyboard.press("Enter");
+  expect((await downloading).suggestedFilename()).toMatch(
+    /^accountable-deals-\d{4}-\d{2}-\d{2}\.csv$/,
+  );
+  await expect(page.getByText("Exported 60 deals", { exact: true })).toBeVisible();
+  // The button comes back and keeps the focus ring.
+  await expect(exportButton).toBeEnabled();
+});
+
 test("dialogs trap focus, close with Escape, and give focus back to what opened them", async ({
   page,
 }) => {

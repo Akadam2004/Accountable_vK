@@ -30,12 +30,14 @@ export type ActivityInput = {
   deal_id: number | null;
 };
 
-export type ActivityFilter = { contact_id?: number; deal_id?: number };
+export type ActivityFilter = { contact_id?: number; deal_id?: number; organization_id?: number };
 
 export function useActivities(filter: ActivityFilter = {}) {
   const params = new URLSearchParams();
   if (filter.contact_id !== undefined) params.set("contact_id", String(filter.contact_id));
   if (filter.deal_id !== undefined) params.set("deal_id", String(filter.deal_id));
+  if (filter.organization_id !== undefined)
+    params.set("organization_id", String(filter.organization_id));
   const query = params.toString();
   return useQuery({
     queryKey: ["activities", filter],

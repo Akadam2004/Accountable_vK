@@ -13,9 +13,11 @@ import { TYPE_NAMES, useActivities, useSaveActivity, useSetDone, type Activity }
 import "./activities.css";
 import { TimelineEntry } from "./TimelineEntry";
 
+type TimelineContext = "contact" | "deal" | "organization";
+
 type TimelineProps = {
   activities: Activity[];
-  context: "contact" | "deal";
+  context: TimelineContext;
   today?: string;
   onEdit?: (activity: Activity) => void;
   onDelete?: (activity: Activity) => void;
@@ -52,15 +54,18 @@ export function Timeline({
 }
 
 type PanelProps = {
-  context: "contact" | "deal";
+  context: TimelineContext;
   id: number;
+  /** On an organization's page: the organization, whose own contacts and deals the form lists
+  first (spec 2.1i). */
+  organization?: { id: number; name: string };
   /** The links a new activity starts with (spec 2.1f). */
   defaults: { contact_id?: number | null; deal_id?: number | null };
 };
 
-/** The timeline on a contact or deal page, with "Log activity" and its inline form. */
-export function TimelinePanel({ context, id, defaults }: PanelProps) {
-  const activities = useActivities(context === "contact" ? { contact_id: id } : { deal_id: id });
+/** The timeline on a contact, deal or organization page, with "Log activity" and its inline form. */
+export function TimelinePanel({ context, id, organization, defaults }: PanelProps) {
+  const activities = useActivities({ [`${context}_id`]: id });
   const contacts = useContacts();
   const deals = useDeals();
   const save = useSaveActivity();
@@ -97,6 +102,7 @@ export function TimelinePanel({ context, id, defaults }: PanelProps) {
             key={form.activity?.id ?? "new"}
             activity={form.activity}
             defaults={defaults}
+            organization={organization}
             contacts={contacts.data ?? []}
             deals={deals.data ?? []}
             onCancel={() => setForm(null)}
@@ -113,7 +119,11 @@ export function TimelinePanel({ context, id, defaults }: PanelProps) {
       ) : activities.isError ? (
         <p className="form-error">{activities.error.message}</p>
       ) : activities.data.length === 0 ? (
-        <EmptyState>No activity yet. Log a call, email or note.</EmptyState>
+        <EmptyState>
+          {context === "organization"
+            ? "No activity yet. Log a call, email or note with one of its contacts or deals."
+            : "No activity yet. Log a call, email or note."}
+        </EmptyState>
       ) : (
         <Timeline
           activities={activities.data}

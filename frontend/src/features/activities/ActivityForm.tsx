@@ -44,12 +44,43 @@ const TYPES: { value: ActivityType; label: string }[] = [
   { value: "note", label: "Note" },
 ];
 
+type Linkable = { id: number; name: string; organization_id?: number | null };
+
+const byName = (a: Linkable, b: Linkable) => a.name.localeCompare(b.name);
+
+/** The options of a picker: this organization's own under its name, then "Everyone else", as
+the deal form's contact picker does (spec C10), or just the list with no organization. */
+function LinkOptions({
+  items,
+  organization,
+}: {
+  items: Linkable[];
+  organization: Props["organization"];
+}) {
+  const option = (item: Linkable) => (
+    <option key={item.id} value={item.id}>
+      {item.name}
+    </option>
+  );
+  const theirs = items.filter((item) => item.organization_id === organization?.id).sort(byName);
+  if (!organization || theirs.length === 0) return items.map(option);
+  const everyoneElse = items.filter((item) => !theirs.includes(item)).sort(byName);
+  return (
+    <>
+      <optgroup label={organization.name}>{theirs.map(option)}</optgroup>
+      <optgroup label="Everyone else">{everyoneElse.map(option)}</optgroup>
+    </>
+  );
+}
+
 type Props = {
   activity?: Activity;
   /** The links a new activity starts with: the contact, or the deal and its main contact. */
   defaults?: { contact_id?: number | null; deal_id?: number | null };
-  contacts: { id: number; name: string }[];
-  deals: { id: number; name: string }[];
+  /** On an organization's page, its own contacts and deals are listed first (spec 2.1i). */
+  organization?: { id: number; name: string };
+  contacts: Linkable[];
+  deals: Linkable[];
   /** An edit sends the version it started from (spec 2.1h). */
   onSubmit: (input: ActivityInput, version?: number) => Promise<unknown>;
   onCancel: () => void;
@@ -79,7 +110,15 @@ function startingValues(activity: Props["activity"], defaults: Props["defaults"]
   };
 }
 
-export function ActivityForm({ activity, defaults, contacts, deals, onSubmit, onCancel }: Props) {
+export function ActivityForm({
+  activity,
+  defaults,
+  organization,
+  contacts,
+  deals,
+  onSubmit,
+  onCancel,
+}: Props) {
   const typeLabelId = useId();
   const {
     control,
@@ -162,11 +201,7 @@ export function ActivityForm({ activity, defaults, contacts, deals, onSubmit, on
           {(props) => (
             <select className="input" {...props} {...register("contact_id")}>
               <option value="">No contact</option>
-              {contacts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              <LinkOptions items={contacts} organization={organization} />
             </select>
           )}
         </Field>
@@ -174,11 +209,7 @@ export function ActivityForm({ activity, defaults, contacts, deals, onSubmit, on
           {(props) => (
             <select className="input" {...props} {...register("deal_id")}>
               <option value="">No deal</option>
-              {deals.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
+              <LinkOptions items={deals} organization={organization} />
             </select>
           )}
         </Field>
