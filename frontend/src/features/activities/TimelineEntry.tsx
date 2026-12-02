@@ -1,4 +1,5 @@
 import { ArrowRight, Mail, Pencil, Phone, StickyNote, Trash2 } from "lucide-react";
+import { Fragment } from "react";
 import { Link } from "react-router";
 import { formatDate, formatWhen, isOverdue, relativeDay, todayISO } from "../../lib/dates";
 import { STAGE_COLOURS } from "../../lib/stages";
@@ -36,17 +37,30 @@ function followUpText(date: string, done: boolean, overdue: boolean, today: stri
   return `Follow up ${when}`;
 }
 
-type Other = { href: string; name: string | null } | null;
+type RecordLink = { href: string; name: string | null };
 
-/** The type, when it happened, who added it (spec R4, U7) and the other record it's linked to. */
+/** The records an entry links to that the page it's on isn't: the other one on a contact or
+deal page, and both on an organization's (spec R4, R6). */
+function otherLinks(activity: Activity, context: Props["context"]): RecordLink[] {
+  const contact = activity.contact_id
+    ? { href: `/contacts/${activity.contact_id}`, name: activity.contact_name }
+    : null;
+  const deal = activity.deal_id
+    ? { href: `/deals/${activity.deal_id}`, name: activity.deal_name }
+    : null;
+  const links = context === "contact" ? [deal] : context === "deal" ? [contact] : [contact, deal];
+  return links.filter((link) => link !== null);
+}
+
+/** The type, when it happened, who added it (spec R4, U7) and the records it's linked to. */
 function EntryMeta({
   activity,
   today,
-  other,
+  links,
 }: {
   activity: Activity;
   today: string;
-  other: Other;
+  links: RecordLink[];
 }) {
   return (
     <p className="timeline__meta">
@@ -59,22 +73,22 @@ function EntryMeta({
           <span className="timeline__by">{activity.created_by_name}</span>
         </>
       )}
-      {other && (
-        <>
+      {links.map((link) => (
+        <Fragment key={link.href}>
           <span aria-hidden="true">·</span>
-          <Link className="link" to={other.href}>
-            {other.name}
+          <Link className="link" to={link.href}>
+            {link.name}
           </Link>
-        </>
-      )}
+        </Fragment>
+      ))}
     </p>
   );
 }
 
 type Props = {
   activity: Activity;
-  /** The page the timeline is on, so the entry links to the other record. */
-  context: "contact" | "deal";
+  /** The page the timeline is on, so the entry links to the records that aren't it. */
+  context: "contact" | "deal" | "organization";
   today?: string;
   onEdit?: (activity: Activity) => void;
   onDelete?: (activity: Activity) => void;
@@ -91,13 +105,6 @@ export function TimelineEntry({
 }: Props) {
   const isStageChange = activity.type === "stage_change";
   const overdue = isOverdue(activity, today);
-  const other =
-    context === "contact"
-      ? activity.deal_id && { href: `/deals/${activity.deal_id}`, name: activity.deal_name }
-      : activity.contact_id && {
-          href: `/contacts/${activity.contact_id}`,
-          name: activity.contact_name,
-        };
 
   return (
     <li className="timeline__entry" data-testid="timeline-entry">
@@ -127,7 +134,7 @@ export function TimelineEntry({
             </div>
           )}
         </div>
-        <EntryMeta activity={activity} today={today} other={other || null} />
+        <EntryMeta activity={activity} today={today} links={otherLinks(activity, context)} />
         {activity.follow_up_date && (
           <div className="timeline__follow-up">
             <label className="timeline__done">

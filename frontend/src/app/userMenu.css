@@ -27,7 +27,7 @@
   box-shadow: var(--shadow-pop);
 }
 
-/* The three groups are set apart by 8px of space, not lines. */
+/* The four groups are set apart by 8px of space, not lines. */
 .user-menu__group {
   margin-top: 8px;
 }

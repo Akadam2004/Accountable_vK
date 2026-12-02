@@ -1,5 +1,6 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { names, rows } from "./helpers";
+import { api, isoDate, names, rows } from "./helpers";
 
 test("add an organization, find it, and it's still there after a reload", async ({ page }) => {
   await page.goto("/organizations");
@@ -148,4 +149,72 @@ test("delete it: the dialog gives the counts, and its contacts are left with no 
   await page.getByRole("link", { name: "Contacts", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search contacts" }).fill("Grace Liu");
   await expect(rows(page).first()).toContainText("No organization");
+});
+
+type Timeline = { id: number; description: string }[];
+
+/** Opens Northwind Ltd's page, and returns its timeline as the API says it should read. */
+async function openNorthwind(page: Page) {
+  const organizations = await api(page).get<{ id: number; name: string }[]>("/organizations");
+  const { id } = organizations.find((o) => o.name === "Northwind Ltd")!;
+  const expected = await api(page).get<Timeline>(`/activities?organization_id=${id}`);
+  await page.goto(`/organizations/${id}`);
+  return expected;
+}
+
+const entries = (page: Page) =>
+  page.getByRole("list", { name: "Timeline" }).getByTestId("timeline-entry");
+
+test("an organization's timeline shows every activity on its contacts and deals, linked", async ({
+  page,
+}) => {
+  const expected = await openNorthwind(page);
+  expect(expected.length).toBeGreaterThan(0);
+  await expect(entries(page).locator(".timeline__text")).toHaveText(
+    expected.map((a) => a.description),
+  );
+  // Each entry links to its contact and its deal, whichever it has.
+  const contactLinks = entries(page).locator('a[href^="/contacts/"]');
+  const dealLinks = entries(page).locator('a[href^="/deals/"]');
+  expect(await contactLinks.count()).toBeGreaterThan(0);
+  expect(await dealLinks.count()).toBeGreaterThan(0);
+});
+
+test("log a call from an organization's page, and it shows on its contact too", async ({
+  page,
+}) => {
+  await openNorthwind(page);
+  await page.getByRole("button", { name: "Log activity" }).click();
+  const form = page.getByRole("form", { name: "Log activity" });
+  await expect(form.getByLabel("Contact")).toHaveValue("");
+  await expect(form.getByLabel("Deal")).toHaveValue("");
+  await form.getByLabel(/^Description/).fill("Walked through the warehouse plan.");
+  await form.getByLabel("Follow-up date").fill(isoDate(2));
+
+  // Neither picked: the usual message, and nothing is saved.
+  await form.getByRole("button", { name: "Log activity" }).click();
+  await expect(form.getByText("Link the activity to a contact, a deal or both.")).toBeVisible();
+
+  const contact = form.getByLabel("Contact");
+  expect(await contact.locator("optgroup").evaluateAll((g) => g.map((x) => x.label))).toEqual([
+    "Northwind Ltd",
+    "Everyone else",
+  ]);
+  await contact.selectOption({ label: "Grace Liu" });
+  await form.getByRole("button", { name: "Log activity" }).click();
+  await expect(form).toBeHidden();
+  const first = entries(page).first();
+  await expect(first).toContainText("Walked through the warehouse plan.");
+  await expect(first.getByRole("link", { name: "Grace Liu" })).toBeVisible();
+
+  // Mark done works on this timeline.
+  const done = first.getByRole("checkbox", {
+    name: "Mark done: Walked through the warehouse plan.",
+  });
+  await done.click();
+  await expect(done).toBeChecked();
+
+  await first.getByRole("link", { name: "Grace Liu" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Grace Liu" })).toBeVisible();
+  await expect(entries(page).first()).toContainText("Walked through the warehouse plan.");
 });

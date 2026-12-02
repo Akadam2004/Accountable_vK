@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { stubApi } from "../test/api";
-import { api, ApiError, get, patch, post, remove } from "./api";
+import { fileReply, stubApi } from "../test/api";
+import { api, ApiError, download, get, patch, post, remove } from "./api";
 import { session } from "./session";
 
 /** The headers of each request the app sent. */
@@ -72,5 +72,43 @@ describe("the API", () => {
   it("gives nothing for a 204", async () => {
     captureHeaders(204);
     await expect(remove("/deals/3?version=1")).resolves.toBeUndefined();
+  });
+});
+
+describe("download", () => {
+  it("returns the file with the name its Content-Disposition gives, sending the token", async () => {
+    await signIn();
+    const requests = stubApi({
+      "POST /export/contacts": fileReply("ID\r\n", "accountable-contacts-2026-12-02.csv"),
+    });
+    const sent: Record<string, string>[] = [];
+    const fetchStub = globalThis.fetch;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      sent.push({ ...(init.headers as Record<string, string>) });
+      return fetchStub(url, init);
+    });
+
+    const file = await download("/export/contacts", "POST", { ids: [2, 1] });
+
+    expect(file.filename).toBe("accountable-contacts-2026-12-02.csv");
+    expect(file.blob.size).toBe("ID\r\n".length);
+    expect(requests).toEqual([{ method: "POST", path: "/export/contacts", body: { ids: [2, 1] } }]);
+    expect(sent[0].Authorization).toBe("Bearer the-token");
+  });
+
+  it("ends the session on a 401, and gives the API's plain-English reason for an error", async () => {
+    await signIn();
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ detail: "Sign in to continue." }, { status: 401 }),
+    );
+    await expect(download("/export")).rejects.toThrow("Sign in to continue.");
+    expect(session.status()).toBe("ended");
+
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ detail: "That kind of record can't be exported." }, { status: 404 }),
+    );
+    await expect(download("/export/teams", "POST", { ids: [] })).rejects.toThrow(
+      "That kind of record can't be exported.",
+    );
   });
 });

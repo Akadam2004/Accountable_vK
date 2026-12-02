@@ -1,8 +1,10 @@
-import { Check, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { Check, Download, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { DropdownMenu } from "radix-ui";
 import { useId, useState, useSyncExternalStore } from "react";
+import { useExportAll } from "../features/export/api";
 import { choose, currentChoice, subscribe, type Choice } from "../lib/colourMode";
 import { session } from "../lib/session";
+import { useToast } from "../ui/Toaster";
 import { Tooltip } from "../ui/Tooltip";
 import { useMe } from "./me";
 import "./userMenu.css";
@@ -17,7 +19,7 @@ const isChoice = (value: string): value is Choice => THEMES.some((t) => t.choice
 
 /**
  * The round button with the signed-in person's initials, at the right end of the top bar, and
- * its menu: who's signed in, the theme, and Sign out (spec U9, M1, U4, 4.5). Radix gives it the
+ * its menu: who's signed in, the theme, Export all data and Sign out (spec U9, M1, E2, U4, 4.5). Radix gives it the
  * arrow keys, Enter, Space and Escape, with the focus going back to the button.
  *
  * The rows take the focus as the mouse points at them, so the menu notes whether the mouse is in
@@ -30,6 +32,8 @@ export function UserMenu() {
   const choice = useSyncExternalStore(subscribe, currentChoice);
   const [pointer, setPointer] = useState(false);
   const themeLabel = useId();
+  const exportAll = useExportAll();
+  const toast = useToast();
   if (!me) return null;
   const tooltip = `Menu for ${me.name}`;
   // The name starts with the initials the button shows, so "click AM" works by voice (WCAG 2.5.3).
@@ -82,6 +86,19 @@ export function UserMenu() {
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>
+
+          <DropdownMenu.Item
+            className="user-menu__item user-menu__group"
+            onSelect={() =>
+              exportAll.mutate(undefined, {
+                onSuccess: () => toast("Exported all data"),
+                onError: (error) => toast(error.message, "error"),
+              })
+            }
+          >
+            <Download size={16} aria-hidden="true" />
+            Export all data
+          </DropdownMenu.Item>
 
           <DropdownMenu.Item
             className="user-menu__item user-menu__group"

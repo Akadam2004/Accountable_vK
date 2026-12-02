@@ -1,9 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
-import { changes, Reply, stubApi, type Request } from "../../test/api";
+import { changes, fileReply, Reply, stubApi, type Request } from "../../test/api";
 import { grace, harbor, northwind, sam } from "../../test/records";
 import { renderWithProviders } from "../../test/render";
+import { captureSavedFiles } from "../../test/savedFiles";
 import { ContactsPage } from "./ContactsPage";
 
 let requests: Request[];
@@ -12,6 +13,7 @@ beforeEach(() => {
   requests = stubApi({
     "GET /contacts": [grace, sam],
     "GET /organizations": [northwind, harbor],
+    "POST /export/contacts": () => fileReply("ID\r\n", "accountable-contacts-2026-11-30.csv"),
     "POST /contacts": (body) => ({ ...sam, id: 30, ...(body as object) }),
     "PATCH /contacts/8": (body) => ({ ...sam, ...(body as object) }),
     "GET /contacts/7/delete-impact": { activities_deleted: 2, activities_kept: 1, deals: 1 },
@@ -36,6 +38,33 @@ describe("ContactsPage", () => {
     expect(within(sams).getByText("Lead")).toBeVisible();
     const graces = screen.getByRole("link", { name: "Grace Liu" }).closest("tr")!;
     expect(within(graces).getByText("Northwind Ltd")).toBeVisible();
+  });
+
+  it("has Export in the header row before Add, which exports what the table shows (spec E1)", async () => {
+    const saved = captureSavedFiles();
+    const user = await setup("/contacts?sort=name&dir=desc");
+    const buttons = within(screen.getByRole("banner")).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Export", "Add contact"]);
+
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    expect(await screen.findByText("Exported 2 contacts")).toBeVisible();
+    expect(requests.at(-1)).toMatchObject({ body: { ids: [8, 7] } });
+
+    await user.click(screen.getByRole("radio", { name: "Customer" }));
+    await user.click(screen.getByRole("button", { name: "Export" }));
+    expect(await screen.findByText("Exported 1 contact")).toBeVisible();
+    expect(requests.at(-1)).toMatchObject({ body: { ids: [7] } });
+    expect(saved).toEqual([
+      "accountable-contacts-2026-11-30.csv",
+      "accountable-contacts-2026-11-30.csv",
+    ]);
+  });
+
+  it("keeps Export disabled until the contacts have loaded (spec E1)", async () => {
+    renderWithProviders(<ContactsPage />, { route: "/contacts" });
+    expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+    await screen.findByRole("table", { name: "Contacts" });
+    expect(screen.getByRole("button", { name: "Export" })).toBeEnabled();
   });
 
   it("filters by status, saying when none match", async () => {

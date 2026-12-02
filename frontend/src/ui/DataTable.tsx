@@ -10,7 +10,7 @@ import {
   type SortingFn,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
-import { useMemo, useRef, type ReactNode } from "react";
+import { useImperativeHandle, useMemo, useRef, type ReactNode, type Ref } from "react";
 import { Link } from "react-router";
 import { IconButton } from "./Button";
 import { EmptyState } from "./EmptyState";
@@ -51,6 +51,9 @@ const textSearch: FilterFn<unknown> = (row, columnId, query: string) => {
   return value !== null && value !== undefined && String(value).toLowerCase().includes(needle);
 };
 
+/** What a page can ask of its table: the ids of the rows it shows now, in order (spec E1). */
+export type TableHandle = { shownIds: () => string[] };
+
 export type DataTableProps<T> = {
   /** The table's accessible name, such as "Contacts". */
   label: string;
@@ -74,6 +77,8 @@ export type DataTableProps<T> = {
   emptyAction?: ReactNode;
   /** A smaller table inside a record page, with no count line. */
   compact?: boolean;
+  /** Lets the page ask which rows are showing, for Export. */
+  handle?: Ref<TableHandle>;
 };
 
 export function DataTable<T>({
@@ -93,6 +98,7 @@ export function DataTable<T>({
   emptyText,
   emptyAction,
   compact = false,
+  handle,
 }: DataTableProps<T>) {
   const sorting = useMemo(() => (sort ? [{ id: sort, desc: dir === "desc" }] : []), [sort, dir]);
   const descending = useRef(dir === "desc");
@@ -118,6 +124,7 @@ export function DataTable<T>({
   });
 
   const rows = table.getRowModel().rows;
+  useImperativeHandle(handle, () => ({ shownIds: () => rows.map((row) => row.id) }), [rows]);
   const hasActions = Boolean(onEdit || onDelete);
   const [one, many] = noun;
   const searching = search.trim() !== "";

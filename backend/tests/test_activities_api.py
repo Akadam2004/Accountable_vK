@@ -114,6 +114,70 @@ def test_filtering_by_contact_and_by_deal_newest_first_with_names(
     assert [a["id"] for a in by_deal] == [same_time["id"], newer["id"]]
 
 
+def _ids(client, organization_id) -> list[int]:
+    response = client.get(f"/api/activities?organization_id={organization_id}")
+    return [a["id"] for a in response.json()]
+
+
+def test_an_organizations_timeline_holds_each_activity_on_its_contacts_and_deals_once(
+    client, make_org, make_contact, make_deal, make_activity
+):
+    org = make_org()
+    other = make_org(name="Other Co")
+    grace = make_contact(organization_id=org["id"])
+    stranger = make_contact(name="Peter Lang", organization_id=other["id"])
+    deal = make_deal(organization_id=org["id"], contact_id=grace["id"])
+    on_contact = make_activity(contact_id=grace["id"], occurred_at="2026-11-01T09:00")
+    on_deal = make_activity(deal_id=deal["id"], occurred_at="2026-11-02T09:00")
+    on_both = make_activity(
+        contact_id=grace["id"], deal_id=deal["id"], occurred_at="2026-11-03T09:00"
+    )
+    make_activity(contact_id=stranger["id"])
+    client.post(f"/api/deals/{deal['id']}/move", json={"stage": "qualified", "after_id": None})
+    stage_change = next(
+        a["id"]
+        for a in client.get(f"/api/activities?deal_id={deal['id']}").json()
+        if a["type"] == "stage_change"
+    )
+
+    # The stage change happened just now, so it comes first.
+    assert _ids(client, org["id"]) == [
+        stage_change,
+        on_both["id"],
+        on_deal["id"],
+        on_contact["id"],
+    ]
+
+
+def test_an_activity_across_two_organizations_shows_on_both(
+    client, make_org, make_contact, make_deal, make_activity
+):
+    here, there = make_org(), make_org(name="Other Co")
+    grace = make_contact(organization_id=here["id"])
+    deal = make_deal(organization_id=there["id"])
+    activity = make_activity(contact_id=grace["id"], deal_id=deal["id"])
+
+    assert activity["id"] in _ids(client, here["id"])
+    assert activity["id"] in _ids(client, there["id"])
+
+
+def test_a_timeline_follows_a_contact_to_another_organization(
+    client, make_org, make_contact, make_activity
+):
+    old, new = make_org(), make_org(name="Other Co")
+    grace = make_contact(organization_id=old["id"])
+    activity = make_activity(contact_id=grace["id"])
+
+    edit(client, f"/api/contacts/{grace['id']}", {"organization_id": new["id"]})
+
+    assert _ids(client, old["id"]) == []
+    assert _ids(client, new["id"]) == [activity["id"]]
+
+
+def test_an_unknown_organization_has_an_empty_timeline(client):
+    assert client.get("/api/activities?organization_id=9999").json() == []
+
+
 def test_marking_done(client, make_contact, make_activity):
     activity = make_activity(contact_id=make_contact()["id"], follow_up_date="2026-12-01")
     # Mark done sends no version (spec 2.1h).

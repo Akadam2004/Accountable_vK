@@ -13,6 +13,7 @@ Related: `records.md` (an activity's fields in 2.1a and 2.1b, the delete dialog,
 Field rules:
 
 - **2.1f** Activities logged from a contact page start linked to that contact, and from a deal page to that deal and its main contact. Either link can be changed or cleared, as long as one remains.
+- **2.1i** An activity logged from an organization's page starts with no contact and no deal. Its contact and deal pickers list that organization's first, under its name, then "Everyone else", as the deal form's contact picker does (C10). Saving with neither picked shows "Link the activity to a contact, a deal or both."
 
 ## 2.3 Deletes
 
@@ -22,10 +23,10 @@ Field rules:
 
 Record pages:
 
-- **R4** Timeline: newest first by date. Each entry shows its type icon, description, date, who added it (U7), links to the other record when it has both, its follow-up date and done state, and Edit and Delete, except for stage changes.
+- **R4** Timeline, on the contact, deal and organization pages: newest first by date. Each entry shows its type icon, description, date, who added it (U7), links to the other record when it has both, its follow-up date and done state, and Edit and Delete, except for stage changes.
 
 ## 3.3 API
 
 | ID | Method and path | Purpose |
 |---|---|---|
-| A5 | `GET /activities?contact_id=&deal_id=`, `POST /activities`, `PATCH/DELETE /activities/{id}` | Timelines and logging; stage changes refuse PATCH and DELETE with 409 |
+| A5 | `GET /activities?contact_id=&deal_id=&organization_id=`, `POST /activities`, `PATCH/DELETE /activities/{id}` | Timelines and logging; `organization_id` gives the activities whose contact or deal belongs to that organization, and an unknown id gives an empty list, as an unknown `contact_id` does; stage changes refuse PATCH and DELETE with 409 |

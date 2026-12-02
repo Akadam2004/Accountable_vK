@@ -1,13 +1,14 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { formatMoney } from "../../lib/money";
 import { useTableUrlState } from "../../lib/tableState";
 import { Button } from "../../ui/Button";
-import { DataTable } from "../../ui/DataTable";
+import { DataTable, type TableHandle } from "../../ui/DataTable";
 import { DeleteRecordDialog } from "../../ui/DeleteRecordDialog";
 import { PageHeader } from "../../ui/PageHeader";
 import { SearchBox } from "../../ui/SearchBox";
+import { ExportButton } from "../export/ExportButton";
 import { useOrganizations, type Organization } from "./api";
 import { OrganizationFormPanel } from "./OrganizationForm";
 
@@ -38,6 +39,7 @@ export function industriesOf(organizations: { industry: string | null }[]): stri
 export function OrganizationsPage() {
   const organizations = useOrganizations();
   const table = useTableUrlState();
+  const tableHandle = useRef<TableHandle>(null);
   const [form, setForm] = useState<{ open: boolean; organization?: Organization }>({ open: false });
   const [deleting, setDeleting] = useState<{ open: boolean; organization: Organization } | null>(
     null,
@@ -48,6 +50,12 @@ export function OrganizationsPage() {
   return (
     <>
       <PageHeader title="Organizations">
+        <ExportButton
+          kind="organizations"
+          noun={["organization", "organizations"]}
+          table={tableHandle}
+          disabled={!organizations.isSuccess}
+        />
         <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={add}>
           Add organization
         </Button>
@@ -61,6 +69,7 @@ export function OrganizationsPage() {
         <p className="form-error">{organizations.error.message}</p>
       ) : (
         <DataTable
+          handle={tableHandle}
           label="Organizations"
           data={organizations.data}
           columns={COLUMNS}

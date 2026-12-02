@@ -1,11 +1,11 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { nextSort, type SortState } from "../lib/tableState";
 import { renderWithProviders } from "../test/render";
-import { DataTable } from "./DataTable";
+import { DataTable, type TableHandle } from "./DataTable";
 
 type Org = { id: number; name: string; industry: string | null; open_value: number };
 
@@ -31,11 +31,13 @@ function Table({
   search = "",
   onEdit = vi.fn(),
   onDelete = vi.fn(),
+  handle,
 }: {
   data?: Org[];
   search?: string;
   onEdit?: (o: Org) => void;
   onDelete?: (o: Org) => void;
+  handle?: React.Ref<TableHandle>;
 }) {
   const [sort, setSort] = useState<SortState>({ sort: null, dir: "asc" });
   return (
@@ -52,6 +54,7 @@ function Table({
       onSort={(column) => setSort((current) => nextSort(current, column))}
       onEdit={onEdit}
       onDelete={onDelete}
+      handle={handle}
       noun={["organization", "organizations"]}
       emptyText="No organizations yet."
     />
@@ -112,6 +115,22 @@ describe("DataTable", () => {
 
     await user.click(industry);
     expect(names()).toEqual(["Northwind Ltd", "alder & Finch", "Kestrel Energy"]);
+  });
+
+  it("tells a page the ids of the rows it shows, in order, after a search and a sort (spec E1)", async () => {
+    const user = userEvent.setup();
+    const handle = createRef<TableHandle>();
+    const { rerender } = renderWithProviders(<Table handle={handle} />);
+    await user.click(screen.getByRole("button", { name: "Industry" }));
+    // Marketing, Wholesale, then the empty one last.
+    expect(handle.current?.shownIds()).toEqual(["2", "1", "3"]);
+    await user.click(screen.getByRole("button", { name: "Industry" }));
+    expect(handle.current?.shownIds()).toEqual(["1", "2", "3"]);
+
+    rerender(<Table handle={handle} search="NORTH" />);
+    expect(handle.current?.shownIds()).toEqual(["1"]);
+    rerender(<Table handle={handle} search="zzz" />);
+    expect(handle.current?.shownIds()).toEqual([]);
   });
 
   it("links the name to the record", () => {

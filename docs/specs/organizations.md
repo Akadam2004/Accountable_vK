@@ -16,7 +16,14 @@ Organizations table:
 
 Record page:
 
-- **R1** Organization (`/organizations/:id`): its details with Edit and Delete, then its contacts and its deals as compact tables, each with an "Add" that starts the new record linked to this organization.
+- **R1** Organization (`/organizations/:id`): its details with Edit and Delete, then its contacts and its deals as compact tables, each with an "Add" that starts the new record linked to this organization, then its timeline (R6).
+
+- **R6** Organization timeline: at the bottom of the right column, under Contacts and Deals. It holds every activity on the organization's contacts or its deals, stage changes included, newest first (R4).
+  - Each entry links to its contact and its deal, whichever it has.
+  - An activity on a contact here and a deal at another organization shows on both timelines, once on each.
+  - The timeline follows today's links, so an activity moves with its contact or deal.
+  - Log activity, Edit, Delete and Mark done work as on the other record pages (2.1i).
+  - Its empty line is "No activity yet. Log a call, email or note with one of its contacts or deals."
 
 ## 3.3 API
 

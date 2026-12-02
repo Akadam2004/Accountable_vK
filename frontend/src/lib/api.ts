@@ -35,7 +35,8 @@ function headers(body: unknown): Record<string, string> {
   };
 }
 
-export async function api<T>(path: string, method: Method = "GET", body?: unknown): Promise<T> {
+/** Sends the request and returns the response, or throws the `ApiError` it deserves. */
+async function request(path: string, method: Method, body?: unknown): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
@@ -60,8 +61,27 @@ export async function api<T>(path: string, method: Method = "GET", body?: unknow
     }
     throw new ApiError(response.status, detail, errors);
   }
+  return response;
+}
+
+export async function api<T>(path: string, method: Method = "GET", body?: unknown): Promise<T> {
+  const response = await request(path, method, body);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** A file from the API, with the name its `Content-Disposition` gives it (spec E1, E2). */
+export async function download(
+  path: string,
+  method: Method = "GET",
+  body?: unknown,
+): Promise<{ blob: Blob; filename: string }> {
+  const response = await request(path, method, body);
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  return {
+    blob: await response.blob(),
+    filename: /filename="([^"]+)"/.exec(disposition)?.[1] ?? "accountable-export",
+  };
 }
 
 export const get = <T>(path: string) => api<T>(path);

@@ -1,15 +1,16 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { STATUSES, STATUS_NAMES, type Status } from "../../lib/stages";
 import { useTableUrlState } from "../../lib/tableState";
 import { Button } from "../../ui/Button";
-import { DataTable } from "../../ui/DataTable";
+import { DataTable, type TableHandle } from "../../ui/DataTable";
 import { DeleteRecordDialog } from "../../ui/DeleteRecordDialog";
 import { PageHeader } from "../../ui/PageHeader";
 import { SearchBox } from "../../ui/SearchBox";
 import { SegmentedControl } from "../../ui/SegmentedControl";
 import { StatusBadge } from "../../ui/StatusBadge";
+import { ExportButton } from "../export/ExportButton";
 import { useContacts, type Contact } from "./api";
 import { ContactFormPanel } from "./ContactForm";
 
@@ -40,6 +41,7 @@ const FILTERS = [
 export function ContactsPage() {
   const contacts = useContacts();
   const table = useTableUrlState();
+  const tableHandle = useRef<TableHandle>(null);
   const [form, setForm] = useState<{ open: boolean; contact?: Contact }>({ open: false });
   const [deleting, setDeleting] = useState<{ open: boolean; contact: Contact } | null>(null);
   const add = () => setForm({ open: true });
@@ -53,6 +55,12 @@ export function ContactsPage() {
   return (
     <>
       <PageHeader title="Contacts">
+        <ExportButton
+          kind="contacts"
+          noun={["contact", "contacts"]}
+          table={tableHandle}
+          disabled={!contacts.isSuccess}
+        />
         <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={add}>
           Add contact
         </Button>
@@ -72,6 +80,7 @@ export function ContactsPage() {
         <p className="form-error">{contacts.error.message}</p>
       ) : (
         <DataTable
+          handle={tableHandle}
           label="Contacts"
           data={shown}
           columns={COLUMNS}

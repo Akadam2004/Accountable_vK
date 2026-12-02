@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from backend.crm import activities, contacts, dashboard, deals, organizations, search
+from backend.crm import activities, contacts, dashboard, deals, export, organizations, search
 
 # The CRM's routers, which `main.py` includes under /api.
 routers: list[APIRouter] = [
@@ -12,4 +12,5 @@ routers: list[APIRouter] = [
     activities.router,
     dashboard.router,
     search.router,
+    export.router,
 ]

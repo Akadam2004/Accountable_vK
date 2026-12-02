@@ -1,17 +1,18 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatDate, isLate, todayISO } from "../../lib/dates";
 import { formatMoney } from "../../lib/money";
 import { STAGE_NAMES, stageRank, type Stage } from "../../lib/stages";
 import { useTableUrlState } from "../../lib/tableState";
 import { Button } from "../../ui/Button";
-import { DataTable } from "../../ui/DataTable";
+import { DataTable, type TableHandle } from "../../ui/DataTable";
 import { DeleteRecordDialog } from "../../ui/DeleteRecordDialog";
 import { LateBadge } from "../../ui/LateBadge";
 import { PageHeader } from "../../ui/PageHeader";
 import { SearchBox } from "../../ui/SearchBox";
 import { StageBadge } from "../../ui/StageBadge";
+import { ExportButton } from "../export/ExportButton";
 import { useDeals, type Deal } from "./api";
 import { DealFormPanel } from "./DealForm";
 
@@ -79,6 +80,7 @@ const COLUMNS: ColumnDef<Deal, unknown>[] = [
 export function DealsPage() {
   const deals = useDeals();
   const table = useTableUrlState();
+  const tableHandle = useRef<TableHandle>(null);
   const [form, setForm] = useState<{ open: boolean; deal?: Deal }>({ open: false });
   const [deleting, setDeleting] = useState<{ open: boolean; deal: Deal } | null>(null);
   const add = () => setForm({ open: true });
@@ -86,6 +88,12 @@ export function DealsPage() {
   return (
     <>
       <PageHeader title="Deals">
+        <ExportButton
+          kind="deals"
+          noun={["deal", "deals"]}
+          table={tableHandle}
+          disabled={!deals.isSuccess}
+        />
         <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />} onClick={add}>
           Add deal
         </Button>
@@ -99,6 +107,7 @@ export function DealsPage() {
         <p className="form-error">{deals.error.message}</p>
       ) : (
         <DataTable
+          handle={tableHandle}
           label="Deals"
           data={deals.data}
           columns={COLUMNS}
